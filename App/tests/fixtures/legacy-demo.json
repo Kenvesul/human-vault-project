@@ -1,0 +1,364 @@
+{
+  "notice": "Legacy UI fixtures only. Unreviewed, unsupported, and unsuitable as canonical instructions.",
+  "nodes": [
+    {
+      "id": "P-A00001",
+      "title": "Stone Toolknapping",
+      "epoch": "Paleolithic",
+      "tags": [
+        "Survival",
+        "Materials"
+      ],
+      "inputMaterials": [
+        "G-00001"
+      ],
+      "outputMaterials": [],
+      "primaryYoutubeUrl": "https://www.youtube.com/watch?v=kYcTM2-b0eM",
+      "prerequisites": [],
+      "status": "Complete",
+      "steps": [
+        {
+          "stepNumber": 1,
+          "title": "Flint Core Preparation",
+          "description": "Select a high-quality nodule of flint and strike off the outer chalky rind (cortex) using a hard hammerstone to expose the clean, glass-like quartz layer.",
+          "youtubeUrl": "https://www.youtube.com/watch?v=kYcTM2-b0eM",
+          "timestampSeconds": 45,
+          "failureModes": [
+            {
+              "id": "FM-A01-1",
+              "description": "Striking at the wrong angle causing the core to split down the middle rather than flaking.",
+              "criticality": "High"
+            }
+          ]
+        },
+        {
+          "stepNumber": 2,
+          "title": "Flake Striking",
+          "description": "Use a soft hammer (antler or hardwood mallet) to strike the prepared edge at a shallow angle, detaching thin, razor-sharp blades from the platform.",
+          "youtubeUrl": "https://www.youtube.com/watch?v=kYcTM2-b0eM",
+          "timestampSeconds": 120,
+          "failureModes": [
+            {
+              "id": "FM-A01-2",
+              "description": "Using excessive force causing the antler to shatter instead of transferring force to the flint.",
+              "criticality": "Medium"
+            }
+          ]
+        }
+      ],
+      "x": 100,
+      "y": 250
+    },
+    {
+      "id": "P-M00002",
+      "title": "Copper Smelting",
+      "epoch": "Bronze Age",
+      "tags": [
+        "Materials",
+        "Metallurgy"
+      ],
+      "inputMaterials": [
+        "G-00002",
+        "G-00003",
+        "G-00010"
+      ],
+      "outputMaterials": [
+        "G-00005"
+      ],
+      "primaryYoutubeUrl": "https://www.youtube.com/watch?v=8uHc4kWqeQQ",
+      "prerequisites": [
+        "P-A00001"
+      ],
+      "status": "Complete",
+      "steps": [
+        {
+          "stepNumber": 1,
+          "title": "Charge Preparation",
+          "description": "Crush the copper carbonate ore (malachite) into pea-sized particles and mix it thoroughly with crushed charcoal to create a high carbon monoxide environment during heating.",
+          "youtubeUrl": "https://www.youtube.com/watch?v=8uHc4kWqeQQ",
+          "timestampSeconds": 30,
+          "failureModes": [
+            {
+              "id": "FM-M02-1",
+              "description": "Ore pieces are too large, leading to incomplete reduction and metal entrapment inside slag.",
+              "criticality": "Medium"
+            }
+          ]
+        },
+        {
+          "stepNumber": 2,
+          "title": "Crucible Reduction Heating",
+          "description": "Place the mixed charge inside a ceramic crucible, cover it with a layer of charcoal, and blast air with bellows to raise the temperature past copper's melting point of 1085°C.",
+          "youtubeUrl": "https://www.youtube.com/watch?v=8uHc4kWqeQQ",
+          "timestampSeconds": 150,
+          "failureModes": [
+            {
+              "id": "FM-M02-2",
+              "description": "Crucible thermal shock cracking, resulting in direct loss of the molten metal into the furnace coals.",
+              "criticality": "High"
+            }
+          ]
+        }
+      ],
+      "x": 350,
+      "y": 250
+    },
+    {
+      "id": "P-M00003",
+      "title": "Iron Crucible Refining",
+      "epoch": "Iron Age",
+      "tags": [
+        "Materials",
+        "Metallurgy"
+      ],
+      "inputMaterials": [
+        "G-00006",
+        "G-00007",
+        "G-00011",
+        "G-00012"
+      ],
+      "outputMaterials": [
+        "G-00008"
+      ],
+      "primaryYoutubeUrl": "https://www.youtube.com/watch?v=gT-8uKkE4Xg",
+      "prerequisites": [
+        "P-M00002"
+      ],
+      "status": "Complete",
+      "steps": [
+        {
+          "stepNumber": 1,
+          "title": "Blast Furnace Smelting",
+          "description": "Load iron ore and porous coke into a blast furnace. Blow a high-pressure air blast through the tuyeres. Carbon monoxide reduces the iron ore to molten metallic iron (bloom).",
+          "youtubeUrl": "https://www.youtube.com/watch?v=gT-8uKkE4Xg",
+          "timestampSeconds": 85,
+          "failureModes": [
+            {
+              "id": "FM-M03-1",
+              "description": "Insufficient carbon monoxide reduction, resulting in black iron oxide slag failing to separate from the metallic bloom.",
+              "criticality": "High"
+            }
+          ]
+        },
+        {
+          "stepNumber": 2,
+          "title": "Bloom Consolidation & Forging",
+          "description": "Extract the spongy, glowing yellow bloom. Strike it repeatedly with heavy hammers on an anvil to squeeze out liquid silicate slag and weld the iron crystals together.",
+          "youtubeUrl": "https://www.youtube.com/watch?v=gT-8uKkE4Xg",
+          "timestampSeconds": 240,
+          "failureModes": [
+            {
+              "id": "FM-M03-2",
+              "description": "Decarburizing the surface excessively by holding it in a highly oxidizing area of the forge flame.",
+              "criticality": "Medium"
+            }
+          ]
+        }
+      ],
+      "x": 600,
+      "y": 250
+    },
+    {
+      "id": "P-E00004",
+      "title": "Steam Power Generator",
+      "epoch": "Industrial",
+      "tags": [
+        "Energy",
+        "Materials"
+      ],
+      "inputMaterials": [
+        "G-00008",
+        "G-00013"
+      ],
+      "outputMaterials": [],
+      "primaryYoutubeUrl": "https://www.youtube.com/watch?v=t5JvF9WbO-s",
+      "prerequisites": [
+        "P-M00003"
+      ],
+      "status": "Complete",
+      "steps": [
+        {
+          "stepNumber": 1,
+          "title": "Piston Boring and Machining",
+          "description": "Cast and machine a steel piston and a heavy cylindrical housing. Bore the cylinder core with high precision using water-powered lathes to ensure a tight, low-friction seal.",
+          "youtubeUrl": "https://www.youtube.com/watch?v=t5JvF9WbO-s",
+          "timestampSeconds": 110,
+          "failureModes": [
+            {
+              "id": "FM-E04-1",
+              "description": "Clearance tolerances are too wide, causing high-pressure steam blow-by and rendering the engine weak.",
+              "criticality": "High"
+            }
+          ]
+        },
+        {
+          "stepNumber": 2,
+          "title": "Boiler Pressurization & Fire-Up",
+          "description": "Mount the pressure vessel, fill with water, and ignite coal below the boiler. Maintain temperature until pressure registers 5 atmospheres before cracking the main valve.",
+          "youtubeUrl": "https://www.youtube.com/watch?v=t5JvF9WbO-s",
+          "timestampSeconds": 320,
+          "failureModes": [
+            {
+              "id": "FM-E04-2",
+              "description": "Catastrophic steam explosion due to a jammed release valve or structural weld flaws in the pressure boiler.",
+              "criticality": "High"
+            }
+          ]
+        }
+      ],
+      "x": 850,
+      "y": 250
+    },
+    {
+      "id": "S-M00005",
+      "title": "Silicon Photolithography",
+      "epoch": "Information",
+      "tags": [
+        "Computing",
+        "Materials"
+      ],
+      "inputMaterials": [
+        "G-00009",
+        "G-00014",
+        "G-00015",
+        "G-00016"
+      ],
+      "outputMaterials": [],
+      "primaryYoutubeUrl": "https://www.youtube.com/watch?v=NFX84AM5SDE",
+      "prerequisites": [
+        "P-E00004"
+      ],
+      "status": "Complete",
+      "steps": [
+        {
+          "stepNumber": 1,
+          "title": "Spin Coating Photoresist",
+          "description": "Dispense light-sensitive resist polymer onto the center of a silicon wafer and spin it at 4000 RPM to create a uniform, 500nm thick film across the surface.",
+          "youtubeUrl": "https://www.youtube.com/watch?v=NFX84AM5SDE",
+          "timestampSeconds": 60,
+          "failureModes": [
+            {
+              "id": "FM-S05-1",
+              "description": "Dust particle larger than 10 nanometers settling on the wafer, completely breaking the subsequent light paths.",
+              "criticality": "High"
+            }
+          ]
+        },
+        {
+          "stepNumber": 2,
+          "title": "Scanner Exposure & Hydrofluoric Etching",
+          "description": "Expose the wafer to 193nm UV laser through a photomask. Developer washes away the exposed areas, then hydrofluoric acid etches the micro-channels into the silica layer.",
+          "youtubeUrl": "https://www.youtube.com/watch?v=NFX84AM5SDE",
+          "timestampSeconds": 180,
+          "failureModes": [
+            {
+              "id": "FM-S05-2",
+              "description": "Under-etching leaves residual silica bridges, causing direct electrical short-circuits across the transistor logic gates.",
+              "criticality": "High"
+            }
+          ]
+        }
+      ],
+      "x": 1100,
+      "y": 250
+    }
+  ],
+  "glossary": [
+    {
+      "id": "G-00001",
+      "name": "Flint",
+      "category": "Material",
+      "definition": "A hard, sedimentary cryptocrystalline form of the mineral quartz, which fractures with a sharp, conchoidal edge, ideal for making tools."
+    },
+    {
+      "id": "G-00002",
+      "name": "Copper Ore",
+      "category": "Material",
+      "definition": "Natural mineralized rock (such as malachite, chalcopyrite, or azurite) from which metallic copper can be extracted."
+    },
+    {
+      "id": "G-00003",
+      "name": "Charcoal",
+      "category": "Material",
+      "definition": "A lightweight black carbon residue produced by heating wood or other organic materials in the absence of oxygen (pyrolysis)."
+    },
+    {
+      "id": "G-00004",
+      "name": "Tin Ore",
+      "category": "Material",
+      "definition": "Commonly found as cassiterite (tin dioxide), a heavy, crystalline mineral that is the primary source of metallic tin."
+    },
+    {
+      "id": "G-00005",
+      "name": "Bronze Alloy",
+      "category": "Material",
+      "definition": "A metallic alloy consisting primarily of copper, commonly with about 12-12.5% tin, offering far greater hardness and durability than pure copper."
+    },
+    {
+      "id": "G-00006",
+      "name": "Iron Ore",
+      "category": "Material",
+      "definition": "Rocks and minerals (such as hematite, magnetite, or goethite) from which metallic iron can be extracted."
+    },
+    {
+      "id": "G-00007",
+      "name": "Coke",
+      "category": "Material",
+      "definition": "A grey, hard, and porous carbonaceous fuel with high carbon and low impurities, prepared by heating coal in the absence of air."
+    },
+    {
+      "id": "G-00008",
+      "name": "Steel",
+      "category": "Material",
+      "definition": "An alloy of iron and carbon, typically containing between 0.2% and 2.1% carbon, which provides immense tensile strength and durability."
+    },
+    {
+      "id": "G-00009",
+      "name": "Silicon Wafer",
+      "category": "Material",
+      "definition": "A high-purity, ultra-thin slice of monocrystalline silicon, used as the substrate for fabricating microelectronic integrated circuits."
+    },
+    {
+      "id": "G-00010",
+      "name": "Crucible",
+      "category": "Tool",
+      "definition": "A ceramic, graphite, or metal vessel capable of resisting extremely high temperatures, used for melting metals or chemical reactions."
+    },
+    {
+      "id": "G-00011",
+      "name": "Blast Furnace",
+      "category": "Tool",
+      "definition": "A vertical shaft furnace that reduces iron ore to molten pig iron, utilizing fuel (coke), flux, and a continuous draft of preheated air."
+    },
+    {
+      "id": "G-00012",
+      "name": "Anvil",
+      "category": "Tool",
+      "definition": "A heavy block of iron or steel on which hot metal is laid and shaped, typically by hammer blows."
+    },
+    {
+      "id": "G-00013",
+      "name": "Pressure Vessel",
+      "category": "Tool",
+      "definition": "A sealed container designed to hold fluids or gases at a pressure significantly different from the ambient pressure, critical for steam power."
+    },
+    {
+      "id": "G-00014",
+      "name": "Photolithography Scanner",
+      "category": "Tool",
+      "definition": "An optical machine that projects sub-micron light patterns through a photomask onto a silicon wafer covered with photoresist."
+    },
+    {
+      "id": "G-00015",
+      "name": "Hydrofluoric Acid",
+      "category": "Material",
+      "definition": "A highly corrosive chemical solution of hydrogen fluoride in water, used for precision etching of silica features on silicon wafers."
+    },
+    {
+      "id": "G-00016",
+      "name": "Resist Polymer",
+      "category": "Material",
+      "definition": "A light-sensitive chemical coating applied uniformly to a wafer substrate that changes solubility when exposed to light."
+    }
+  ]
+}

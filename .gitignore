@@ -1,0 +1,12 @@
+# OS and cloud-sync metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+.tmp.driveupload/
+
+# Logs and local env files
+*.log
+*.local
+.env
+.env.*
+!.env.example

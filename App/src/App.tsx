@@ -1,0 +1,146 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Archive, ArrowRight, BookOpen, Check, ChevronRight, Database, Download, ExternalLink, GitBranch, HelpCircle, Leaf, LoaderCircle, Plus, ShieldCheck, WifiOff, X } from 'lucide-react';
+import type { GlossaryEntry, ReviewRecord, SourceRecord, TaxonomyProposal, Vault, VaultNode } from './model';
+import { createNode, getPendingReviewItems, getRecordedTiers, latestGlossary, latestNodes, validateVault } from './domain';
+import { makeInitialVault } from './seed';
+import { IndexedDBRepository } from './repository';
+import { prepareImport, serializeBackup } from './transfer';
+import Explorer from './components/Explorer';
+import NodeWorkbench from './components/NodeWorkbench';
+import CatalogPanel from './components/CatalogPanel';
+import BackupDialog from './components/BackupDialog';
+
+type Page = 'explore' | 'glossary' | 'sources' | 'reviews' | 'guide';
+const NAV = [{ id: 'explore', label: 'Explore', icon: GitBranch }, { id: 'glossary', label: 'Glossary', icon: BookOpen }, { id: 'sources', label: 'Sources', icon: Database }, { id: 'reviews', label: 'Evidence', icon: ShieldCheck }, { id: 'guide', label: 'Field guide', icon: HelpCircle }] as const;
+
+export default function App() {
+  const [vault, setVault] = useState<Vault | null>(null);
+  const vaultRef = useRef<Vault | null>(null);
+  const repo = useRef<IndexedDBRepository | null>(null);
+  const channel = useRef<BroadcastChannel | null>(null);
+  const saving = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [stale, setStale] = useState(false);
+  const [offline, setOffline] = useState(!navigator.onLine);
+  const [page, setPage] = useState<Page>('explore');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedVersion, setSelectedVersion] = useState<number | null>(null);
+  const [draft, setDraft] = useState<VaultNode | null>(null);
+  const [backup, setBackup] = useState(false);
+  const dirtyRef = useRef(false);
+  const [dirty, setDirty] = useState(false);
+  const onDirtyChange = useCallback((value: boolean) => { dirtyRef.current = value; setDirty(value); }, []);
+
+  function mayLeave() {
+    if (saving.current) return false;
+    if (dirtyRef.current && !window.confirm('Discard unsaved changes? Save your draft before leaving to keep them.')) return false;
+    onDirtyChange(false);
+    return true;
+  }
+  function navigate(next: Page) {
+    if (next === page || !mayLeave()) return;
+    setDraft(null); setPage(next);
+  }
+  function closeNode() { if (mayLeave()) { setSelectedId(null); setSelectedVersion(null); setDraft(null); } }
+
+  useEffect(() => {
+    let active = true;
+    const repository = new IndexedDBRepository(); repo.current = repository;
+    async function initialize() {
+      try {
+        let loaded = await repository.load();
+        if (!loaded) {
+          try { loaded = await repository.save(makeInitialVault(), null); }
+          catch { loaded = await repository.load(); if (!loaded) throw new Error('Local storage could not be initialized. Enable browser storage and reload.'); }
+        }
+        if (active) { vaultRef.current = loaded; setVault(loaded); }
+      } catch (e) { if (active) setError(e instanceof Error ? e.message : 'Could not open the local archive.'); }
+    }
+    void initialize();
+    const bc = 'BroadcastChannel' in window ? new BroadcastChannel('human-vault-updates') : null;
+    channel.current = bc;
+    if (bc) bc.onmessage = (event: MessageEvent<unknown>) => {
+      const data = event.data;
+      if (active && data && typeof data === 'object' && 'revision' in data && typeof data.revision === 'number' && data.revision > (vaultRef.current?.revision ?? -1)) setStale(true);
+    };
+    const online = () => setOffline(!navigator.onLine);
+    window.addEventListener('online', online); window.addEventListener('offline', online);
+    return () => { active = false; repository.close(); bc?.close(); window.removeEventListener('online', online); window.removeEventListener('offline', online); };
+  }, []);
+
+  const commit = useCallback(async (change: (current: Vault) => Vault) => {
+    if (!vaultRef.current || !repo.current) throw new Error('The workspace is still opening.');
+    if (saving.current) throw new Error('A save is already in progress. Please try again.');
+    saving.current = true; setBusy(true); setError('');
+    try {
+      const current = vaultRef.current;
+      const next = change(structuredClone(current));
+      const errors = validateVault(next).filter(d => d.severity === 'error');
+      if (errors.length) throw new Error(errors.slice(0, 4).map(d => `${d.path}: ${d.message}`).join('\n'));
+      const saved = await repo.current.save(next, current.revision);
+      vaultRef.current = saved; setVault(saved); setStale(false);
+      channel.current?.postMessage({ revision: saved.revision });
+      return saved;
+    } catch (e) { const message = e instanceof Error ? e.message : 'Save failed. Your previous archive is unchanged.'; setError(message); throw e; }
+    finally { saving.current = false; setBusy(false); }
+  }, []);
+
+  async function saveNode(node: VaultNode) { await commit(v => ({ ...v, nodes: [...v.nodes, node] })); setSelectedId(node.id); setSelectedVersion(null); setDraft(null); setNotice(`Saved ${node.id}, version ${node.version}.`); }
+  async function saveGlossary(entry: GlossaryEntry) { await commit(v => ({ ...v, glossary: [...v.glossary, entry] })); setNotice(`Saved glossary revision for ${entry.name}.`); }
+  async function saveSource(source: SourceRecord) { await commit(v => ({ ...v, sources: [...v.sources, source] })); setNotice('Source added to your reference library.'); }
+  async function saveReview(review: ReviewRecord) { await commit(v => ({ ...v, reviews: [...v.reviews, review] })); setNotice('Local evidence record saved.'); }
+  async function saveTaxonomyProposal(proposal: TaxonomyProposal) { await commit(v => ({ ...v, taxonomyProposals: [...(v.taxonomyProposals ?? []), proposal] })); setNotice(`Saved taxonomy proposal for "${proposal.value}".`); }
+
+  async function loadReferenceKnowledgeBase() {
+    if (!vaultRef.current || !mayLeave()) return;
+    setError('');
+    try {
+      const response = await fetch(`${import.meta.env.BASE_URL}data/knowledge-base.json`);
+      if (!response.ok) throw new Error('Could not load the reference knowledge base file.');
+      const text = await response.text();
+      const preview = prepareImport(text, vaultRef.current);
+      if (preview.diagnostics.some(d => d.severity === 'error')) throw new Error('The reference knowledge base failed validation.');
+      await commit(() => preview.vault);
+      setNotice(`Loaded curated reference database (${preview.vault.nodes.length} nodes, ${preview.vault.glossary.length} glossary entries, ${preview.vault.sources.length} sources). AI-distilled claims remain visibly flagged until reviewed by a human.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load the reference knowledge base.');
+    }
+  }
+
+  async function reload() {
+    if (!mayLeave()) return;
+    try { const next = await repo.current?.load(); if (next) { vaultRef.current = next; setVault(next); setDraft(null); setStale(false); setError(''); setNotice('Latest workspace loaded.'); } }
+    catch (e) { setError(e instanceof Error ? e.message : 'Reload failed.'); }
+  }
+  async function downloadRecovery() {
+    try { const old = await repo.current?.loadRecovery(); if (!old) throw new Error('No previous saved snapshot is available.'); const url = URL.createObjectURL(new Blob([serializeBackup(old)], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = 'human-vault-recovery.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Recovery snapshot could not be read.'); }
+  }
+  function newNode() { if (!vault || !mayLeave()) return; setDraft(createNode(vault)); setSelectedId(null); setSelectedVersion(null); setPage('explore'); }
+  function selectNode(id: string, version: number | null = null) {
+    if (id === selectedId && version === selectedVersion && !draft && page === 'explore') return;
+    if (!mayLeave()) return;
+    setSelectedId(id); setSelectedVersion(version); setDraft(null); setPage('explore');
+  }
+  const tiers = useMemo(() => vault ? getRecordedTiers(vault) : new Map(), [vault]);
+  const pendingReviewCount = useMemo(() => {
+    if (!vault) return 0;
+    const queue = getPendingReviewItems(vault);
+    return queue.aiClaims.length + queue.proposedGlossary.length + queue.proposedTaxonomy.length;
+  }, [vault]);
+  const nodes = vault ? latestNodes(vault) : [];
+  const selected = draft || (vault ? latestNodes(vault, true).find(n => n.id === selectedId) ?? null : null);
+  const consistent = vault ? nodes.filter(n => tiers.get(n.revisionId) !== 'Draft').length : 0;
+  if (!vault) return <main className="loading-screen"><div className="brand-mark"><Archive size={27} /></div><h1>Human Vault</h1>{error ? <><p role="alert" className="notice error">{error}</p><div className="row"><button className="button primary" onClick={() => window.location.reload()}>Try again</button><button className="button secondary" onClick={() => void downloadRecovery()}>Download recovery snapshot</button></div></> : <p className="row muted"><LoaderCircle className="spin" size={18} /> Opening your local archive…</p>}</main>;
+
+  return <div className="app-shell"><a className="skip-link" href="#main-content">Skip to content</a><aside className="sidebar"><a className="brand" href="#" onClick={e => { e.preventDefault(); navigate('explore'); }}><span className="brand-mark"><Archive size={23} /></span><span>HUMAN VAULT<small>Knowledge worth preserving</small></span></a><div className="workspace-label"><span className="status-dot" /> PERSONAL WORKSPACE</div><nav aria-label="Main navigation">{NAV.map(({ id, label, icon: Icon }) => <button key={id} className={page === id ? 'active' : ''} onClick={() => navigate(id)} aria-current={page === id ? 'page' : undefined}><Icon size={18} /><span>{label}</span>{id === 'explore' && <span className="nav-count">{nodes.length}</span>}{id === 'glossary' && <span className="nav-count">{latestGlossary(vault).length}</span>}{id === 'reviews' && pendingReviewCount > 0 && <span className="nav-count">{pendingReviewCount}</span>}</button>)}</nav><div className="sidebar-note"><Leaf size={20} /><strong>Start small. Build carefully.</strong><p>Preserve the source. Record the unknown. Let evidence grow.</p><button onClick={() => navigate('guide')}>Read the field guide <ArrowRight size={14} /></button></div><div className="local-label"><Database size={15} /><span>Stored on this device<small>Local edition · 0.2.0</small></span></div></aside>
+    <div className="main-shell"><header className="topbar"><div className="breadcrumb">Workspace <ChevronRight size={14} /><strong>{NAV.find(n => n.id === page)?.label}</strong></div><div className="top-actions"><span className="save-status" role="status">{busy ? <LoaderCircle size={14} className="spin" /> : offline ? <WifiOff size={14} /> : <Check size={14} />}{busy ? 'Saving…' : dirty ? 'Unsaved changes' : offline ? 'Offline · saved locally' : 'Saved locally'}</span><button className="button secondary compact" onClick={() => setBackup(true)}><Download size={15} /><span>Back up / import</span></button><button className="button primary compact" disabled={busy} onClick={newNode}><Plus size={16} /><span>New node</span></button></div></header>
+      {stale && <div role="alert" className="banner warning">Another tab saved a newer version. Copy any unsaved text before loading it.<button className="button secondary compact" disabled={busy} onClick={() => void reload()}>Load latest workspace</button></div>}{error && <div role="alert" className="banner error"><span>{error}</span><button className="icon-button" onClick={() => setError('')} aria-label="Dismiss error"><X size={16} /></button></div>}{notice && <div role="status" className="banner success"><span><Check size={15} />{notice}</span><button className="icon-button" aria-label="Dismiss notification" onClick={() => setNotice('')}><X size={16} /></button></div>}
+      <main id="main-content" className="page-content">{page === 'explore' ? <><div className="page-heading"><div><span className="eyebrow">THE HUMAN RECORD</span><h1>Build on what we know.</h1><p>A connected archive of tools, materials, and the knowledge behind them.</p></div><div className="collection-stats"><div><strong>{nodes.length}</strong><span>knowledge nodes</span></div><div><strong>{consistent}</strong><span>structurally consistent</span></div><div><strong>{vault.sources.length}</strong><span>recorded sources</span></div></div></div><div className={`workspace-grid ${selected ? 'has-selection' : ''}`}><Explorer vault={vault} tiers={tiers} selectedId={selectedId} onSelect={selectNode} onCreate={newNode} busy={busy} onMove={async (id, x, y) => { await commit(v => ({ ...v, positions: { ...v.positions, [id]: { x, y } } })); }} onResetLayout={async () => { await commit(v => ({ ...v, positions: {} })); setNotice('Graph layout reset to automatic dependency hierarchy.'); }} />{selected ? <NodeWorkbench key={`${selected.revisionId}-${Boolean(draft)}-${selectedVersion ?? 'latest'}`} vault={vault} node={selected} creating={Boolean(draft)} initialVersion={selectedVersion} onSave={saveNode} onSelect={selectNode} onClose={closeNode} onDirtyChange={onDirtyChange} busy={busy} /> : <section className="welcome-panel"><div className="archive-art" aria-hidden="true"><div className="art-orbit one" /><div className="art-orbit two" /><div className="art-core"><Archive size={44} strokeWidth={1} /></div><span className="art-node n1"><BookOpen size={17} /></span><span className="art-node n2"><GitBranch size={17} /></span><span className="art-node n3"><ShieldCheck size={17} /></span></div><span className="eyebrow">FROM KNOWING TO UNDERSTANDING</span><h2>Every useful idea<br />has a history.</h2><p>Select a node to explore its steps, prerequisites, sources, and evidence. Or begin a new record and make room for what is still unknown.</p><div className="welcome-actions"><button onClick={newNode}><span className="action-number">01</span><span><strong>Document a piece of knowledge</strong><small>Begin with a draft and its sources</small></span><ArrowRight size={18} /></button><button onClick={() => setBackup(true)}><span className="action-number">02</span><span><strong>Bring your archive</strong><small>Preview and import an existing collection</small></span><ArrowRight size={18} /></button><button disabled={busy} onClick={() => void loadReferenceKnowledgeBase()}><span className="action-number">03</span><span><strong>Load reference knowledge database</strong><small>Import curated records sourced from USDA, USGS, NIST, WHO, FAO & peer-reviewed papers</small></span><ArrowRight size={18} /></button><button onClick={() => navigate('guide')}><span className="action-number">04</span><span><strong>Understand the evidence</strong><small>How drafts become reviewed knowledge</small></span><ArrowRight size={18} /></button></div><div className="privacy-note"><Database size={14} /> Your work stays in this browser. Back it up regularly.</div></section>}</div></> : page === 'guide' ? <FieldGuide /> : <><div className="page-heading"><div><span className="eyebrow">THE FOUNDATIONS OF KNOWLEDGE</span><h1>{page === 'glossary' ? 'A shared vocabulary.' : page === 'sources' ? 'Follow the evidence.' : 'Make trust traceable.'}</h1><p>{page === 'glossary' ? 'Materials, tools, processes, and concepts with stable references.' : page === 'sources' ? 'Keep source locations, authorship, and reuse information together.' : 'Record human review and independent replication for exact revisions.'}</p></div></div><CatalogPanel key={page} vault={vault} tab={page} onSaveGlossary={saveGlossary} onSaveSource={saveSource} onSaveReview={saveReview} onSaveTaxonomyProposal={saveTaxonomyProposal} onOpenNode={id => selectNode(id)} selectedRevisionId={selected?.revisionId} onDirtyChange={onDirtyChange} busy={busy} /></>}</main><footer className="app-footer"><span>Human Vault · A living record of practical knowledge</span><span>Workspace revision {vault.revision} · {new Date(vault.updatedAt).toLocaleDateString()}</span></footer></div>{backup && <BackupDialog vault={vault} busy={busy} onClose={() => setBackup(false)} onImport={async next => { if (!mayLeave()) throw new Error('Import cancelled. Your unsaved form is unchanged.'); await commit(() => next); setNotice('Archive imported successfully.'); }} />}</div>;
+}
+
+function FieldGuide() {
+  return <article className="field-guide"><div className="page-heading"><div><span className="eyebrow">A PRACTICAL START</span><h1>Knowledge grows through evidence.</h1><p>A guide to recording, connecting, and preserving what people know how to do.</p></div></div><div className="guide-grid"><section className="card"><span className="step-number">01</span><h2>Begin with a draft</h2><p>Add a title, author, and branch. Record source material in Sources, then connect each claim to its evidence. Missing information belongs in an explicit unknown field with a reason.</p><p>Use Glossary for materials and tools. New terms begin as proposals; accepting one records the responsible maintainer. Propose new tags, epochs, or sub-blocks through the Taxonomy Proposals queue.</p></section><section className="card"><span className="step-number">02</span><h2>Connect the prerequisites</h2><p>A prerequisite means another node is needed first. These links cannot form a cycle. An “improves” link describes a useful feedback relationship and may loop back.</p><p>Pin a dependency to a version when reproducibility matters. Inspect the ordered build sequence and full-chain Bill of Materials directly in the Node Reader.</p></section><section className="card"><span className="step-number">03</span><h2>Keep every revision</h2><p>Editing creates a new version. Old instructions and evidence remain readable with structured diffs. Archive a node when it should leave the active collection; dependent references are preserved.</p><p>Review and replication records apply to the exact version assessed. A new version starts its own evidence history.</p></section><section className="card"><span className="step-number">04</span><h2>Own and publish your archive</h2><p>Changes are stored in IndexedDB on this device. Download a complete JSON backup regularly, export sources as BibTeX, or generate a FAIR publication package with CC-BY-NC 4.0 metadata and pinned context manifests.</p><p>The application works offline after loading from a production build. External videos and papers still need a connection. Clearing site data removes the local archive.</p></section></div><section className="card evidence-guide"><h2>Four evidence tiers</h2><ol><li><strong>Draft</strong><span>Work in progress. Missing evidence or unaccepted AI claims remain visible.</span></li><li><strong>Internally consistent</strong><span>Passes structural and provenance-completeness checks. This does not establish scientific correctness.</span></li><li><strong>Expert reviewed</strong><span>A named reviewer has recorded approval and qualifications for this revision.</span></li><li><strong>Physically replicated</strong><span>An independent contributor has recorded a successful attempt, conditions, measurements, and supporting evidence.</span></li></ol><div className="notice">This local edition records attestations supplied by the user. It does not authenticate reviewer identities or certify safety. Conditions and hazards must be assessed separately.</div></section><section className="card"><h2>Human knowledge, visible assistance</h2><p>The Genesis corpus is authored by humans. AI-assisted candidates must keep their origin, model, and source information and require recorded human acceptance. Neither a source link nor a completed form is proof that an instruction works.</p><p>Store unsuccessful replications and disagreements too. They help the next contributor understand where knowledge stops.</p></section><section className="card"><h2>Machine-readable schema & research behind the design</h2><div className="reference-links"><a href={`${import.meta.env.BASE_URL}schema/human-vault-v2.schema.json`} target="_blank" rel="noreferrer">Human Vault JSON Schema v2 (Draft 2020-12) <ExternalLink size={14} /></a><a href="https://www.nature.com/articles/sdata201618" target="_blank" rel="noreferrer">FAIR principles for reusable scientific data <ExternalLink size={14} /></a><a href="https://www.w3.org/TR/prov-o/" target="_blank" rel="noreferrer">W3C provenance model <ExternalLink size={14} /></a><a href="https://www.nationalacademies.org/read/25303/chapter/3" target="_blank" rel="noreferrer">National Academies: reproducibility and replicability <ExternalLink size={14} /></a><a href="https://www.inkandswitch.com/essay/local-first/" target="_blank" rel="noreferrer">Local-first software and data ownership <ExternalLink size={14} /></a><a href="https://support.orcid.org/hc/en-us/articles/360006972413-Does-an-ORCID-iD-assure-my-identity" target="_blank" rel="noreferrer">What ORCID does and does not verify <ExternalLink size={14} /></a></div></section></article>;
+}
