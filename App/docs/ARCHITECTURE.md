@@ -1,0 +1,133 @@
+# Human Vault local architecture
+
+This document describes the implementation in `App`, not completion of every milestone in [COMPLETION_PLAN.md](../../COMPLETION_PLAN.md). The local app uses workspace schema `2`, backup envelope version `2`, and IndexedDB database version `1`; these are different version counters.
+
+## Responsibility map
+
+| File | Responsibility |
+|---|---|
+| [`src/model.ts`](../src/model.ts) | Canonical TypeScript contract, controlled vocabularies, evidence-tier names. |
+| [`src/domain.ts`](../src/domain.ts) | Runtime shape/semantic validation, ID allocation, revision helpers, derived tiers, legacy migration. |
+| [`src/repository.ts`](../src/repository.ts) | Asynchronous persistence interface; transactional IndexedDB implementation; memory implementation for tests; immutable-record checks. |
+| [`src/transfer.ts`](../src/transfer.ts) | Versioned JSON backups; bounded, validated import preview and merge. |
+| [`src/App.tsx`](../src/App.tsx) | Workspace initialization, central commit path, navigation, stale-tab notifications, recovery download. |
+| [`src/components/NodeWorkbench.tsx`](../src/components/NodeWorkbench.tsx) | Node editor/reader, historical version selection, changed-section comparison, dependencies and archive operations. |
+| [`src/components/CatalogPanel.tsx`](../src/components/CatalogPanel.tsx) | Immutable sources, glossary proposals/revisions, local review/replication attestations. |
+| [`src/components/ClaimEditor.tsx`](../src/components/ClaimEditor.tsx) | Claim text or explicit unknown, provenance entry and display. |
+| [`src/components/Explorer.tsx`](../src/components/Explorer.tsx) | Search/filter, list and graph, separately saved layout. |
+| [`src/components/BackupDialog.tsx`](../src/components/BackupDialog.tsx) | Download, pure import preview, explicit import commit. |
+| [`src/components/WorkbenchMedia.tsx`](../src/components/WorkbenchMedia.tsx) | Typed media references, selected players, timestamps and external fallbacks. |
+| [`src/seed.ts`](../src/seed.ts) | Empty initial workspace; optional neutral graph helper, not an installed research corpus. |
+| [`src/main.tsx`](../src/main.tsx), [`scripts/build-offline.mjs`](../scripts/build-offline.mjs) | Production service-worker registration and generated asset cache. |
+
+The normal write path is **editor → App commit → shared validation → repository transaction → saved workspace → React state**. An import produces a candidate for this same path. The repository independently enforces validation and history retention, so correctness does not depend solely on a form's controls.
+
+## Canonical identity and immutable history
+
+| Identity | Contract |
+|---|---|
+| Node `id` | Stable logical identifier. Two-letter prefix followed by six decimal digits, then letter-plus-five-digit overflow: `PA000001` through `PA999999`, then `PAA00000` through `PAZ99999`. Decimal serial `000000` is excluded. |
+| Prefix | Major in `P, A, F, M, C, E, S`, then any `A–Z` sub-block. Seven majors yield 182 prefixes. IDs allocate monotonically within a prefix, not in a global cross-branch timeline. |
+| Glossary `id` | `G-` followed by at least five digits representing a positive safe integer; the UI begins with `G-00001`. |
+| `revisionId` | Immutable content-revision identity. The app generates UUIDs; runtime validation requires nonempty, globally unique revision IDs across nodes and glossary rather than enforcing UUID syntax. |
+| Node/glossary `version` | Consecutive integer sequence starting at 1 per logical ID, with no gaps or duplicate versions. Revision timestamps may not run backward. |
+| `workspaceId` | Identity of the destination workspace, retained across saves and imports. |
+| Workspace `revision` | Repository save counter used for optimistic concurrency; independent of any content version. |
+| Source/review `id` | Immutable record identity, unique within its collection. Sources and reviews do not have a separate version sequence. |
+
+New node and glossary content appends a revision. Old records cannot change or disappear during a repository save. Archive and restore append revisions with the new archive state; historical references remain present. Source corrections append new source records, with explanatory notes and new claim links; review corrections likewise retain the earlier evidence.
+
+Record equality sorts object keys recursively and preserves array order. Reordered JSON object properties are therefore equal, while a changed value or reordered array is a changed immutable record. This comparison is not a cryptographic signature, content-addressed ID, external audit service, or defense against direct modification of browser storage.
+
+Every save retains historical nodes, glossary revisions, sources, and reviews. Layout positions and workspace metadata can change. Latest views select the highest version before applying archive/rejection filters; archiving does not expose an earlier record as though it were current.
+
+## Claims, sources, and controlled data
+
+A `Claim` records `text` or an explicit `unknownReason`, `sourceIds`, origin (`human`, `ai-inferred`, `legacy`), confidence (`unknown`, `low`, `medium`, `high`), contributor, model version, and human acceptance. Unknown is represented by `text: null` with a nonempty reason. Unsupported nonempty claims produce warnings rather than fictional evidence.
+
+A source records title, URL, kind, authors, precise locator, license/permission text, rights status, access timestamp, and notes. Its existence is not proof that it supports the linked claim. The validator checks reference existence and basic completeness, not document retrieval, source reliability, rights validity, or semantic entailment. Source URLs and evidence URLs must use HTTP(S) without embedded credentials when provided. Books may use bibliographic locators without a URL for provenance completeness.
+
+Nodes contain input/output quantities and units as strings, glossary IDs for tools, steps with stable nested IDs, sensory cues, failure description/cause/resolution claims and severity, safety and success claims, output specifications, typed media, author, and revision notes. Quantities have no dimensional analysis or unit conversion. Glossary categories are Material, Tool, Process, and Concept; tool references must target the Tool category. Glossary entries have definition/substitution claims, aliases, regional variants, proposal state, and local maintainer attribution.
+
+Confidence rationale, detailed claim-to-source applicability, signed author acceptance, researcher identifiers, and structured measurement uncertainty do not have dedicated fields in schema 2. Record those details in source/review notes and separately retained reports as described in [CONTENT_PILOT.md](CONTENT_PILOT.md); do not imply the schema already contains them.
+
+AI origin is lineage, separate from who last edited or accepted a claim. Claims carrying model provenance must stay AI-inferred. Across revision histories the validator tracks AI ancestry by field location, stable step/failure IDs, resource identities, and moved matching text; later human editing cannot simply remove the label or erase existing model provenance. This is conservative provenance protection, not proof of human authorship or a general semantic detector of AI-derived text. Mixed-origin lineage beyond the current fields needs a future schema. No model is called by this app.
+
+## Dependency semantics and historical context
+
+Each edge contains `nodeId`, `type`, and `version`. `version: null` follows the latest target; an integer pins a target version. Only `prerequisite` edges participate in cycle detection. The validator resolves targets to revisions and performs iterative graph traversal across the revision records. Missing targets, duplicate same-type edges, self prerequisites, and prerequisite cycles fail validation. `improves` can form feedback loops.
+
+An active node cannot point to an archived target revision. Pinning an available earlier target is a supported way to retain a justified dependency when its latest version is archived. Active node references also prevent use of archived or rejected glossary terms.
+
+**Immutable node content does not freeze its entire reading context.** Unpinned dependencies resolve against later workspace state. Glossary references use logical IDs and their latest entries; there is no per-resource glossary-version pin. Derived evidence/completeness can therefore change when related glossary content changes even though a node revision is immutable. For a reproducible pilot record, pin dependency versions and keep the full backup plus an external manifest naming relevant glossary revision IDs. A future publication snapshot must address these context boundaries explicitly.
+
+The reader labels pinned versions, but clicking the target opens the latest node view; the reader then selects the pinned version from history. Graph positions are keyed by logical node ID in `vault.positions`, so moving a card creates a workspace save without a content revision. Filters and zoom are transient UI state.
+
+## Validation and evidence tiers
+
+`validateVault` checks runtime shape before semantic traversal. Errors block persistence/export/import; warnings preserve visible incompleteness. Checks cover schema version, IDs, field types/enumerations, timestamps and URLs, duplicate identities, contiguous history, references, nested IDs, AI lineage, tool categories, archive constraints, and dependency cycles. Diagnostics contain severity, path, and message. TypeScript interfaces alone are not runtime input validation; there is no separate formal JSON Schema or SHACL engine in the current app.
+
+`getTier` derives a tier; no authoritative tier is stored on the node. Collection badges and counts use `getRecordedTiers` to validate the saved snapshot once, memoized per workspace value; the single-node path still validates edited values independently:
+
+1. Structural errors or failing content/provenance requirements yield **Draft**. Required coverage includes title, author, tags, steps, outputs, safety, success criteria, and step-level cues/failures; resource quantities and units must be nonempty. Asserted claims need sources, contributor, confidence, and sufficient source metadata. Referenced proposed glossary terms and legacy assertions prevent promotion.
+2. Explicit unknowns are still reported as warnings during normal validation, but their warnings are suppressed for the tier's documented-field calculation. Thus **Internally consistent** can include unknown content. This label cannot establish correctness, completeness of scientific knowledge, or suitability for an experiment.
+3. Expert/replication evidence counts only for an exactly matching stored node revision. An edited in-memory object cannot inherit evidence just by retaining a `revisionId`.
+4. A qualifying expert record needs a nonblank reviewer, qualifications and notes, declared independence, and `approved` outcome. Expert evidence URL is optional. These are local completeness checks, not verification of expertise.
+5. Replication records require a prior complete, independent expert approval for that exact revision at or before the replication timestamp. This applies to successful and unsuccessful submissions. Qualifying replication additionally needs nonblank conditions, measurements and deviations, a safe evidence URL, and independence; `successful` may grant **Physically replicated**.
+6. A qualifying `changes-requested` expert record or `unsuccessful` replication caps the otherwise consistent revision at **Internally consistent**. All qualifying negatives are retained and block promotion even after another positive record. There is no resolution/supersession field for clearing a negative on the same revision. Incomplete or non-independent attestations do not enter this tier decision.
+
+A new content revision begins with no review records attached. Neither the local app nor a backup can authenticate authors, qualify reviewers, establish genuine independence, verify linked measurements, or certify safety. The badge algorithm is narrower than the human pilot acceptance criteria.
+
+## Storage, concurrency, and recovery
+
+`VaultRepository` exposes `load`, `save(next, expectedRevision)`, `loadRecovery`, and `close`. The default IndexedDB database is `human-vault`, version 1, with one `snapshots` object store holding `current` and `previous`. Each value is a complete workspace. The separate schema-2 payload is validated on read and write.
+
+For each save, the repository:
+
+1. Clones and validates the candidate before asynchronous work.
+2. Opens one read/write transaction, reads and validates the stored current workspace, and compares its revision against `expectedRevision` (`null` for initialization).
+3. Rejects stale expectations with `ConflictError`; checks immutable record retention and stable workspace identity; computes the next save counter and timestamp; validates the resulting workspace.
+4. Writes old current to `previous` and the candidate to `current` in the same transaction. Only transaction completion reports success; an abort leaves both snapshots unchanged.
+
+The UI also permits only one in-flight commit per tab. A `BroadcastChannel` named `human-vault-updates` announces newer revisions to other tabs; this is a notification mechanism, not the concurrency guarantee. The transaction comparison works without it. Form drafts stay in component memory with unsaved-navigation guards; there is no persisted draft recovery or automatic merge. Users copy unsaved text before loading newer state.
+
+`MemoryRepository` exists for tests and follows the save contract. It is never selected silently when IndexedDB fails. Blocked storage and invalid saved data surface as errors; startup does not replace invalid data with an empty seed.
+
+Recovery exposes the previous validated snapshot as a downloadable backup on the startup error screen. It does not rewrite a damaged current snapshot and is not an undo function. Another successful save, including a layout save, advances this single recovery slot. If current cannot load, restore a valid recovery/external file into a fresh browser profile. See the [operating workflow](../README.md).
+
+## Transfer and migration contract
+
+`serializeBackup` recomputes validation and rejects any error. The envelope contains `format: "human-vault-backup"`, `backupVersion: 2`, `exportedAt`, the complete `vault`, and validation scope/counts/diagnostics. Its scope explicitly excludes scientific accuracy, safety, expert verification, and physical replication. There is no unconditional integrity PASS or separate publication export.
+
+`prepareImport` is pure: it limits input to 20 MiB, parses JSON, recognizes supported versions or legacy top-level arrays, validates incoming and destination records, merges them, and validates the result. It does not trust validation assertions in an imported envelope. UI file selection previews without writing, and commit recomputes against current UI state before the repository's transaction check.
+
+Collections merge by node/glossary `revisionId` and source/review `id`. Equal duplicates are ignored; conflicting content under one identity fails. Different revision IDs that create two versions with the same logical ID/version also fail merged-history validation. Destination workspace identity is preserved; destination layout wins on overlapping positions. Import is append-only data merge, not replacement, rollback, branch resolution, or cloud sync.
+
+Legacy migration remaps nodes/glossary and all supported references together, classifies recognized tools, transfers valid positions/media, and creates schema-2 revision identities. Former evidence labels are discarded; legacy text keeps `origin: legacy`, glossary starts proposed, and absent data is explicit unknown. The public import entrypoint accepts legacy top-level `nodes` and `glossary` arrays; an arbitrary nested envelope is not a promised supported format. Migration does not retain a dedicated original-ID map, so preserve the original file. Repeatedly import the resulting version-2 backup, not the legacy file that would generate new identities on each migration.
+
+A restore into an empty workspace preserves content identities and history, not the source workspace's own identity/counter. Full backups contain metadata and links, not linked media bytes, unpublished form drafts, private encryption keys, signatures, or browser app caches.
+
+## Offline application shell
+
+The build script walks `dist`, hashes its assets into a cache name, and writes `sw.js`. Production `main.tsx` registers that worker after page load. Installation precaches the production assets. Navigation uses network first with cached `index.html` on network failure; known same-origin build assets use the cache. Cross-origin requests are not cached. Activation removes older Human Vault shell caches and claims clients; no forced immediate `skipWaiting` update is used.
+
+The worker and IndexedDB have separate responsibilities. The shell makes an already initialized installation usable without a network; local edits persist through the repository. External papers, evidence, searches and videos remain remote. Development mode, an uninstalled/evicted cache, a different origin, and a fresh profile have no guaranteed offline shell. Service workers require an appropriate secure context, such as the documented loopback preview or HTTPS.
+
+The application uses a full in-memory workspace and full-snapshot writes. It does not claim demonstrated large-corpus performance, media mirroring, persistent-storage guarantees against browser eviction, or multi-device collaboration.
+
+## Design grounding and remaining work
+
+These are the sources already established by the project plan. Their application below is a project design choice, not a claim of standards certification:
+
+| Established source | Application and boundary |
+|---|---|
+| Wilkinson et al., [The FAIR Guiding Principles for scientific data management and stewardship](https://www.nature.com/articles/sdata201618), Scientific Data (2016) | Motivates identifiers, metadata, provenance, and explicit reuse terms. Local IDs and JSON do not supply a globally discoverable public catalog or permanent revision URLs. |
+| W3C, [PROV-O: The PROV Ontology](https://www.w3.org/TR/prov-o/) (2013) | Informs separation of records, authoring/review activities, actors, sources, and timestamps. Current JSON is not an RDF/PROV-O serialization or conformance implementation. |
+| W3C, [Shapes Constraint Language (SHACL)](https://www.w3.org/TR/shacl/) (2017) | The plan uses graph constraints and validation reports as design guidance. The app implements TypeScript validators, not SHACL processing. |
+| National Academies, [Reproducibility and Replicability in Science](https://www.nationalacademies.org/read/25303/chapter/3) (2019) | Supports distinguishing repeatable analysis, independent data/evidence, and generalizability. The local replication tier records an attested result under stated conditions, not universal validity. |
+| Kleppmann et al., [Local-first software: You own your data, in spite of the cloud](https://www.inkandswitch.com/essay/local-first/), Onward! (2019) | Informs local ownership, offline operation, portability, and longevity. The app has no collaborative synchronization; a repository interface does not solve distributed conflicts. |
+| ORCID, [Does an ORCID iD assure my identity?](https://support.orcid.org/hc/en-us/articles/360006972413-Does-an-ORCID-iD-assure-my-identity) | An ORCID iD is not identity verification. Future authenticated linkage must remain distinct from qualification assessment and reviewer authorization; none is implemented locally. |
+
+The public API/server repository, server-side authorization and validation, accounts, authenticated ORCID integration, submission/moderation queues, stable public citations, managed evidence storage, remote backup operations, and conflict-aware synchronization remain future platform work. AI source/transcript ingestion, extraction, deduplication suggestions, review queues and evaluation on a human corpus are also future work; provenance fields alone do not constitute that pipeline. A human-authored and independently reviewed/replicated corpus, institutional agreements, and commercial delivery remain separate research and organizational deliverables.
+
+Validation commands and recovery procedures are in [README.md](../README.md). Documentation does not mark milestones complete or substitute for the integration owner's code and browser test results.

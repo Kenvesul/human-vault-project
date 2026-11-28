@@ -1,0 +1,141 @@
+# Human Vault — local edition
+
+Human Vault is a local application for recording human-authored knowledge, its sources, dependencies, revision history, and evidence. The application uses React, TypeScript, Vite, Tailwind, and browser IndexedDB. A new workspace starts empty: it does not ship a reviewed research corpus.
+
+This documentation describes the existing local application, version `0.1.0`, using workspace schema `2`. Public publishing, accounts, authentication, reviewer authorization, remote synchronization, and an AI ingestion pipeline are not implemented. Local evidence records are user-supplied attestations, not verified identities or safety certification.
+
+- [Architecture and data contract](docs/ARCHITECTURE.md)
+- [Human-authored 10-node research pilot and templates](docs/CONTENT_PILOT.md)
+- [Project completion plan](../COMPLETION_PLAN.md) — staged project scope; its initial inspection describes the earlier prototype.
+
+## Windows setup
+
+Use **Node.js 24** with its bundled npm and a current desktop browser with IndexedDB and service-worker support. The Node tests import TypeScript source directly, so use the specified Node major. Install Node from [the official Node.js site](https://nodejs.org/), then open a new PowerShell terminal.
+
+Run these commands in the real application's directory:
+
+```powershell
+Set-Location 'C:\Users\alial\OneDrive\Masaüstü\Human Vault Project\App'
+node --version
+npm --version
+npm ci
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
+```
+
+`node --version` should report `v24.x`. `npm ci` installs the lockfile's dependencies. The build type-checks the application, writes `dist`, and generates its offline service worker. Preview serves that production build; keep the terminal open and visit [Human Vault locally](http://127.0.0.1:4173/). Use Ctrl+C to stop the server. Rebuild before previewing source changes. Opening `dist/index.html` directly is not the supported workflow.
+
+If PowerShell blocks `npm.ps1`, use `npm.cmd` for the same commands, for example `npm.cmd ci`; `npx.cmd` is available for the browser-install command below. If Node is not on PATH, its usual Windows executable is `C:\Program Files\nodejs\node.exe`. The corresponding WSL path is `/mnt/c/Program Files/nodejs/node.exe`, and the project is `/mnt/c/Users/alial/OneDrive/Masaüstü/Human Vault Project`. Prefer the Windows terminal for this setup and keep one Node/npm environment for installation and execution.
+
+For source development, use `npm run dev`. Development usually runs on a different origin and **does not register the production offline worker**. Its browser workspace is separate from preview unless you deliberately use the same origin. Keep production preview on `127.0.0.1:4173` to avoid accidentally opening an empty workspace on a different port or hostname.
+
+### Checks and browser tests
+
+From `App`, run:
+
+```powershell
+npm run check
+npm run test:e2e
+```
+
+`check` runs lint, domain/repository/import tests, and the production build. It does **not** include browser tests. `test:e2e` uses Playwright and the existing production build; it starts preview on `127.0.0.1:4173` or reuses an existing local preview server. Stop an outdated preview first if necessary. The default browser channel is installed Google Chrome. To use Playwright's downloaded Chromium instead:
+
+```powershell
+npx playwright install chromium
+$env:PLAYWRIGHT_CHANNEL = 'chromium'
+npm run test:e2e
+Remove-Item Env:PLAYWRIGHT_CHANNEL
+```
+
+Individual scripts are `npm run lint`, `npm test`, and `npm run build`. Browser checks cover durable authoring, history, source/glossary entry, backup/import, legacy import, invalid import, offline save/reload, stale tabs, and narrow-screen use.
+
+Verified on 2026-09-26: `npm run check` passed (53 tests, lint, and build); all 12 Chrome Playwright workflows passed; `npm audit` reported 0 vulnerabilities after compatible dependency updates. See [implementation status](../IMPLEMENTATION_STATUS.md) for scope and remaining work. These results do not establish completion of the public platform or research corpus.
+
+## Author and explore a record
+
+1. Open **Sources → Add source**. Record the authors or institution, title, precise page/section/timestamp locator, retrievable URL where available, access date, and source notes. Record reuse status and permission separately from scientific relevance. Saved sources are immutable: corrections require a new source record and revised claim links.
+2. Open **Glossary → Propose term** for materials, tools, processes, or concepts. Definitions and substitutions carry claim provenance. Add aliases and regional variants when documented. Accepting or rejecting a term locally requires a named human maintainer. Revising a term starts a new proposal; previous versions remain in **Immutable history**.
+3. Choose **New node**. Select a branch and sub-block for the automatically allocated identifier; supply a title and author, then document the scope and revision note. Each claim can contain sourced text or **Not yet known** with a reason. Its **Provenance** section records supporting sources, contributor, origin, and confidence. Save incomplete work as a draft instead of inventing missing information.
+4. Add documented inputs, outputs, tools, claims, cues, failure descriptions/causes/resolutions, safety considerations, output specifications, and success criteria as appropriate to the human-authored record. Quantities and units are text fields; state unknown or not applicable explicitly and explain the limitation in the resource specification. This guide supplies no physical procedures.
+5. Add dependencies deliberately in the editor. **Prerequisite** links must be acyclic; **Improves** links may form feedback loops. Choose an exact version where a reproducible reference matters. **Follow latest revision** is a moving reference.
+6. Click **Save draft** or **Save new revision** and wait for the save result. Unsaved form text is not autosaved or included in a backup. The header distinguishes unsaved work and a save in progress; an error message takes precedence over any general saved-status label.
+7. In **Explore**, search by title, identifier, tags, or summary; filter by branch; switch between **List** and **Graph**. List buttons support keyboard navigation. Dragging graph nodes saves their positions without changing knowledge revisions. Graph zoom and **Fit graph** change the view; zoom/filter state is not a backup of content.
+
+Dependency buttons navigate to the target node without changing its links. Navigation opens the target's latest version; when a link is pinned, select its specified version using **Read revision**.
+
+## Revisions, archive, and evidence
+
+A logical node ID remains stable. Every edit creates a new `revisionId` and increments that node's `version`. **Revision history → Read revision** opens an earlier record and shows changed sections relative to its predecessor, including title/summary comparisons. **Edit latest revision** always starts from the latest version, even while you are reading an older one.
+
+**Archive node** appends an archived revision; it does not erase earlier records or citations. If another active node follows that node's latest version, revise the dependent record first, either removing the relationship when justified or pinning an available earlier version. Check **Archived** in Explore to include archived nodes; **Restore node** appends another version. Active glossary references likewise prevent archiving or rejecting the term until their uses are revised. There is no destructive history-delete or workspace rollback button.
+
+| Evidence tier | What it means here |
+|---|---|
+| Draft | Structural or content/provenance requirements remain unresolved. Drafts with warnings can still be saved. |
+| Internally consistent | Automated structure and provenance-completeness checks pass. Explicit unknowns can satisfy the documented-field rule. This is not factual verification or proof of usability. |
+| Expert reviewed | The exact stored revision has a complete, independent local expert approval, and no qualifying negative record blocks promotion. |
+| Physically replicated | The same revision also has a complete, independent successful replication record, with conditions, measurements, deviations, and an evidence URL, after a qualifying expert approval. |
+
+Use **Evidence → Record attestation**, choose **Exact node revision**, and record actual findings and limitations. Names, qualifications, and independence declarations are self-reported. A complete changes-requested expert review or unsuccessful replication prevents higher tiers for that revision; a later positive record does not erase it. Corrections need a new content revision and its own evidence. Incomplete or non-independent records remain visible but do not count toward the tier calculation. The app requires a prior qualifying expert approval even to save an unsuccessful replication report; preserve an earlier observation as a source/field report until the proper review workflow is possible.
+
+Badges do not authenticate researchers, verify the linked evidence, certify safety, or establish general validity. New content revisions do not inherit approvals. AI-derived claims retain their origin and model provenance after human acceptance; there is no AI generation service in the application. Genesis requires actual human authorship; setting an origin field is not proof that this requirement was met.
+
+## Complete backup and import workflow
+
+### Download and keep a backup
+
+1. Save pending forms and resolve errors. If a stale-tab banner is present, preserve unsaved text separately and load the latest workspace first.
+2. Choose **Back up / import → Download JSON**. Confirm the file arrived in Downloads; the in-app message means a download was prepared, not that a safe external copy has been verified.
+3. Keep dated copies outside browser storage, for example in a chosen backup directory and a second storage location. The normal filename is `human-vault-YYYY-MM-DD-rN.json`.
+4. Periodically perform the restore drill below. A file you have not restored is an unverified backup.
+
+The version-2 JSON envelope includes all node and glossary revisions (including archived and rejected records), sources, reviews, graph positions, workspace metadata, and newly computed structural diagnostics. It excludes unsaved forms, external videos/documents/evidence files, browser caches, and temporary UI preferences. Linked resources remain links; preserve permitted external evidence separately. The JSON is plain text, not an encrypted backup or a public/redacted publication export.
+
+Browser records live in IndexedDB, **not in this OneDrive project folder**. Synchronizing the application folder does not synchronize or back up its browser workspace. Storage belongs to the browser profile and origin (scheme, hostname, and port). Another browser, private window, `localhost`, or different port can therefore show an empty workspace. Clearing site data, deleting the profile, or storage eviction can remove it.
+
+### Preview, merge, and verify
+
+1. Back up the destination workspace first. Save or separately preserve pending form text.
+2. Choose **Back up / import → Choose a JSON archive**. The limit is 20 MiB (shown approximately as 20 MB in the UI). Supported inputs are version-2 backups, raw schema-2 workspaces, and supported legacy exports with top-level `nodes` and `glossary` arrays.
+3. Read **Import preview**, additions, migration notice if present, and validation notes. Errors prevent import; warnings expose unknowns and missing evidence. Selecting a file does not write records.
+4. Click **Import these records**, wait for the success message, close the dialog, and inspect representative records and histories. Reload and verify they persist; download a fresh backup.
+
+Import merges into the destination, preserving its workspace identity and current positions when both files contain a position for the same node. Exact duplicate records add nothing. Different content under an existing immutable identity, or incompatible versions under the same logical ID, rejects the entire import. The source's workspace save counter is not transplanted: the successful commit increments the destination counter. There is no automatic branch merge, overwrite option, or replacement restore.
+
+For conflicts, keep both originals, reconcile the record in its source workspace, and export again, or inspect the archive in a fresh browser profile. Do not change historical identifiers or evidence to force a merge. Independent empty workspaces can allocate the same node IDs, so exchanging JSON is not collaborative synchronization.
+
+Legacy migration remaps identifiers and references together, separates recognized tools, and records missing fields explicitly. Former `Complete` flags never confer evidence. Keep the original legacy file as the ID mapping is not exported as a dedicated alias ledger. After the first migration, download and use the version-2 backup: migrating the original again creates new revision identities and can conflict.
+
+### Restore drill in a fresh workspace
+
+Use a separate ordinary browser profile with persistent storage and open the same preview URL. Leave your working profile intact. The new profile should start empty. Import the backup, inspect old and latest revisions, archived entries, glossary proposal history, sources, dependencies, reviews, and graph positions, then reload and export again. Compare retained record identities and content; workspace identity, save counter, timestamps of export, and recomputed diagnostics need not match byte for byte. Record the drill date and any discrepancy outside the app. Do not treat private browsing as durable restored storage.
+
+## Stale tabs and failed saves
+
+A save in another tab may show **Another tab saved a newer version**. The repository also checks the saved workspace revision inside its transaction, so stale writes fail even if the notification was missed.
+
+1. Copy every unsaved field you need to a separate document. A JSON backup contains saved records, not the pending editor form.
+2. Click **Load latest workspace** and accept discarding the form only after preserving it. If a conflict error appears without a banner, preserve the text and reload the page.
+3. Reopen the current record, create a new revision, reapply the intended changes, and save. Preview an import again against the refreshed destination before committing it.
+
+A validation failure or aborted storage transaction leaves the prior committed workspace intact. Read the specific error, correct invalid fields or enable browser storage, and retry. Do not clear site data to troubleshoot a save failure before securing a backup. There is no silent in-memory persistence fallback.
+
+## Recovery when the workspace will not open
+
+On the startup error screen, **Download recovery snapshot** attempts to export the previous committed workspace as `human-vault-recovery.json`. This is one prior snapshot, overwritten by later successful saves, including layout saves. It contains no pending form edits and is not a rotating backup archive. On the first successful save there may be no previous snapshot.
+
+If recovery downloads successfully, keep that file outside the browser and restore it into a fresh ordinary browser profile using the drill above. Import cannot merge into a corrupt workspace that fails to load, and importing an older snapshot into a healthy workspace will not undo newer history. Once the new profile is verified, use it as the recovered workspace; preserve the old profile until needed records have been accounted for. **Try again** retries opening storage without deliberately replacing its records.
+
+If recovery is absent or itself invalid, use a previously downloaded valid backup in the fresh profile. Close other Human Vault tabs if storage is blocked, and verify that browser storage is enabled. If all browser data was removed and there is no external backup, the app has no server copy to recover.
+
+## Offline use and application updates
+
+Offline use requires a production build loaded successfully at least once in the same browser profile and origin. The service worker caches the application shell; IndexedDB holds your records separately.
+
+1. Build and start preview as above. Load the app, allow service-worker installation to finish, then reload once. Save a draft and download a backup while the workspace is available.
+2. To verify offline readiness in Chrome/Edge, inspect **Developer Tools → Application → Service Workers** for an active worker, use the browser's offline simulation, reload, and confirm that saved content opens and a new local revision survives another reload. Restore the network setting afterward.
+3. Continue local reading, editing, and JSON backup/import offline once that test succeeds. There is no later cloud upload or synchronization step.
+
+YouTube, remote video URLs, Internet Archive/partner pages, searches, and external evidence still require their network resources. Players load only when selected; use **Open source** or the displayed search reference when online. Neither the app shell cache nor JSON backup downloads these resources. A cache that was never installed, was evicted, or was cleared cannot provide an offline first load.
+
+After updating the code, save work, back up, rebuild, and serve the new build. Open it online, then close all tabs for that origin and reopen so a waiting service worker can activate. Recheck offline behavior. If an old application shell persists, unregister its service worker and clear only its application caches using browser developer tools, then reload online; avoid **Clear site data**, which also removes IndexedDB. Never describe the preview server as a deployed public platform.

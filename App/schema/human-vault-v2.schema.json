@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://human-vault.local/schema/human-vault-v2.schema.json",
+  "title": "Human Vault Schema v2",
+  "description": "Machine-readable JSON Schema (Draft 2020-12) for Human Vault local workspace snapshots and version-2 backup envelopes.",
+  "oneOf": [
+    { "$ref": "#/$defs/BackupEnvelope" },
+    { "$ref": "#/$defs/Vault" }
+  ],
+  "$defs": {
+    "MajorBranch": {
+      "type": "string",
+      "enum": ["P", "A", "F", "M", "C", "E", "S"]
+    },
+    "Epoch": {
+      "type": "string",
+      "enum": ["Paleolithic", "Neolithic", "Bronze Age", "Iron Age", "Industrial", "Information"]
+    },
+    "Tag": {
+      "type": "string",
+      "enum": ["Materials", "Tools", "Survival", "Agriculture", "Energy", "Metallurgy", "Infrastructure", "Computing", "Chemical"]
+    },
+    "Sense": {
+      "type": "string",
+      "enum": ["visual", "auditory", "tactile", "olfactory", "kinesthetic"]
+    },
+    "NodeId": {
+      "type": "string",
+      "pattern": "^[PAFMCES][A-Z](?:[0-9]{6}|[A-Z][0-9]{5})$",
+      "not": { "pattern": "^[PAFMCES][A-Z]000000$" }
+    },
+    "GlossaryId": {
+      "type": "string",
+      "pattern": "^G-[0-9]{5,}$"
+    },
+    "IsoTimestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "Claim": {
+      "type": "object",
+      "required": ["text", "unknownReason", "sourceIds", "origin", "confidence", "contributor", "modelVersion", "acceptedBy"],
+      "properties": {
+        "text": { "type": ["string", "null"] },
+        "unknownReason": { "type": "string" },
+        "sourceIds": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "origin": { "type": "string", "enum": ["human", "ai-inferred", "legacy"] },
+        "confidence": { "type": "string", "enum": ["unknown", "low", "medium", "high"] },
+        "confidenceRationale": { "type": "string" },
+        "contributor": { "type": "string" },
+        "modelVersion": { "type": "string" },
+        "acceptedBy": { "type": "string" }
+      }
+    },
+    "SourceRecord": {
+      "type": "object",
+      "required": ["id", "title", "url", "kind", "authors", "locator", "license", "rights", "accessedAt", "notes"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "url": { "type": "string" },
+        "kind": { "type": "string", "enum": ["paper", "book", "video", "field-report", "expert-testimony", "standard", "other"] },
+        "authors": { "type": "string" },
+        "locator": { "type": "string" },
+        "license": { "type": "string" },
+        "rights": { "type": "string", "enum": ["unknown", "reference-only", "reuse-permitted"] },
+        "accessedAt": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    },
+    "MediaRef": {
+      "type": "object",
+      "required": ["type", "ref", "timestampSeconds"],
+      "properties": {
+        "type": { "type": "string", "enum": ["youtube", "self-hosted", "archive-org", "partner", "search-query"] },
+        "ref": { "type": "string", "minLength": 1 },
+        "timestampSeconds": { "type": "number", "minimum": 0 }
+      }
+    },
+    "FailureMode": {
+      "type": "object",
+      "required": ["id", "description", "cause", "resolution", "severity"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "description": { "$ref": "#/$defs/Claim" },
+        "cause": { "$ref": "#/$defs/Claim" },
+        "resolution": { "$ref": "#/$defs/Claim" },
+        "severity": { "type": "string", "enum": ["Low", "Medium", "High"] }
+      }
+    },
+    "ProcedureStep": {
+      "type": "object",
+      "required": ["id", "title", "instructions", "cues", "failures", "media"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "instructions": { "$ref": "#/$defs/Claim" },
+        "cues": {
+          "type": "object",
+          "properties": {
+            "visual": { "$ref": "#/$defs/Claim" },
+            "auditory": { "$ref": "#/$defs/Claim" },
+            "tactile": { "$ref": "#/$defs/Claim" },
+            "olfactory": { "$ref": "#/$defs/Claim" },
+            "kinesthetic": { "$ref": "#/$defs/Claim" }
+          },
+          "additionalProperties": false
+        },
+        "failures": { "type": "array", "items": { "$ref": "#/$defs/FailureMode" } },
+        "media": { "type": "array", "items": { "$ref": "#/$defs/MediaRef" } }
+      }
+    },
+    "ResourceAmount": {
+      "type": "object",
+      "required": ["glossaryId", "quantity", "unit", "specification"],
+      "properties": {
+        "glossaryId": { "$ref": "#/$defs/GlossaryId" },
+        "quantity": { "type": "string" },
+        "unit": { "type": "string" },
+        "specification": { "$ref": "#/$defs/Claim" }
+      }
+    },
+    "Dependency": {
+      "type": "object",
+      "required": ["nodeId", "type", "version"],
+      "properties": {
+        "nodeId": { "$ref": "#/$defs/NodeId" },
+        "type": { "type": "string", "enum": ["prerequisite", "improves"] },
+        "version": { "type": ["integer", "null"], "minimum": 1 }
+      }
+    },
+    "VaultNode": {
+      "type": "object",
+      "required": ["id", "revisionId", "version", "title", "epoch", "tags", "summary", "inputs", "outputs", "tools", "steps", "safety", "successCriteria", "outputSpecification", "dependencies", "media", "author", "archived", "createdAt", "changeNote"],
+      "properties": {
+        "id": { "$ref": "#/$defs/NodeId" },
+        "revisionId": { "type": "string", "minLength": 1 },
+        "version": { "type": "integer", "minimum": 1 },
+        "title": { "type": "string" },
+        "epoch": { "$ref": "#/$defs/Epoch" },
+        "tags": { "type": "array", "items": { "$ref": "#/$defs/Tag" }, "uniqueItems": true },
+        "summary": { "$ref": "#/$defs/Claim" },
+        "inputs": { "type": "array", "items": { "$ref": "#/$defs/ResourceAmount" } },
+        "outputs": { "type": "array", "items": { "$ref": "#/$defs/ResourceAmount" } },
+        "tools": { "type": "array", "items": { "$ref": "#/$defs/GlossaryId" }, "uniqueItems": true },
+        "steps": { "type": "array", "items": { "$ref": "#/$defs/ProcedureStep" } },
+        "safety": { "type": "array", "items": { "$ref": "#/$defs/Claim" } },
+        "successCriteria": { "type": "array", "items": { "$ref": "#/$defs/Claim" } },
+        "outputSpecification": { "$ref": "#/$defs/Claim" },
+        "dependencies": { "type": "array", "items": { "$ref": "#/$defs/Dependency" } },
+        "media": { "type": "array", "items": { "$ref": "#/$defs/MediaRef" } },
+        "author": { "type": "string" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "$ref": "#/$defs/IsoTimestamp" },
+        "changeNote": { "type": "string" }
+      }
+    },
+    "GlossaryEntry": {
+      "type": "object",
+      "required": ["id", "revisionId", "version", "name", "category", "definition", "aliases", "regionalVariants", "substitutions", "state", "reviewedBy", "archived", "createdAt", "changeNote"],
+      "properties": {
+        "id": { "$ref": "#/$defs/GlossaryId" },
+        "revisionId": { "type": "string", "minLength": 1 },
+        "version": { "type": "integer", "minimum": 1 },
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["Material", "Tool", "Process", "Concept"] },
+        "definition": { "$ref": "#/$defs/Claim" },
+        "aliases": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "regionalVariants": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "substitutions": { "type": "array", "items": { "$ref": "#/$defs/Claim" } },
+        "state": { "type": "string", "enum": ["proposed", "accepted", "rejected"] },
+        "reviewedBy": { "type": "string" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "$ref": "#/$defs/IsoTimestamp" },
+        "changeNote": { "type": "string" }
+      }
+    },
+    "ReviewRecord": {
+      "type": "object",
+      "required": ["id", "revisionId", "kind", "reviewer", "qualification", "createdAt", "outcome", "notes", "evidenceUrl", "independent", "conditions", "measurements", "deviations"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "revisionId": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "enum": ["expert", "replication"] },
+        "reviewer": { "type": "string" },
+        "qualification": { "type": "string" },
+        "createdAt": { "$ref": "#/$defs/IsoTimestamp" },
+        "observedAt": { "type": "string" },
+        "outcome": { "type": "string", "enum": ["approved", "changes-requested", "successful", "unsuccessful"] },
+        "notes": { "type": "string" },
+        "evidenceUrl": { "type": "string" },
+        "independent": { "type": "boolean" },
+        "conditions": { "type": "string" },
+        "measurements": { "type": "string" },
+        "uncertainty": { "type": "string" },
+        "deviations": { "type": "string" },
+        "orcid": { "type": "string", "pattern": "^(?:$|\\d{4}-\\d{4}-\\d{4}-\\d{3}[\\dX])$" }
+      }
+    },
+    "TaxonomyProposal": {
+      "type": "object",
+      "required": ["id", "revisionId", "version", "kind", "value", "rationale", "proposer", "state", "reviewedBy", "reviewNote", "createdAt"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "revisionId": { "type": "string", "minLength": 1 },
+        "version": { "type": "integer", "minimum": 1 },
+        "kind": { "type": "string", "enum": ["tag", "epoch", "sub-block"] },
+        "value": { "type": "string", "minLength": 1 },
+        "branch": { "$ref": "#/$defs/MajorBranch" },
+        "rationale": { "type": "string", "minLength": 1 },
+        "proposer": { "type": "string", "minLength": 1 },
+        "state": { "type": "string", "enum": ["proposed", "accepted", "rejected"] },
+        "reviewedBy": { "type": "string" },
+        "reviewNote": { "type": "string" },
+        "createdAt": { "$ref": "#/$defs/IsoTimestamp" }
+      }
+    },
+    "LegacyAlias": {
+      "type": "object",
+      "required": ["legacyId", "canonicalId", "kind", "migratedAt"],
+      "properties": {
+        "legacyId": { "type": "string", "minLength": 1 },
+        "canonicalId": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "enum": ["node", "glossary"] },
+        "migratedAt": { "$ref": "#/$defs/IsoTimestamp" }
+      }
+    },
+    "Vault": {
+      "type": "object",
+      "required": ["schemaVersion", "workspaceId", "revision", "updatedAt", "nodes", "glossary", "sources", "reviews", "positions"],
+      "properties": {
+        "schemaVersion": { "const": 2 },
+        "workspaceId": { "type": "string", "minLength": 1 },
+        "revision": { "type": "integer", "minimum": 0 },
+        "updatedAt": { "$ref": "#/$defs/IsoTimestamp" },
+        "nodes": { "type": "array", "items": { "$ref": "#/$defs/VaultNode" } },
+        "glossary": { "type": "array", "items": { "$ref": "#/$defs/GlossaryEntry" } },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/SourceRecord" } },
+        "reviews": { "type": "array", "items": { "$ref": "#/$defs/ReviewRecord" } },
+        "positions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["x", "y"],
+            "properties": {
+              "x": { "type": "number" },
+              "y": { "type": "number" }
+            }
+          }
+        },
+        "taxonomyProposals": { "type": "array", "items": { "$ref": "#/$defs/TaxonomyProposal" } },
+        "legacyAliases": { "type": "array", "items": { "$ref": "#/$defs/LegacyAlias" } }
+      }
+    },
+    "BackupEnvelope": {
+      "type": "object",
+      "required": ["format", "backupVersion", "exportedAt", "validation", "vault"],
+      "properties": {
+        "format": { "const": "human-vault-backup" },
+        "backupVersion": { "const": 2 },
+        "exportedAt": { "$ref": "#/$defs/IsoTimestamp" },
+        "validation": {
+          "type": "object",
+          "required": ["scope", "errorCount", "warningCount", "diagnostics"],
+          "properties": {
+            "scope": { "type": "string" },
+            "errorCount": { "type": "integer", "minimum": 0 },
+            "warningCount": { "type": "integer", "minimum": 0 },
+            "diagnostics": { "type": "array" }
+          }
+        },
+        "vault": { "$ref": "#/$defs/Vault" }
+      }
+    }
+  }
+}

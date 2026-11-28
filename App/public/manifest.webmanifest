@@ -1,0 +1,11 @@
+{
+  "name": "Human Vault",
+  "short_name": "Human Vault",
+  "description": "A local archive of practical knowledge and its evidence.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111714",
+  "theme_color": "#142019",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
