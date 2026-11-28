@@ -1,8 +1,8 @@
-import { aiClaim, makeFailure, makeNode, makeResource, makeStep, unknownClaim } from './helpers.mjs';
+import { aiClaim, makeCoreNode, makeFailure, makeResource, makeStep, unknownClaim } from './helpers.mjs';
 
 export const CORE_NODES = [
   // R01
-  makeNode({
+  makeCoreNode({
     id: 'PA000001',
     title: 'Lithic Raw-Material Identification & Selection',
     epoch: 'Paleolithic',
@@ -40,7 +40,7 @@ export const CORE_NODES = [
   }),
 
   // R02
-  makeNode({
+  makeCoreNode({
     id: 'PA000002',
     title: 'Stone-Tool Production & Edge Maintenance (Flintknapping)',
     epoch: 'Paleolithic',
@@ -89,7 +89,7 @@ export const CORE_NODES = [
   }),
 
   // R03
-  makeNode({
+  makeCoreNode({
     id: 'PB000001',
     title: 'Plant-Fiber Characterization & Bast Harvesting',
     epoch: 'Paleolithic',
@@ -126,7 +126,7 @@ export const CORE_NODES = [
   }),
 
   // R04
-  makeNode({
+  makeCoreNode({
     id: 'PB000002',
     title: 'Two-Ply Reverse-Wrap Fiber Cordage',
     epoch: 'Paleolithic',
@@ -163,7 +163,7 @@ export const CORE_NODES = [
   }),
 
   // R05
-  makeNode({
+  makeCoreNode({
     id: 'PC000001',
     title: 'Wood Selection, Joining & Structural Shelter Components',
     epoch: 'Paleolithic',
@@ -209,7 +209,7 @@ export const CORE_NODES = [
   }),
 
   // R06
-  makeNode({
+  makeCoreNode({
     id: 'PD000001',
     title: 'Clay Mineralogy & Temper Characterization',
     epoch: 'Neolithic',
@@ -250,7 +250,7 @@ export const CORE_NODES = [
   }),
 
   // R07
-  makeNode({
+  makeCoreNode({
     id: 'PD000002',
     title: 'Hand-Built Unfired Ceramic Forming & Controlled Drying',
     epoch: 'Neolithic',
@@ -287,7 +287,7 @@ export const CORE_NODES = [
   }),
 
   // R08
-  makeNode({
+  makeCoreNode({
     id: 'FA000001',
     title: 'Solid Biomass Fuel Characterization & Seasoning',
     epoch: 'Paleolithic',
@@ -324,7 +324,7 @@ export const CORE_NODES = [
   }),
 
   // R09
-  makeNode({
+  makeCoreNode({
     id: 'FA000002',
     title: 'Friction Fire Ignition & Controlled Thermal Context',
     epoch: 'Paleolithic',
@@ -372,7 +372,7 @@ export const CORE_NODES = [
   }),
 
   // R10
-  makeNode({
+  makeCoreNode({
     id: 'FB000001',
     title: 'Open-Pit & Clamp Ceramic Firing',
     epoch: 'Neolithic',
@@ -418,7 +418,7 @@ export const CORE_NODES = [
   }),
 
   // Charcoal Production
-  makeNode({
+  makeCoreNode({
     id: 'FC000001',
     title: 'Wood Charcoal Production via Earth-Mound Pyrolysis',
     epoch: 'Bronze Age',
@@ -470,7 +470,7 @@ export const CORE_NODES = [
   }),
 
   // Lime Mortar
-  makeNode({
+  makeCoreNode({
     id: 'CA000001',
     title: 'Quicklime Calcination & Slaked Lime Mortar Production',
     epoch: 'Neolithic',
@@ -520,7 +520,7 @@ export const CORE_NODES = [
   }),
 
   // Simple Machines
-  makeNode({
+  makeCoreNode({
     id: 'MA000001',
     title: 'Mechanical Advantage with Levers, Pulleys & Windlass',
     epoch: 'Bronze Age',
@@ -566,7 +566,7 @@ export const CORE_NODES = [
   }),
 
   // Copper Smelting
-  makeNode({
+  makeCoreNode({
     id: 'MB000001',
     title: 'Crucible Reduction Smelting of Malachite Copper Ore',
     epoch: 'Bronze Age',
@@ -612,7 +612,7 @@ export const CORE_NODES = [
   }),
 
   // Bloomery Iron
-  makeNode({
+  makeCoreNode({
     id: 'MB000002',
     title: 'Bloomery Direct Iron Reduction & Hearth Forging',
     epoch: 'Iron Age',
@@ -660,7 +660,7 @@ export const CORE_NODES = [
   }),
 
   // Composting & Biochar
-  makeNode({
+  makeCoreNode({
     id: 'AA000001',
     title: 'Thermophilic Aerobic Composting & Biochar Soil Amendment',
     epoch: 'Neolithic',
@@ -707,7 +707,7 @@ export const CORE_NODES = [
   }),
 
   // Zeer Pot Evaporative Cooler
-  makeNode({
+  makeCoreNode({
     id: 'AB000001',
     title: 'Pot-in-Pot Evaporative Cooling Food Storage (Zeer Pot)',
     epoch: 'Industrial',
@@ -754,7 +754,7 @@ export const CORE_NODES = [
   }),
 
   // Biosand Water Filter
-  makeNode({
+  makeCoreNode({
     id: 'CB000001',
     title: 'Household Biosand Water Filtration (Intermittent Slow Sand)',
     epoch: 'Industrial',
@@ -801,7 +801,7 @@ export const CORE_NODES = [
   }),
 
   // SODIS Solar Water Disinfection
-  makeNode({
+  makeCoreNode({
     id: 'EA000001',
     title: 'Solar Water Disinfection (SODIS)',
     epoch: 'Information',
@@ -844,7 +844,7 @@ export const CORE_NODES = [
   }),
 
   // Thermosiphon Passive Solar Water Heater
-  makeNode({
+  makeCoreNode({
     id: 'EA000002',
     title: 'Thermosiphon Passive Solar Water Heater',
     epoch: 'Industrial',
