@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { exportBibTeX, MAX_IMPORT_BYTES, prepareImport, serializeBackup, serializePublicationExport } from '../src/transfer.ts';
+import { exportBibTeX, ImportConflictError, MAX_IMPORT_BYTES, prepareImport, serializeBackup, serializePublicationExport } from '../src/transfer.ts';
+import { MemoryRepository } from '../src/repository.ts';
 import { makeInitialVault as makeEmptyVault, makeDemoNodes } from '../src/seed.ts';
 import { emptyClaim, validateVault } from '../src/domain.ts';
 
@@ -166,4 +167,100 @@ test('bundled reputable-source knowledge base validates with zero errors and imp
   assert.equal(new Set(preview.vault.nodes.map(n => n.id[0])).size, 7, 'Expected all 7 major branches P, A, F, M, C, E, S');
   assert.equal(preview.vault.reviews.length, 0, 'Must never fabricate human expert reviews or physical replications');
   assert.ok(preview.vault.nodes.every(n => n.summary.origin === 'ai-inferred' && n.summary.modelVersion && !n.summary.acceptedBy));
+  // Re-importing the bundled KB into a workspace that already contains it must remain conflict-free.
+  const reimport = prepareImport(kbText, preview.vault);
+  assert.equal(reimport.vault.nodes.length, preview.vault.nodes.length);
+  assert.ok(preview.vault.glossary.some(g => g.id === 'G-00028' && g.version === 2));
+});
+
+test('ImportConflictError reports human-readable names, target node IDs, and field diffs across collections', () => {
+  const current = makeInitialVault();
+  const incoming = structuredClone(current);
+  incoming.nodes[0].title = 'Proposed updated stone procedure';
+  incoming.nodes[0].changeNote = 'Updated summary wording';
+  incoming.glossary[0].name = 'Proposed updated term';
+  incoming.sources[0].locator = 'Updated page 42';
+
+  let caught;
+  try {
+    prepareImport(JSON.stringify(incoming), current);
+  } catch (error) {
+    caught = error;
+  }
+  assert.ok(caught instanceof ImportConflictError);
+  assert.equal(caught.conflicts.length, 3);
+  const [nodeConflict, glossaryConflict, sourceConflict] = caught.conflicts;
+  assert.match(caught.message, /PA000001/);
+  assert.equal(nodeConflict.entityType, 'node');
+  assert.equal(nodeConflict.targetNodeId, current.nodes[0].id);
+  assert.match(nodeConflict.displayName, /^PA000001 · /);
+  assert.ok(nodeConflict.diffs.some(d => d.field === 'Title' && d.incomingValue.includes('Proposed updated stone procedure')));
+  assert.equal(glossaryConflict.entityType, 'glossary');
+  assert.ok(glossaryConflict.diffs.some(d => d.field === 'Name'));
+  assert.equal(sourceConflict.entityType, 'source');
+  assert.ok(sourceConflict.diffs.some(d => d.field === 'Locator'));
+});
+
+test('conflict resolution supports keep-existing and append-only accept-as-new-version while passing MemoryRepository immutability', async () => {
+  const repo = new MemoryRepository();
+  const initial = await repo.save(makeInitialVault(), null);
+
+  // Incoming backup has: conflicting revisionId on PA000001, a conflicting review attached to that revisionId,
+  // a conflicting source, and a brand new PA000003 node.
+  const incoming = structuredClone(initial);
+  const collidingRevId = incoming.nodes[0].revisionId;
+  incoming.nodes[0].title = 'Proposed PA000001 Revision';
+  incoming.nodes[0].changeNote = 'Upstream improvement';
+  incoming.sources[0].notes = 'Expanded edition details';
+  incoming.reviews.push({
+    id: 'incoming-review-for-collided',
+    revisionId: collidingRevId,
+    kind: 'expert',
+    reviewer: 'Remote Expert',
+    qualification: 'Remote reviewer',
+    createdAt: new Date(Date.now() + 2000).toISOString(),
+    outcome: 'approved',
+    notes: 'Remote assessment',
+    evidenceUrl: '',
+    independent: true,
+    conditions: '',
+    measurements: '',
+    deviations: '',
+  });
+  incoming.nodes.push({
+    ...structuredClone(initial.nodes[0]),
+    id: 'PA000003',
+    revisionId: crypto.randomUUID(),
+    version: 1,
+    title: 'Brand New Imported Node',
+    dependencies: [{ nodeId: 'PA000001', type: 'prerequisite', version: null }],
+  });
+
+  // 1) Keep existing on PA000001 + keep existing source, still importing new PA000003.
+  const keepRes = prepareImport(JSON.stringify(incoming), initial, {
+    [`node-rev:${collidingRevId}`]: 'keep-existing',
+    [`source:${initial.sources[0].id}`]: 'keep-existing',
+  });
+  assert.equal(keepRes.vault.nodes.filter(n => n.id === 'PA000001').length, 1);
+  assert.equal(keepRes.vault.nodes.find(n => n.id === 'PA000001')?.title, initial.nodes[0].title);
+  assert.ok(keepRes.vault.nodes.some(n => n.id === 'PA000003'));
+  assert.ok(!keepRes.vault.reviews.some(r => r.id === 'incoming-review-for-collided'), 'Must not attach incoming review to kept local revision');
+  assert.ok(keepRes.diagnostics.some(d => d.severity === 'warning' && d.path === 'reviews'));
+
+  // 2) Accept PA000001 proposed as v2 + import source as copy + save cleanly to MemoryRepository.
+  const adoptRes = prepareImport(JSON.stringify(incoming), initial, {
+    [`node-rev:${collidingRevId}`]: 'accept-as-new-version',
+    [`source:${initial.sources[0].id}`]: 'import-as-copy',
+  });
+  assert.equal(adoptRes.diagnostics.filter(d => d.severity === 'error').length, 0);
+  const pa1Versions = adoptRes.vault.nodes.filter(n => n.id === 'PA000001').sort((a, b) => a.version - b.version);
+  assert.equal(pa1Versions.length, 2);
+  assert.equal(pa1Versions[0].title, initial.nodes[0].title);
+  assert.equal(pa1Versions[1].version, 2);
+  assert.equal(pa1Versions[1].title, 'Proposed PA000001 Revision');
+  assert.notEqual(pa1Versions[1].revisionId, collidingRevId);
+  assert.ok(adoptRes.vault.sources.some(s => s.id === `${initial.sources[0].id}-import-1`));
+
+  const persisted = await repo.save(adoptRes.vault, initial.revision);
+  assert.equal(persisted.nodes.filter(n => n.id === 'PA000001').length, 2);
 });

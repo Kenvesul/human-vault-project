@@ -94,7 +94,7 @@ const vault = {
       version: 1,
       kind: 'tag',
       value: 'Water & Sanitation',
-      rationale: 'Groups household water filtration (biosand, GAC), chlorination, rainwater harvesting, and solar disinfection (SODIS) for NGO discovery.',
+      rationale: 'Groups household water filtration (biosand) and solar disinfection (SODIS) for NGO and field-deployment discovery.',
       proposer: CONTRIBUTOR,
       state: 'proposed',
       reviewedBy: '',

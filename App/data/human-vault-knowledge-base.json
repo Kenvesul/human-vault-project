@@ -1,11 +1,11 @@
 {
   "format": "human-vault-backup",
   "backupVersion": 2,
-  "exportedAt": "2026-11-28T19:25:37.345Z",
+  "exportedAt": "2026-11-28T20:05:33.863Z",
   "validation": {
     "scope": "Schema, references and dependency integrity only. This does not establish factual accuracy, safety, expert review or physical replication.",
     "errorCount": 0,
-    "warningCount": 1925,
+    "warningCount": 1926,
     "diagnostics": [
       {
         "severity": "warning",
@@ -9631,6 +9631,11 @@
         "severity": "warning",
         "path": "glossary[135].definition",
         "message": "AI-inferred content needs a model version and named human acceptance."
+      },
+      {
+        "severity": "warning",
+        "path": "glossary[136].definition",
+        "message": "AI-inferred content needs a model version and named human acceptance."
       }
     ]
   },
@@ -9920,7 +9925,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -9962,7 +9967,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Lithic Raw-Material Identification & Selection engineering technical demonstration",
+            "ref": "Lithic Raw-Material Identification & Selection experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -10336,7 +10341,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -10352,7 +10357,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -10402,7 +10407,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Stone-Tool Production & Edge Maintenance (Flintknapping) engineering technical demonstration",
+            "ref": "Stone-Tool Production & Edge Maintenance (Flintknapping) experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -10678,7 +10683,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -10720,7 +10725,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Plant-Fiber Characterization & Bast Harvesting engineering technical demonstration",
+            "ref": "Plant-Fiber Characterization & Bast Harvesting experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -10991,7 +10996,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -11039,7 +11044,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Two-Ply Reverse-Wrap Fiber Cordage engineering technical demonstration",
+            "ref": "Two-Ply Reverse-Wrap Fiber Cordage experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -11324,7 +11329,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -11337,7 +11342,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -11386,7 +11391,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Wood Selection, Joining & Structural Shelter Components engineering technical demonstration",
+            "ref": "Wood Selection, Joining & Structural Shelter Components experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -11696,7 +11701,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -11736,7 +11741,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Clay Mineralogy & Temper Characterization engineering technical demonstration",
+            "ref": "Clay Mineralogy & Temper Characterization experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -12002,7 +12007,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -12046,7 +12051,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Hand-Built Unfired Ceramic Forming & Controlled Drying engineering technical demonstration",
+            "ref": "Hand-Built Unfired Ceramic Forming & Controlled Drying experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -12324,7 +12329,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -12364,7 +12369,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Solid Biomass Fuel Characterization & Seasoning engineering technical demonstration",
+            "ref": "Solid Biomass Fuel Characterization & Seasoning experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -12668,7 +12673,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -12682,7 +12687,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -12738,7 +12743,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Friction Fire Ignition & Controlled Thermal Context engineering technical demonstration",
+            "ref": "Friction Fire Ignition & Controlled Thermal Context experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -13029,7 +13034,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -13043,7 +13048,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -13094,7 +13099,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Open-Pit & Clamp Ceramic Firing engineering technical demonstration",
+            "ref": "Open-Pit & Clamp Ceramic Firing experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -13456,7 +13461,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -13470,7 +13475,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -13521,7 +13526,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Wood Charcoal Production via Earth-Mound Pyrolysis engineering technical demonstration",
+            "ref": "Wood Charcoal Production via Earth-Mound Pyrolysis experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -13847,7 +13852,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -13861,7 +13866,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -13912,7 +13917,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Quicklime Calcination & Slaked Lime Mortar Production engineering technical demonstration",
+            "ref": "Quicklime Calcination & Slaked Lime Mortar Production experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -14203,7 +14208,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -14217,7 +14222,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -14268,7 +14273,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Mechanical Advantage with Levers, Pulleys & Windlass engineering technical demonstration",
+            "ref": "Mechanical Advantage with Levers, Pulleys & Windlass experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -14563,7 +14568,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -14578,7 +14583,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -14631,7 +14636,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Crucible Reduction Smelting of Malachite Copper Ore engineering technical demonstration",
+            "ref": "Crucible Reduction Smelting of Malachite Copper Ore experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -14934,7 +14939,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -14949,7 +14954,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -15012,7 +15017,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Bloomery Direct Iron Reduction & Hearth Forging engineering technical demonstration",
+            "ref": "Bloomery Direct Iron Reduction & Hearth Forging experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -15319,7 +15324,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -15333,7 +15338,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -15384,7 +15389,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Thermophilic Aerobic Composting & Biochar Soil Amendment engineering technical demonstration",
+            "ref": "Thermophilic Aerobic Composting & Biochar Soil Amendment experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -15687,7 +15692,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -15701,7 +15706,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -15752,7 +15757,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Pot-in-Pot Evaporative Cooling Food Storage (Zeer Pot) engineering technical demonstration",
+            "ref": "Pot-in-Pot Evaporative Cooling Food Storage (Zeer Pot) experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -16065,7 +16070,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -16079,7 +16084,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -16130,7 +16135,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Household Biosand Water Filtration (Intermittent Slow Sand) engineering technical demonstration",
+            "ref": "Household Biosand Water Filtration (Intermittent Slow Sand) experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -16421,7 +16426,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -16435,7 +16440,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -16481,7 +16486,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Solar Water Disinfection (SODIS) engineering technical demonstration",
+            "ref": "Solar Water Disinfection (SODIS) experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -16789,7 +16794,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -16803,7 +16808,7 @@
             ],
             "origin": "ai-inferred",
             "confidence": "high",
-            "confidenceRationale": "Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.",
+            "confidenceRationale": "Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.",
             "contributor": "AI Research Distillation (reputable primary sources)",
             "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
             "acceptedBy": ""
@@ -16859,7 +16864,7 @@
         "media": [
           {
             "type": "search-query",
-            "ref": "Thermosiphon Passive Solar Water Heater engineering technical demonstration",
+            "ref": "Thermosiphon Passive Solar Water Heater experimental archaeology engineering",
             "timestampSeconds": 0
           }
         ],
@@ -32530,7 +32535,7 @@
         "name": "Limestone (Calcium Carbonate)",
         "category": "Material",
         "definition": {
-          "text": "Sedimentary carbonate rock predominantly composed of calcium carbonate (CaCO3) used as feedstock for calcination into quicklime, soil pH adjustment, and glass stabilization.",
+          "text": "Sedimentary carbonate rock predominantly composed of calcium carbonate (CaCO3) used as feedstock for calcination into quicklime.",
           "unknownReason": "",
           "sourceIds": [
             "src-usgs-mcs-clays-lime",
@@ -32669,7 +32674,7 @@
         "name": "Metallic Copper Prills / Ingot",
         "category": "Material",
         "definition": {
-          "text": "Ductile, thermally and electrically conductive reddish metal (melting point 1085°C) recovered from reduced copper ore.",
+          "text": "Ductile, thermally conductive reddish metal (melting point 1085°C) recovered from reduced copper ore.",
           "unknownReason": "",
           "sourceIds": [
             "src-copper-chalcolithic-tp",
@@ -32773,7 +32778,7 @@
         "name": "Clean Water",
         "category": "Material",
         "definition": {
-          "text": "Liquid potable or process water used for hydration, oral rehydration, cooling, agriculture, or chemical preparation.",
+          "text": "Liquid water used for clay hydration, lime slaking, evaporative cooling, composting moisture control, or filtration treatment.",
           "unknownReason": "",
           "sourceIds": [
             "src-who-hwts-2011",
@@ -32787,7 +32792,7 @@
           "acceptedBy": ""
         },
         "aliases": [
-          "Potable water",
+          "Potable / process water",
           "H2O",
           "Wikidata:Q283"
         ],
@@ -32931,7 +32936,7 @@
         "name": "Filtered Low-Turbidity Water (<30 NTU)",
         "category": "Material",
         "definition": {
-          "text": "Mechanically and biologically filtered water with low suspended solids suitable for solar UV-A or chlorine disinfection.",
+          "text": "Mechanically and biologically filtered water with low suspended solids suitable for solar UV-A disinfection or safe storage.",
           "unknownReason": "",
           "sourceIds": [
             "src-cawst-bsf",
@@ -32960,6 +32965,37 @@
         "id": "G-00028",
         "revisionId": "96cef479-43f5-4288-a3f7-e77aaf7688f7",
         "version": 1,
+        "name": "Solar-Disinfected Drinking Water",
+        "category": "Material",
+        "definition": {
+          "text": "Clarified water exposed to sufficient UV-A radiation and solar heating to inactivate vegetative bacteria and viruses per WHO/Eawag SODIS thresholds.",
+          "unknownReason": "",
+          "sourceIds": [
+            "src-eawag-sodis",
+            "src-who-hwts-2011"
+          ],
+          "origin": "ai-inferred",
+          "confidence": "high",
+          "confidenceRationale": "Standard material/tool/process definition aligned with cited institutional reference and Wikidata CC0 terminology.",
+          "contributor": "AI Research Distillation (reputable primary sources)",
+          "modelVersion": "Gemini 4 Neon (Reputable-Source Distillation)",
+          "acceptedBy": ""
+        },
+        "aliases": [
+          "SODIS water"
+        ],
+        "regionalVariants": [],
+        "substitutions": [],
+        "state": "proposed",
+        "reviewedBy": "",
+        "archived": false,
+        "createdAt": "2026-11-28T18:00:00.000Z",
+        "changeNote": "Initial reputable-source distilled glossary proposal; awaiting human maintainer acceptance"
+      },
+      {
+        "id": "G-00028",
+        "revisionId": "19215c5c-c4f6-450f-a0b6-73de3d37f05f",
+        "version": 2,
         "name": "Disinfected Drinking Water",
         "category": "Material",
         "definition": {
@@ -32978,15 +33014,16 @@
           "acceptedBy": ""
         },
         "aliases": [
-          "Potable treated water"
+          "Potable treated water",
+          "SODIS water"
         ],
         "regionalVariants": [],
         "substitutions": [],
         "state": "proposed",
         "reviewedBy": "",
         "archived": false,
-        "createdAt": "2026-11-28T18:00:00.000Z",
-        "changeNote": "Initial reputable-source distilled glossary proposal; awaiting human maintainer acceptance"
+        "createdAt": "2026-11-28T18:01:00.000Z",
+        "changeNote": "Broadened term to cover solar UV-A (SODIS), boiling, and chlorine CT drinking-water disinfection"
       },
       {
         "id": "G-00029",
@@ -33179,7 +33216,7 @@
         "name": "Ceramic Crucible",
         "category": "Tool",
         "definition": {
-          "text": "Thick-walled refractory tempered-clay or graphite vessel able to withstand >1100°C thermal loading while holding ore or molten metal.",
+          "text": "Thick-walled refractory tempered-clay vessel able to withstand >1100°C thermal loading while holding ore and charcoal during copper smelting.",
           "unknownReason": "",
           "sourceIds": [
             "src-copper-chalcolithic-tp",
@@ -33275,7 +33312,7 @@
         "name": "Forging Hammer & Anvil Block",
         "category": "Tool",
         "definition": {
-          "text": "Heavy impact hammer paired with a solid stone or iron anvil used to expel liquid slag from hot blooms and forge iron/steel.",
+          "text": "Heavy impact hammer paired with a solid stone or iron anvil used to expel liquid slag from hot blooms and shape wrought iron.",
           "unknownReason": "",
           "sourceIds": [
             "src-haubner-bloomery-2014",
@@ -36307,7 +36344,7 @@
         "url": "https://research.fs.usda.gov/download/treesearch/62200.pdf",
         "kind": "standard",
         "authors": "USDA Forest Service, Forest Products Laboratory",
-        "locator": "General Technical Report FPL-GTR-282 (2021 Edition), Ch. 4, 5, 8, 13",
+        "locator": "General Technical Report FPL-GTR-282 (Centennial/2021 Edition), Ch. 4, 5, 13",
         "license": "Public Domain (U.S. Government Work, 17 U.S.C. § 105)",
         "rights": "reuse-permitted",
         "accessedAt": "2026-11-28T18:00:00.000Z",
@@ -36383,7 +36420,7 @@
         "license": "WHO Institutional Publication (Reference)",
         "rights": "reference-only",
         "accessedAt": "2026-11-28T18:00:00.000Z",
-        "notes": "Global public health benchmark evaluating pathogen log-reduction performance and safe-storage requirements for intermittent slow sand filtration, chlorination, and solar disinfection."
+        "notes": "Global public health benchmark evaluating pathogen log-reduction performance and safe-storage requirements for intermittent slow sand filtration (biosand) and solar disinfection."
       },
       {
         "id": "src-cawst-bsf",
@@ -36419,7 +36456,7 @@
         "license": "CC BY 4.0",
         "rights": "reuse-permitted",
         "accessedAt": "2026-11-28T18:00:00.000Z",
-        "notes": "Open-licensed university physics textbook defining static torque equilibrium, ideal vs actual mechanical advantage, wheel-and-axle ratios, and pulley tension distribution."
+        "notes": "Open-licensed university physics textbook defining static torque equilibrium, ideal vs actual mechanical advantage, and pulley tension distribution."
       },
       {
         "id": "src-whittaker-flintknapping",
@@ -36488,7 +36525,7 @@
         "kind": "paper",
         "authors": "C. Bergfjord, U. Mannering, K. M. Frei, M. Gleba, A. B. Scharff, I. Skals, J. Heinemeier, M.-L. Nosch, B. Holst",
         "locator": "DOI: 10.1038/srep00664 (Scientific Reports 2:664, 2012)",
-        "license": "Open Access Research Article (Reference Only)",
+        "license": "CC BY-NC-SA / Open Access Research Article (Reference Only)",
         "rights": "reference-only",
         "accessedAt": "2026-11-28T18:00:00.000Z",
         "notes": "Open-access archaeobotanical study demonstrating prehistoric extraction and textile processing of Urtica dioica bast fibers."
@@ -37245,7 +37282,7 @@
         "version": 1,
         "kind": "tag",
         "value": "Water & Sanitation",
-        "rationale": "Groups household water filtration (biosand, GAC), chlorination, rainwater harvesting, and solar disinfection (SODIS) for NGO discovery.",
+        "rationale": "Groups household water filtration (biosand) and solar disinfection (SODIS) for NGO and field-deployment discovery.",
         "proposer": "AI Research Distillation (reputable primary sources)",
         "state": "proposed",
         "reviewedBy": "",

@@ -236,3 +236,58 @@ test('curated reputable-source knowledge database loads cleanly with chain BOM a
   await page.getByRole('button', { name: 'Graph', exact: true }).click();
   await expect(page.locator('.graph-node')).toHaveCount(65);
 });
+
+test('import conflicts identify affected nodes, link directly to workspace, compare diffs, and adopt new versions', async ({ page }) => {
+  await openWorkspace(page);
+  await createDraft(page, 'Local Hearth Design');
+
+  await page.getByRole('button', { name: 'Back up / import' }).click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download JSON' }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  const backup = JSON.parse(await readFile(downloadPath!, 'utf8'));
+
+  const modified = structuredClone(backup);
+  modified.vault.nodes[0].title = 'Proposed Improved Hearth Design';
+  modified.vault.nodes[0].changeNote = 'Improved air intake draft note';
+  modified.vault.nodes.push({
+    ...structuredClone(backup.vault.nodes[0]),
+    id: 'PA000002',
+    revisionId: crypto.randomUUID(),
+    version: 1,
+    title: 'Kiln Airflow Check',
+    changeNote: 'Added downstream airflow check node',
+  });
+
+  await page.getByLabel('Choose JSON archive').setInputFiles({
+    name: 'conflicting-backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(modified)),
+  });
+
+  const resolver = page.getByRole('region', { name: 'Import conflict resolver' });
+  await expect(resolver).toBeVisible();
+  await expect(resolver.getByText(/PA000001 · Local Hearth Design/)).toBeVisible();
+  await expect(resolver.getByText('Proposed Improved Hearth Design')).toBeVisible();
+
+  await resolver.getByRole('button', { name: /Open PA000001 in workspace/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Node reader' }).getByRole('heading', { name: 'Local Hearth Design', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Return to import conflicts' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Return to import conflicts' }).click();
+  const resumedResolver = page.getByRole('region', { name: 'Import conflict resolver' });
+  await expect(resumedResolver).toBeVisible();
+  await resumedResolver.getByRole('radio', { name: /Accept proposed as v2/ }).click();
+  await resumedResolver.getByRole('button', { name: 'Apply resolutions & import' }).click();
+
+  await page.getByRole('button', { name: 'Close backup dialog' }).click();
+  await expect(page.locator('.node-card')).toHaveCount(2);
+  await page.locator('.node-card').filter({ hasText: 'PA000001' }).click();
+  await expect(page.getByLabel('Read revision').locator('option')).toHaveCount(2);
+  await expect(page.getByRole('region', { name: 'Node reader' }).getByRole('heading', { name: 'Proposed Improved Hearth Design', exact: true })).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator('.node-card')).toHaveCount(2);
+});

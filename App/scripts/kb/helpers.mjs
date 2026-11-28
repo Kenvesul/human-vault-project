@@ -92,6 +92,8 @@ export function makeStep(seed, title, instructions, sourceIds, cues, failures, m
 }
 
 export function makeNode(config) {
+  const safetyRationale = config.safetyRationale ?? 'Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.';
+  const defaultMediaSuffix = config.defaultMediaSuffix ?? 'engineering technical demonstration';
   return {
     id: config.id,
     revisionId: detUuid(`node:${config.id}:v1`),
@@ -104,14 +106,22 @@ export function makeNode(config) {
     outputs: config.outputs,
     tools: config.tools,
     steps: config.steps,
-    safety: config.safety.map(text => aiClaim(text, config.sources, 'high', 'Safety constraint derived from primary engineering/medical/institutional guidelines; independent human hazard review still required.')),
+    safety: config.safety.map(text => aiClaim(text, config.sources, 'high', safetyRationale)),
     successCriteria: config.successCriteria.map(text => aiClaim(text, config.sources, 'medium')),
     outputSpecification: aiClaim(config.outputSpecification, config.sources, 'medium'),
     dependencies: config.dependencies ?? [],
-    media: config.media ?? [{ type: 'search-query', ref: `${config.title} engineering technical demonstration`, timestampSeconds: 0 }],
+    media: config.media ?? [{ type: 'search-query', ref: `${config.title} ${defaultMediaSuffix}`, timestampSeconds: 0 }],
     author: CONTRIBUTOR,
     archived: false,
     createdAt: GENERATED_AT,
     changeNote: 'Initial reputable-source distilled draft (AI-inferred); awaiting human review and acceptance',
   };
+}
+
+export function makeCoreNode(config) {
+  return makeNode({
+    ...config,
+    safetyRationale: 'Safety constraint derived from primary engineering/archaeological literature; independent human hazard review still required.',
+    defaultMediaSuffix: 'experimental archaeology engineering',
+  });
 }

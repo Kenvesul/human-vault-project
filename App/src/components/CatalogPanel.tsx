@@ -17,6 +17,7 @@ interface CatalogPanelProps {
   onOpenNode?: (nodeId: string) => void;
   busy: boolean;
   selectedRevisionId?: string;
+  initialSearch?: string;
   onDirtyChange?: (dirty: boolean) => void;
 }
 
@@ -36,10 +37,10 @@ function taxonomyDraft(proposal?: TaxonomyProposal): TaxonomyProposal {
   return { id: `tax-${crypto.randomUUID()}`, revisionId: crypto.randomUUID(), version: 1, kind: 'tag', value: '', rationale: '', proposer: '', state: 'proposed', reviewedBy: '', reviewNote: '', createdAt: new Date().toISOString() };
 }
 
-function GlossaryCatalog({ vault, busy, onSaveGlossary, onSaveTaxonomyProposal, onDirtyChange }: Pick<CatalogPanelProps, 'vault' | 'busy' | 'onSaveGlossary' | 'onSaveTaxonomyProposal' | 'onDirtyChange'>) {
+function GlossaryCatalog({ vault, busy, onSaveGlossary, onSaveTaxonomyProposal, initialSearch, onDirtyChange }: Pick<CatalogPanelProps, 'vault' | 'busy' | 'onSaveGlossary' | 'onSaveTaxonomyProposal' | 'initialSearch' | 'onDirtyChange'>) {
   const [draft, setDraft] = useState<GlossaryEntry | null>(null);
   const [taxDraft, setTaxDraft] = useState<TaxonomyProposal | null>(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialSearch ?? '');
   const [message, setMessage] = useState('');
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const [saving, setSaving] = useState(false);
@@ -110,16 +111,16 @@ function newSource(): SourceRecord {
   return { id: `source-${crypto.randomUUID()}`, title: '', url: '', kind: 'paper', authors: '', locator: '', license: '', rights: 'unknown', accessedAt: new Date().toISOString(), notes: '' };
 }
 
-function SourceCatalog({ vault, busy, onSaveSource, onDirtyChange }: Pick<CatalogPanelProps, 'vault' | 'busy' | 'onSaveSource' | 'onDirtyChange'>) {
+function SourceCatalog({ vault, busy, onSaveSource, initialSearch, onDirtyChange }: Pick<CatalogPanelProps, 'vault' | 'busy' | 'onSaveSource' | 'initialSearch' | 'onDirtyChange'>) {
   const [draft, setDraft] = useState<SourceRecord | null>(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialSearch ?? '');
   const [rightsFilter, setRightsFilter] = useState('');
   const [message, setMessage] = useState('');
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const [saving, setSaving] = useState(false);
   useUnsavedChanges(!!draft, onDirtyChange);
   const disabled = saving || busy;
-  const sources = vault.sources.filter(source => (!rightsFilter || source.rights === rightsFilter) && `${source.title} ${source.authors} ${source.locator} ${source.notes}`.toLowerCase().includes(query.toLowerCase()));
+  const sources = vault.sources.filter(source => (!rightsFilter || source.rights === rightsFilter) && `${source.id} ${source.title} ${source.authors} ${source.locator} ${source.notes}`.toLowerCase().includes(query.toLowerCase()));
   const patch = (value: Partial<SourceRecord>) => { if (draft) setDraft({ ...draft, ...value }); };
   async function save() {
     if (!draft) return;
@@ -224,7 +225,7 @@ function ReviewCatalog({ vault, busy, onSaveReview, onOpenNode, selectedRevision
 }
 
 export default function CatalogPanel(props: CatalogPanelProps) {
-  if (props.tab === 'glossary') return <GlossaryCatalog vault={props.vault} busy={props.busy} onSaveGlossary={props.onSaveGlossary} onSaveTaxonomyProposal={props.onSaveTaxonomyProposal} onDirtyChange={props.onDirtyChange} />;
-  if (props.tab === 'sources') return <SourceCatalog vault={props.vault} busy={props.busy} onSaveSource={props.onSaveSource} onDirtyChange={props.onDirtyChange} />;
+  if (props.tab === 'glossary') return <GlossaryCatalog vault={props.vault} busy={props.busy} onSaveGlossary={props.onSaveGlossary} onSaveTaxonomyProposal={props.onSaveTaxonomyProposal} initialSearch={props.initialSearch} onDirtyChange={props.onDirtyChange} />;
+  if (props.tab === 'sources') return <SourceCatalog vault={props.vault} busy={props.busy} onSaveSource={props.onSaveSource} initialSearch={props.initialSearch} onDirtyChange={props.onDirtyChange} />;
   return <ReviewCatalog vault={props.vault} busy={props.busy} onSaveReview={props.onSaveReview} onOpenNode={props.onOpenNode} selectedRevisionId={props.selectedRevisionId} onDirtyChange={props.onDirtyChange} />;
 }
