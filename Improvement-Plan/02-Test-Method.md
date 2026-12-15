@@ -69,15 +69,15 @@ Use UTC timestamps with a fixed order. Give all saved records distinct revision 
 | Collision | Destination contains only A v1 “LOCAL”. The incoming file has its own A v1 “INCOMING” plus B v1 pinned to incoming A v1. Use distinct revision IDs, then repeat with the same ID but different content. | Validate meaning of a merge beyond successful schema validation. |
 | Full restore | Extend History with a node archived after removing or pinning active dependents, an accepted and a proposed term, a rejected unused term, tool, claim sources, step, cue, failure, media, review, proposal history, alias and two non-default positions. | Compare all immutable collections, nested fields, layout and derived views. |
 | Legacy | Use the unchanged [legacy demo](../App/tests/fixtures/legacy-demo.json). Keep both the raw input and the first migrated v2 backup. | Repeated migration, collision decisions and alias history. |
-| Reference | Use the [committed pack](../App/data/human-vault-knowledge-base.json) and its [served copy](../App/public/data/knowledge-base.json). Retrieve the same tracked path from commits `5763d5a` and `baa9ab4` for historical inputs. | Real data sizes, review queue, compatibility and frozen identities. |
+| Reference | Use the [committed pack](../App/data/human-vault-knowledge-base.json) and its [served copy](../App/public/data/knowledge-base.json). Retrieve the same tracked path from commits `0b5b0f2` and `c44c06c` for historical inputs. | Real data sizes, review queue, compatibility and frozen identities. |
 | Boundary | Construct valid v2 files by adjusting one synthetic text field or trailing JSON whitespace to reach the exact UTF-8 sizes in 03B. Include multibyte characters. | Byte limits, recovery, failed reads and resource usage. |
 
 For historical packs, extract the exact Git blobs before generating new files. In a full Git checkout these commands, run from its root, put the two old packs into separate ZIP files under the disposable copy's ignored artifacts folder. Extract them into separate new directories before importing the JSON. If history is shallow, obtain the same frozen fixtures from the full checkout and record the source commit.
 
 ```powershell
 New-Item -ItemType Directory -Path ./App/artifacts/compatibility -Force
-git archive --format=zip --output=App/artifacts/compatibility/pack-20.zip 5763d5a App/data/human-vault-knowledge-base.json
-git archive --format=zip --output=App/artifacts/compatibility/pack-65.zip baa9ab4 App/data/human-vault-knowledge-base.json
+git archive --format=zip --output=App/artifacts/compatibility/pack-20.zip 0b5b0f2 App/data/human-vault-knowledge-base.json
+git archive --format=zip --output=App/artifacts/compatibility/pack-65.zip c44c06c App/data/human-vault-knowledge-base.json
 ```
 
 ## 4. Compare actual persistence and restoration

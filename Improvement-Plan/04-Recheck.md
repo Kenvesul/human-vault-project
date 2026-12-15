@@ -29,9 +29,9 @@ Do not include personal exports, private evidence or credentials. Keep generated
    ```powershell
    git status --short --branch --untracked-files=all
    git rev-parse HEAD
-   git diff --stat 4e0b7f59d9ad04bbaa474606764c6ca3e876d665 -- App
-   git diff --name-status 4e0b7f59d9ad04bbaa474606764c6ca3e876d665
-   git diff --check 4e0b7f59d9ad04bbaa474606764c6ca3e876d665
+   git diff --stat 51e83fea60d37c6d411be30613594b32ff7e8d5b -- App
+   git diff --name-status 51e83fea60d37c6d411be30613594b32ff7e8d5b
+   git diff --check 51e83fea60d37c6d411be30613594b32ff7e8d5b
    ```
 
 2. **Read the code and tests.** Follow the affected path from user action to stored state and back into a reloaded view. Look for deleted assertions, new skips, silent fallback behavior, broad equality exceptions, unapproved format changes or edits to previously released records. Check that fixtures are independent of the implementation under test.

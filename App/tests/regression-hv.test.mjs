@@ -659,9 +659,9 @@ test('09A / 09B / 09C · compatibility & schema: historical 20->65 and divergent
   const currentKbText = await readFile(new URL('../data/human-vault-knowledge-base.json', import.meta.url), 'utf8');
   const schema = JSON.parse(await readFile(new URL('../schema/human-vault-v2.schema.json', import.meta.url), 'utf8'));
 
-  // 09A: Upgrade from historical Git packs (5763d5a and baa9ab4).
-  const pack20Text = execFileSync('git', ['show', '5763d5a:App/data/human-vault-knowledge-base.json'], { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 });
-  const pack65OldText = execFileSync('git', ['show', 'baa9ab4:App/data/human-vault-knowledge-base.json'], { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 });
+  // 09A: Upgrade from historical Git packs (0b5b0f2 and c44c06c).
+  const pack20Text = execFileSync('git', ['show', '0b5b0f2:App/data/human-vault-knowledge-base.json'], { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 });
+  const pack65OldText = execFileSync('git', ['show', 'c44c06c:App/data/human-vault-knowledge-base.json'], { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 });
 
   const dest20 = prepareImport(pack20Text, makeInitialVault()).vault;
   const upgrade20 = prepareImport(currentKbText, dest20);

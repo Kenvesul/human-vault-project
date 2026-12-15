@@ -143,7 +143,7 @@ Start from the reviewed revision, or record how your starting revision differs. 
 
 **P1 · Establish the baseline job first, expand with each fix · [Cases 09A–09D](03-Regression-Cases.md#hv-09)**
 
-**Observed.** The 20-node pack from `5763d5a` upgraded cleanly. The next pack from `baa9ab4` produced 20 node, seven glossary, four source and one taxonomy conflict against the current pack. Bulk adoption validated, but retrying the current file after that choice raised 33 conflicts. This is a real case of published identities carrying different data in Git history. Whether those files were deployed to users is unknown.
+**Observed.** The 20-node pack from `0b5b0f2` upgraded cleanly. The next pack from `c44c06c` produced 20 node, seven glossary, four source and one taxonomy conflict against the current pack. Bulk adoption validated, but retrying the current file after that choice raised 33 conflicts. This is a real case of published identities carrying different data in Git history. Whether those files were deployed to users is unknown.
 
 The committed [schema](../App/schema/human-vault-v2.schema.json) and [runtime](../App/src/domain.ts#L66) also disagree on some simple values. The schema accepts `G-00000`, null claim text with a blank reason and a sub-block proposal missing its branch. The runtime rejects each. Import tolerates a wrapped vault without the schema-required export time and diagnostics.
 

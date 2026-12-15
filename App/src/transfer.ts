@@ -2004,7 +2004,7 @@ export function previewImportSession(
     }
   }
 
-  // Known divergence signature from historical 65-node pack baa9ab4 -> 4e0b7f5.
+  // Known divergence signature from historical 65-node pack c44c06c -> 51e83fe.
   const knownPackDivergence =
     nodeConflicts.length === 20 && glossaryConflicts.length === 7 && sourceConflicts.length === 4 && taxonomyConflicts.length === 1
       ? {

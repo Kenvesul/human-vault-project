@@ -1,6 +1,6 @@
 # Human Vault improvement plan
 
-**Review date** 14 December 2026 · **Baseline** [local edition 0.2.0](../App/package.json) · **Git** `4e0b7f59d9ad04bbaa474606764c6ca3e876d665` on `main`
+**Review date** 14 December 2026 · **Baseline** [local edition 0.2.0](../App/package.json) · **Git** `51e83fea60d37c6d411be30613594b32ff7e8d5b` on `main`
 
 **Start with [HV-01](01-Improvement-Path.md#hv-01-protect-unsaved-work).** Opening a conflicting source discarded my unsaved test node without warning. In a separate test, the Evidence form selected v2 while I was reading v1. Fix those two paths first. Both can affect a person's work even when every existing automated test passes.
 
@@ -47,7 +47,7 @@ I read the project plans, local operating guide, architecture and pilot document
 | Production browser suite | **14 of 14** passed with two workers. The first run waited for preview shutdown and exited successfully after I stopped that isolated server. A second run using a separately managed local preview passed in 7.1 seconds and exited cleanly. |
 | Additional browser checks | Confirmed the draft and revision issues, a false taxonomy conflict, a duplicate save, unnamed navigation controls and narrow-screen overflow. Loaded all 65 reference nodes offline and downloaded a backup after worker installation. |
 | Data and schema | Both committed knowledge packs matched byte for byte, as did both schema files. The regenerated pack matched the committed content after excluding only the envelope's `exportedAt`. A Draft 2020-12 validator accepted the schema, raw reference workspace and backup envelope. See HV-09 for divergent cases. |
-| Historical imports | Importing the current pack into the 20-node pack from `5763d5a` merged cleanly. Starting with the 65-node pack from `baa9ab4` raised **32 conflicts**. Both are useful upgrade fixtures. |
+| Historical imports | Importing the current pack into the 20-node pack from `0b5b0f2` merged cleanly. Starting with the 65-node pack from `c44c06c` raised **32 conflicts**. Both are useful upgrade fixtures. |
 
 The existing tests cover many important rules. They exercise atomic IndexedDB saves, stale writes, rollback, immutable history, evidence prerequisites, basic imports, offline reload and a simple adoption. The additional findings came from focused checks outside those suites. The implementation agent still needs to add the proposed regression tests.
 
