@@ -647,9 +647,9 @@ export function previewPublicationExport(vault: Vault, options: PublicationOptio
         schemaVersion: SCHEMA_VERSION,
         exportedAt: options.exportedAt ?? new Date().toISOString(),
         license: {
-          contentLicense: 'CC-BY-NC 4.0',
-          spdx: 'CC-BY-NC-4.0',
-          commercialNotice: 'Non-commercial educational, personal, museum, and NGO use under CC-BY-NC 4.0. Commercial use, including commercial AI dataset training, requires a separate Commercial Use License per FOUNDATION.md §8.',
+          contentLicense: 'CC BY 4.0',
+          spdx: 'CC-BY-4.0',
+          commercialNotice: 'Original content is licensed under CC BY 4.0: any use, including commercial use, is allowed with attribution to the Human Vault contributors. Third-party material keeps its own licence (FOUNDATION.md §8).',
         },
         filter: {
           minTier: options.minTier ?? 'Draft',
@@ -682,10 +682,10 @@ export function previewPublicationExport(vault: Vault, options: PublicationOptio
           includeEvidenceUrls: Boolean(options.includeEvidenceUrls),
         },
         license: {
-          contentLicense: 'CC-BY-NC 4.0',
-          spdx: 'CC-BY-NC-4.0',
+          contentLicense: 'CC BY 4.0',
+          spdx: 'CC-BY-4.0',
           rightsSummary: rightsCounts,
-          commercialNotice: 'Non-commercial educational, personal, museum, and NGO use under CC-BY-NC 4.0. Commercial use, including commercial AI dataset training, requires a separate Commercial Use License per FOUNDATION.md §8. Source rights flags do not substitute for human legal permissions review.',
+          commercialNotice: 'Original content is licensed under CC BY 4.0: any use, including commercial use, is allowed with attribution to the Human Vault contributors. Third-party material keeps its own licence (FOUNDATION.md §8). Source rights flags do not substitute for human legal permissions review.',
         },
         filter: {
           minTier: options.minTier ?? 'Draft',

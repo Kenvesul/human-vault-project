@@ -550,7 +550,7 @@ export default function BackupDialog({ vault, onImport, onClose, busy, initialIm
         <details>
           <summary>FAIR Publication Export (v2) &amp; JSON Schemas</summary>
           <div className="stack">
-            <p className="muted">Export a citation-ready snapshot with CC-BY-NC 4.0 metadata, exact prerequisite revision closure, glossary manifests, and distribution allowlists — distinct from private workspace backups.</p>
+            <p className="muted">Export a citation-ready snapshot with CC BY 4.0 metadata, exact prerequisite revision closure, glossary manifests, and distribution allowlists — distinct from private workspace backups.</p>
             <div className="field-grid">
               <label className="field">
                 Minimum evidence tier

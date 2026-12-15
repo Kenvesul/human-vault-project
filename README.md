@@ -29,6 +29,12 @@ npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 
 Then open http://127.0.0.1:4173/. A new workspace starts empty; the reference knowledge base can be imported from inside the app. Full setup, backup and test instructions are in [App/README.md](App/README.md).
 
+## Public demo
+
+A read-and-try demo runs at https://kenvesul.github.io/human-vault-project/ once GitHub Pages is switched on for this repository. It is rebuilt from `main` on every push by `.github/workflows/pages.yml`.
+
+The demo shows a banner that every claim is an unreviewed AI draft. It leaves out the safety-critical nodes listed in [App/demo/excluded-nodes.json](App/demo/excluded-nodes.json) (first aid, drinking water, food safety, toxic gases, caustics, molten metal, mains electricity) until qualified people review them. To build it locally: `HV_BASE=/human-vault-project/ VITE_HV_DEMO=1 npm run build:demo` in `App`.
+
 ## Documents
 
 - [FOUNDATION.md](FOUNDATION.md): vision, principles, decisions and open questions
