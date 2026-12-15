@@ -28,7 +28,7 @@ npm run check
 npm run test:e2e -- --workers=2
 ```
 
-- **76 unit tests passed**, including checks for the filtered demo, search, import conflicts, immutable history and evidence.
+- **79 unit tests passed**, including checks for the filtered demo, search, import decisions, duplicate revision IDs, cascading dependency skips, immutable history and evidence.
 - **27 local Chrome workflows and one Pages demo workflow passed**, covering branch previews, private draft recovery, graph fitting, offline updates, import and export, mobile layouts and review status.
 - Both packs validate with zero errors. The full pack has 1,926 warnings and the demo has 1,020, including unreviewed claims, proposed terms and explicit unknowns.
 - ESLint, TypeScript (`tsc -b`), Vite production build, and offline service worker generation passed with zero errors.
@@ -37,7 +37,7 @@ npm run test:e2e -- --workers=2
 
 GitHub Pages serves a static, single-user application. There are no accounts, shared database, synchronization service or AI ingestion pipeline. The app records local attestations without verifying identities, qualifications or results. Expert review of the sample collection is still outstanding.
 
-Browser data is separate from the project folder and is tied to browser profile and origin. Export backups; unsaved forms and linked videos, papers, and evidence files are not included. Recovery holds one previous committed snapshot. Imports merge append-only history; they do not undo changes or reconcile independent branches with colliding logical IDs.
+Browser data is separate from the project folder and is tied to browser profile and origin. Export backups; unsaved forms and linked videos, papers, and evidence files are not included. Recovery holds one previous committed snapshot. Imports preserve existing history. Branches with the same logical ID and version require an explicit choice to keep the local record or append the incoming revision.
 
 Historical node content is immutable, but unpinned dependencies and glossary references can follow newer context. Preserve a complete review backup and glossary/dependency manifest. The reader distinguishes an unreviewed AI confidence estimate from a human assessment. Original estimates remain in the versioned data.
 

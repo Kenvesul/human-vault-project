@@ -1,7 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { exportBibTeX, ImportConflictError, MAX_IMPORT_BYTES, prepareImport, serializeBackup, serializePublicationExport } from '../src/transfer.ts';
+import {
+  createImportSession,
+  exportBibTeX,
+  ImportConflictError,
+  MAX_IMPORT_BYTES,
+  prepareImport,
+  previewImportSession,
+  serializeBackup,
+  serializePublicationExport,
+} from '../src/transfer.ts';
 import { MemoryRepository } from '../src/repository.ts';
 import { makeInitialVault as makeEmptyVault, makeDemoNodes } from '../src/seed.ts';
 import { emptyClaim, validateVault } from '../src/domain.ts';
@@ -88,6 +97,92 @@ test('source, review and glossary collisions cannot rewrite evidence during impo
     incoming[collection][0][field] += ' rewritten';
     assert.throws(() => prepareImport(JSON.stringify(incoming), current), /Import conflict/);
   }
+});
+
+test('all branch conflict key formats honor keep-existing for nodes, terms and taxonomy', () => {
+  const local = makeInitialVault();
+  local.reviews = [];
+  local.taxonomyProposals = [{
+    id: 'tax-1', revisionId: 'tax-local', version: 1, kind: 'tag', value: 'Ceramics',
+    rationale: 'Index ceramics', proposer: 'Curator', state: 'proposed',
+    reviewedBy: '', reviewNote: '', createdAt: local.updatedAt,
+  }];
+  const incoming = structuredClone(local);
+  Object.assign(incoming.nodes[0], { revisionId: 'node-incoming', title: 'Other branch' });
+  Object.assign(incoming.glossary[0], { revisionId: 'term-incoming', name: 'Other term' });
+  Object.assign(incoming.taxonomyProposals[0], { revisionId: 'tax-incoming', value: 'Pottery' });
+  const records = [
+    ['node', incoming.nodes[0]],
+    ['glossary', incoming.glossary[0]],
+    ['taxonomy-proposal', incoming.taxonomyProposals[0]],
+  ];
+  const json = JSON.stringify(incoming);
+  for (const keyFor of [
+    (kind, r) => `${kind}-branch:${r.id}@${r.version}:${r.revisionId}`,
+    (kind, r) => `${kind}-branch:${r.id}@${r.version}`,
+    (kind, r) => `${kind}-rev:${r.revisionId}`,
+  ]) {
+    const choices = Object.fromEntries(records.map(([kind, r]) => [keyFor(kind, r), 'keep-existing']));
+    const preview = prepareImport(json, local, choices);
+    assert.equal(preview.noChanges, true, JSON.stringify(choices));
+    assert.deepEqual(preview.vault, local);
+    assert.deepEqual(preview.appliedResolutions.map(r => r.action), Array(3).fill('keep-existing'));
+  }
+});
+
+test('adopting an ID collision between different nodes creates one distinct, repeatable revision', () => {
+  const [first, second] = makeInitialVault().nodes;
+  const local = emptyVault();
+  local.nodes.push(first);
+  const incoming = emptyVault();
+  incoming.nodes.push({ ...second, revisionId: first.revisionId, dependencies: [] });
+  const json = JSON.stringify(incoming);
+  const choices = { [`node-rev:${first.revisionId}`]: 'accept-as-new-version' };
+  const result = prepareImport(json, local, choices);
+  assert.deepEqual(result.diagnostics.filter(d => d.severity === 'error'), []);
+  const [retained, adopted] = result.vault.nodes;
+  assert.deepEqual(retained, first);
+  assert.equal(adopted.id, second.id);
+  assert.equal(adopted.version, 1);
+  assert.equal(result.appliedResolutions[0].conflict.proposedNextVersion, adopted.version);
+  assert.notEqual(adopted.revisionId, first.revisionId);
+  assert.equal(prepareImport(json, local, choices).vault.nodes[1].revisionId, adopted.revisionId);
+  assert.equal(prepareImport(json, result.vault).noChanges, true);
+});
+
+test('skip decisions cascade through reversed pins before later versions receive numbers', () => {
+  const [a, b] = makeInitialVault().nodes;
+  const local = emptyVault();
+  local.nodes.push(a);
+  const incoming = emptyVault();
+  const pin = (node, version) => ({ nodeId: node.id, type: 'prerequisite', version });
+  const otherA = { ...a, revisionId: 'other-a1', title: 'Incoming target' };
+  const b1 = { ...b, revisionId: 'b1', dependencies: [pin(otherA, 1)] };
+  const b2 = { ...b, revisionId: 'b2', version: 2, dependencies: [] };
+  const c = { ...b, id: 'PA000003', revisionId: 'c1', dependencies: [pin(b1, 1)] };
+  const d = { ...b, id: 'PA000004', revisionId: 'd1', dependencies: [pin(b2, 2)] };
+  incoming.nodes.push(d, c, b2, b1, otherA);
+  const session = createImportSession(JSON.stringify(incoming));
+  const original = structuredClone(session);
+  const choices = Object.freeze({
+    [`node-branch:${a.id}@1`]: 'keep-existing',
+    [`dep-ref:${b.id}@1:b1->${a.id}@1`]: 'skip-record',
+    [`dep-ref:${c.id}@1:c1->${b.id}@1`]: 'skip-record',
+  });
+  const preview = previewImportSession(session, local, choices);
+  assert.deepEqual(preview.diagnostics.filter(diagnostic => diagnostic.severity === 'error'), []);
+  const merged = preview.vault.nodes;
+  assert.deepEqual(merged.map(n => n.id).sort(), [a.id, b.id, d.id].sort());
+  const importedB = merged.find(n => n.id === b.id);
+  const importedD = merged.find(n => n.id === d.id);
+  assert.equal(importedB.version, 1);
+  assert.deepEqual(importedB.dependencies, []);
+  assert.notEqual(importedB.revisionId, b2.revisionId);
+  assert.deepEqual(importedD.dependencies, [pin(importedB, 1)]);
+  assert.notEqual(importedD.revisionId, d.revisionId);
+  assert.equal(preview.appliedResolutions.length, 3);
+  assert.deepEqual(session, original);
+  assert.deepEqual(local.nodes, [a]);
 });
 
 test('branch conflicts sharing an entity version are rejected even with different revision IDs', () => {
