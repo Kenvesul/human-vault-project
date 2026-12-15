@@ -145,7 +145,7 @@ test('publication export includes FAIR license metadata, manifests, and tier fil
   const pub = JSON.parse(pubJson);
   assert.equal(pub.format, 'human-vault-publication');
   assert.equal(pub.publicationVersion, 1);
-  assert.equal(pub.license.spdx, 'CC-BY-NC-4.0');
+  assert.equal(pub.license.spdx, 'CC-BY-4.0');
   assert.equal(pub.manifest.length, 2);
   assert.ok(pub.manifest[1].dependencyContext[0].resolvedRevisionId);
   const strictPub = JSON.parse(serializePublicationExport(vault, { minTier: 'Expert reviewed' }));

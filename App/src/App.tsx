@@ -36,6 +36,8 @@ import NodeWorkbench from './components/NodeWorkbench';
 import CatalogPanel, { type CurationQueueViewState } from './components/CatalogPanel';
 import BackupDialog, { type ConflictInspectTarget, type PausedImportState } from './components/BackupDialog';
 import { activateWaitingUpdate, getServiceWorkerSnapshot, subscribeServiceWorker } from './serviceWorkerStatus';
+import DemoBanner from './components/DemoBanner';
+import { IS_DEMO } from './demo';
 
 type Page = 'explore' | 'glossary' | 'sources' | 'reviews' | 'guide';
 const NAV = [
@@ -623,6 +625,7 @@ export default function App() {
         </div>
       </aside>
       <div className="main-shell">
+        <DemoBanner />
         <header className="topbar">
           <div className="breadcrumb">Workspace <ChevronRight size={14} /><strong>{NAV.find(n => n.id === page)?.label}</strong></div>
           <div className="top-actions">
@@ -816,7 +819,7 @@ export default function App() {
                     <div className="welcome-actions">
                       <button onClick={newNode}><span className="action-number">01</span><span><strong>Document a piece of knowledge</strong><small>Begin with a draft and its sources</small></span><ArrowRight size={18} /></button>
                       <button onClick={() => { packRequestSeq.current += 1; setBackup(true); }}><span className="action-number">02</span><span><strong>Bring your archive</strong><small>Preview and import an existing collection</small></span><ArrowRight size={18} /></button>
-                      <button disabled={busy} onClick={() => void loadReferenceKnowledgeBase()}><span className="action-number">03</span><span><strong>Load reference knowledge database</strong><small>65 curated nodes across all 7 branches: First Aid, DC/AC Power, Electronics, Mechanics, Transport, Chemistry, Agriculture &amp; Computing</small></span><ArrowRight size={18} /></button>
+                      <button disabled={busy} onClick={() => void loadReferenceKnowledgeBase()}><span className="action-number">03</span><span><strong>{IS_DEMO ? 'Load the demo knowledge base' : 'Load reference knowledge database'}</strong><small>{IS_DEMO ? 'AI-drafted nodes on stone, fibre, clay, fire, building, mechanics, farming and computing. Safety-critical topics are held back.' : '65 curated nodes across all 7 branches: First Aid, DC/AC Power, Electronics, Mechanics, Transport, Chemistry, Agriculture & Computing'}</small></span><ArrowRight size={18} /></button>
                       <button onClick={() => navigate('guide')}><span className="action-number">04</span><span><strong>Understand the evidence</strong><small>How drafts become reviewed knowledge</small></span><ArrowRight size={18} /></button>
                     </div>
                     <div className="privacy-note"><Database size={14} /> Your work stays in this browser. Back it up regularly.</div>
@@ -912,7 +915,7 @@ function FieldGuide() {
         <section className="card"><span className="step-number">01</span><h2>Begin with a draft</h2><p>Add a title, author, and branch. Record source material in Sources, then connect each claim to its evidence. Missing information belongs in an explicit unknown field with a reason.</p><p>Use Glossary for materials and tools. New terms begin as proposals; accepting one records the responsible maintainer. Propose new tags, epochs, or sub-blocks through the Taxonomy Proposals queue.</p></section>
         <section className="card"><span className="step-number">02</span><h2>Connect the prerequisites</h2><p>A prerequisite means another node is needed first. These links cannot form a cycle. An “improves” link describes a useful feedback relationship and may loop back.</p><p>Pin a dependency to a version when reproducibility matters. Inspect the ordered build sequence and full-chain Bill of Materials directly in the Node Reader.</p></section>
         <section className="card"><span className="step-number">03</span><h2>Keep every revision</h2><p>Editing creates a new version. Old instructions and evidence remain readable with structured diffs. Archive a node when it should leave the active collection; dependent references are preserved.</p><p>Review and replication records apply to the exact version assessed. A new version starts its own evidence history.</p></section>
-        <section className="card"><span className="step-number">04</span><h2>Own and publish your archive</h2><p>Changes are stored in IndexedDB on this device. Download a complete JSON backup regularly (or multipart backups for archives over 20 MiB), export sources as BibTeX, or generate a FAIR publication package with CC-BY-NC 4.0 metadata and pinned context manifests.</p><p>The application works offline after loading from a production build. External videos and papers still need a connection. Clearing site data removes the local archive.</p></section>
+        <section className="card"><span className="step-number">04</span><h2>Own and publish your archive</h2><p>Changes are stored in IndexedDB on this device. Download a complete JSON backup regularly (or multipart backups for archives over 20 MiB), export sources as BibTeX, or generate a FAIR publication package with CC BY 4.0 metadata and pinned context manifests.</p><p>The application works offline after loading from a production build. External videos and papers still need a connection. Clearing site data removes the local archive.</p></section>
       </div>
       <section className="card evidence-guide">
         <h2>Four evidence tiers</h2>
