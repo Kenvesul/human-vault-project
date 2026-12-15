@@ -12,7 +12,7 @@ This documentation describes the existing local application, version `0.2.0`, us
 
 Use **Node.js 24** with its bundled npm and a current desktop browser with IndexedDB and service-worker support. The Node tests import TypeScript source directly, so use the specified Node major. Install Node from [the official Node.js site](https://nodejs.org/), then open a new PowerShell terminal.
 
-Run these commands in the real application's directory:
+Run these commands from the `App` folder of your copy of the repository:
 
 ```powershell
 Set-Location '<path to your copy>\human-vault-project\App'
@@ -91,7 +91,7 @@ Badges do not authenticate researchers, verify the linked evidence, certify safe
 
 The version-2 JSON envelope includes all node and glossary revisions (including archived and rejected records), sources, reviews, graph positions, workspace metadata, and newly computed structural diagnostics. It excludes unsaved forms, external videos/documents/evidence files, browser caches, and temporary UI preferences. Linked resources remain links; preserve permitted external evidence separately. The JSON is plain text, not an encrypted backup or a public/redacted publication export.
 
-Browser records live in IndexedDB, **not in this OneDrive project folder**. Synchronizing the application folder does not synchronize or back up its browser workspace. Storage belongs to the browser profile and origin (scheme, hostname, and port). Another browser, private window, `localhost`, or different port can therefore show an empty workspace. Clearing site data, deleting the profile, or storage eviction can remove it.
+Browser records live in IndexedDB, **not in the project folder**. Synchronizing the project folder (for example with a cloud-sync service) does not synchronize or back up its browser workspace. Storage belongs to the browser profile and origin (scheme, hostname, and port). Another browser, private window, `localhost`, or different port can therefore show an empty workspace. Clearing site data, deleting the profile, or storage eviction can remove it.
 
 ### Preview, merge, and verify
 
