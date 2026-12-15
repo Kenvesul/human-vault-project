@@ -193,7 +193,7 @@ Why it changed: the NC licence narrowed the funders, academic partners and volun
 What follows:
 
 - **Content license:** CC BY 4.0 for nodes, glossary definitions and other original text. Attribution is the only duty on reusers; the provenance records double as the attribution trail.
-- **Code license:** separate from content. Proposed: MIT or Apache-2.0 (open question, §11). Until a LICENSE file exists, the repository is all-rights-reserved by default, so both licence files are the first public-repository task.
+- **Code license (decided 2026-12-15):** MIT, separate from content. The repository holds `LICENSE` (MIT, code) and `LICENSE-CONTENT` (CC BY 4.0, content).
 - **No CLA.** Contributors publish their contribution under CC BY 4.0 (content) or the code license (code) and confirm with a short sign-off that they had the right to. This works with pseudonymous accounts.
 - **Third-party material** keeps its own license and is marked as such; only the reuse-OK tier in §3.9 may be copied.
 - **AI-drafted text:** its copyright status is unsettled in several jurisdictions. Human acceptance plus original rewording (§3.9) is the project's safeguard; have a lawyer review this before any paid data service.
@@ -255,8 +255,7 @@ These need answers before Phase 0 closes. Each has a recommendation that is not 
 2. **Maintainer structure and legal entity.** Recommended: architect plus two or three named advisors now, with a written governance note; form a Turkish association (dernek, seven founders) only when the first grant needs an applicant. A vakıf (high minimum endowment) and a company are poor fits. For academic grants, a partner university can host instead.
 3. **First academic partner.** Recommended: one person, not an institution, whose own work gains from the pilot: an experimental archaeologist, historian of technology or engineering educator, starting regionally and through experimental-archaeology networks. Large institutions (MIT D-Lab, Practical Action) after the pilot and one replication.
 4. **Funding source for Phase 2.** Recommended: founder time funds the pilot; then a small grant with the pilot as evidence; crowdfunding last.
-5. **Code license.** MIT or Apache-2.0 (Apache adds an explicit patent grant).
-6. **Final project name.** "Human Vault" is the working name. Decide the final name before registering an entity, domain or trademark; check trademark registries and domains for a shortlist of three.
+5. **Final project name.** "Human Vault" is the working name. Decide the final name before registering an entity, domain or trademark; check trademark registries and domains for a shortlist of three.
 
 ---
 
@@ -270,7 +269,7 @@ These need answers before Phase 0 closes. Each has a recommendation that is not 
 - **Pre-2023 + curated channel whitelist** for video source pool.
 - **Diversified revenue model**, donations + grants first, paid data services later.
 - **No hard deletes; versioning instead.**
-- **License (revised 2026-12-15):** CC BY 4.0 for all original content. No Commercial Use License, no CLA; contributors confirm their right to contribute with a sign-off. Code gets a separate open-source license (choice open, §11). Supersedes the earlier CC-BY-NC 4.0 + Commercial Use License + CLA decision.
+- **License (revised 2026-12-15):** CC BY 4.0 for all original content. No Commercial Use License, no CLA; contributors confirm their right to contribute with a sign-off. Code is licensed separately under MIT (decided 2026-12-15). Supersedes the earlier CC-BY-NC 4.0 + Commercial Use License + CLA decision.
 - **Languages (2026-12-15):** English first, to reach international academia. Other languages later via the glossary's Wikidata-aligned multilingual labels.
 - **Working name (2026-12-15):** "Human Vault" until an entity is registered; final name decided before registration.
 - **Build approach:** Web-based local-first. IndexedDB for client-side storage on day one (requires available browser storage); optional File System Access API for Chrome/Edge users who want JSON files on disk. No Tauri. Code uses a `Repository` abstraction so the day-one `IndexedDBRepository` can be swapped for an `ApiRepository` when the platform deploys to a server — with additional server validation, authorization, synchronization, conflict handling, and operational work.
@@ -284,12 +283,12 @@ These need answers before Phase 0 closes. Each has a recommendation that is not 
 
 In order. The first three are small and remove the issues every outside reviewer flagged first.
 
-1. **Publish licence and entry files.** Content LICENSE (CC BY 4.0), code LICENSE (once chosen), root README (purpose, screenshot, quick start, honest status), CONTRIBUTING with the sign-off rule.
+1. **Publish licence and entry files.** Done 2026-12-15: `LICENSE` (MIT, code), `LICENSE-CONTENT` (CC BY 4.0), root README (purpose, quick start, honest status) and CONTRIBUTING with the sign-off rule. The README screenshot follows with the static demo (step 5).
 2. **Make the AI drafts honest.** Cap unaccepted AI claims at low/unknown confidence, replace boilerplate rationales, label AI-produced unknowns as ai-inferred, record the exact model ID, and ship the 65 nodes as opt-in sample data behind a banner. Hide safety-critical drafts (tourniquets, water chlorination, batteries, biogas and similar) from the maker view until expert-reviewed.
 3. **Repository hygiene.** Remove machine-specific paths from the setup guide; keep one copy of each generated file and add a CI check that regeneration leaves no diff; move CI to `.github/workflows/` with the browser tests; pin the Node version; consolidate status, roadmap and changelog so version numbers and test counts agree; split `transfer.ts` by concern.
 4. **Start the reviewed pilot.** Name a reviewer for each of R01–R10; split their steps into atomic steps; accept or correct every claim with a written rationale; complete one physical replication.
 5. **Deploy a static demo** of the local app (for example GitHub Pages) so partners can see it without installing anything.
-6. **Settle §11** as each becomes blocking: code license with step 1, hosting before the first release, entity and funding before the first grant, final name before registration.
+6. **Settle §11** as each becomes blocking: hosting before the first release, entity and funding before the first grant, final name before registration.
 7. Keep the backup discipline: run a fresh-profile restore from the [local setup and backup guide](App/README.md) before relying on the browser workspace.
 
 ---
