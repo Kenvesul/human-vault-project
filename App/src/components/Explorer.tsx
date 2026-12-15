@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { GitBranch, List, Minus, Plus, RotateCcw, Scan, Search, ArrowRight, Archive, BookOpen, X } from 'lucide-react';
+import { GitBranch, List, Minus, Plus, RotateCcw, Scan, ArrowRight, Archive, BookOpen, X } from 'lucide-react';
 import type { EvidenceTier, Vault, VaultNode } from '../model';
 import { EPOCHS, MAJORS } from '../model';
 import { getDependents, getPrerequisiteChain, latestNodes, resolveNodeRevision } from '../domain';
+import { indexNodes, searchNodes } from '../nodeSearch';
+import NodeSearch from './NodeSearch';
 
 interface Props {
   vault: Vault;
   tiers: ReadonlyMap<string, EvidenceTier>;
+  pendingNodeIds: ReadonlySet<string>;
   selectedId: string | null;
   onSelect: (id: string, version?: number | null) => void;
   onMove: (id: string, x: number, y: number) => Promise<void>;
@@ -68,12 +71,12 @@ function layout(nodes: VaultNode[]) {
   }));
 }
 
-export default function Explorer({ vault, tiers, selectedId, onSelect, onMove, onResetLayout, onCreate, busy }: Props) {
+export default function Explorer({ vault, tiers, pendingNodeIds, selectedId, onSelect, onMove, onResetLayout, onCreate, busy }: Props) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [epochFilter, setEpochFilter] = useState('');
   const [tierFilter, setTierFilter] = useState('');
-  const [sortBy, setSortBy] = useState<'id' | 'title' | 'recent'>('id');
+  const [sortBy, setSortBy] = useState<'added' | 'id' | 'title' | 'recent'>('added');
   const [view, setView] = useState<'list' | 'graph'>('list');
   const [archived, setArchived] = useState(false);
   const [showPrereqs, setShowPrereqs] = useState(true);
@@ -83,56 +86,57 @@ export default function Explorer({ vault, tiers, selectedId, onSelect, onMove, o
   const pointer = useRef<{ id: string; clientX: number; clientY: number; x: number; y: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
   const viewport = useRef<HTMLDivElement>(null);
-  const searchInput = useRef<HTMLInputElement>(null);
+  const selectedCard = useRef<HTMLButtonElement>(null);
+  const lastCard = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
-      const target = event.target as HTMLElement | null;
-      const tag = target?.tagName;
-      if (tag && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
-      if (target?.isContentEditable || document.querySelector('dialog[open]')) return;
-      event.preventDefault();
-      searchInput.current?.focus();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+    if (selectedId && selectedCard.current) {
+      const card = selectedCard.current;
+      lastCard.current = card;
+      const list = card.parentElement;
+      if (list) list.scrollTop = card.offsetTop - (list.clientHeight - card.offsetHeight) / 2;
+    } else if (!selectedId && lastCard.current) {
+      lastCard.current.focus();
+      lastCard.current = null;
+    }
+  }, [selectedId, view]);
 
   const all = useMemo(() => latestNodes(vault, archived), [vault, archived]);
+  const searchIndex = useMemo(() => indexNodes(all), [all]);
   const nodes = useMemo(() => {
-    const filtered = all.filter(n => {
+    const filtered = searchNodes(searchIndex, query).filter(n => {
       const tier = tiers.get(n.revisionId) ?? 'Draft';
       if (category && !n.id.startsWith(category)) return false;
       if (epochFilter && n.epoch !== epochFilter) return false;
       if (tierFilter && tier !== tierFilter) return false;
-      return `${n.id} ${n.title} ${n.tags.join(' ')} ${n.summary.text ?? ''}`.toLowerCase().includes(query.toLowerCase().trim());
+      return true;
     });
+    if (sortBy === 'id') return filtered.sort((a, b) => a.id.localeCompare(b.id));
     if (sortBy === 'title') {
-      return [...filtered].sort((a, b) => (a.title || a.id).localeCompare(b.title || b.id));
+      return filtered.sort((a, b) => (a.title || a.id).localeCompare(b.title || b.id));
     }
     if (sortBy === 'recent') {
-      return [...filtered].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      return filtered.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
     }
     return filtered;
-  }, [all, tiers, category, epochFilter, tierFilter, query, sortBy]);
+  }, [searchIndex, tiers, category, epochFilter, tierFilter, query, sortBy]);
 
   const highlightedIds = useMemo(() => {
     const ids = new Set<string>();
-    if (!selectedId) return ids;
+    if (view !== 'graph' || !selectedId) return ids;
     const selected = all.find(n => n.id === selectedId);
     if (!selected) return ids;
     ids.add(selected.id);
     for (const item of getPrerequisiteChain(selected, vault)) ids.add(item.node.id);
     for (const dep of getDependents(selected.id, vault)) ids.add(dep.node.id);
     return ids;
-  }, [selectedId, all, vault]);
+  }, [view, selectedId, all, vault]);
 
-  const automatic = useMemo(() => layout(all), [all]);
-  const points = Object.fromEntries(nodes.map(n => [n.id, drag?.id === n.id ? drag : vault.positions[n.id] ?? automatic[n.id]]));
-  const width = Math.max(500, ...Object.values(points).map(p => p.x + 256));
-  const height = Math.max(440, ...Object.values(points).map(p => p.y + 144));
-  const focusNode = nodes.find(node => node.id === selectedId) ?? nodes[0];
+  const automatic = useMemo(() => view === 'graph' ? layout(all) : {}, [all, view]);
+  const points = Object.fromEntries(view === 'graph' ? nodes.map(n => [n.id, drag?.id === n.id ? drag : vault.positions[n.id] ?? automatic[n.id]]) : []);
+  const width = Math.max(1, ...Object.values(points).map(p => p.x + 246));
+  const height = Math.max(1, ...Object.values(points).map(p => p.y + 123));
+  const focusNode = view === 'graph' ? nodes.find(node => node.id === selectedId) ?? nodes[0] : null;
   const focusX = focusNode ? points[focusNode.id].x * zoom : 0;
   const focusY = focusNode ? points[focusNode.id].y * zoom : 0;
 
@@ -144,13 +148,19 @@ export default function Explorer({ vault, tiers, selectedId, onSelect, onMove, o
 
   const hasCustomLayout = Object.keys(vault.positions).length > 0;
   const hasFilters = Boolean(query || category || epochFilter || tierFilter || archived);
+  const fitGraph = () => {
+    const frame = viewport.current;
+    if (!frame) return;
+    setZoom(Math.min(1, frame.clientWidth / width, frame.clientHeight / height));
+    frame.scrollTo(0, 0);
+    frame.scrollIntoView({ block: 'nearest' });
+  };
 
   return (
     <section className="explorer panel" aria-label="Knowledge explorer">
       <div className="panel-header">
         <div>
-          <span className="eyebrow">YOUR COLLECTION</span>
-          <h2>Knowledge explorer <span className="count">{nodes.length}</span></h2>
+          <h2>Collection <span className="count" role="status">{nodes.length}{hasFilters && ` of ${all.length}`}</span></h2>
         </div>
         <div className="segmented" aria-label="Explorer view">
           <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
@@ -165,18 +175,14 @@ export default function Explorer({ vault, tiers, selectedId, onSelect, onMove, o
       </div>
       <div className="explorer-filters">
         <div className="row">
-          <label className="search-field" style={{ flex: 1 }}>
-            <Search size={17} aria-hidden="true" />
-            <span className="sr-only">Search nodes</span>
-            <input ref={searchInput} value={query} onChange={e => setQuery(e.target.value)} placeholder="Search titles, IDs, tags… (press /)" />
-          </label>
-          {hasFilters && (
+          <NodeSearch value={query} onChange={setQuery} placeholder="Search titles, IDs, tags or summaries…" />
+          {Boolean(category || epochFilter || tierFilter || archived) && (
             <button
               type="button"
               className="button secondary compact"
               onClick={() => { setQuery(''); setCategory(''); setEpochFilter(''); setTierFilter(''); setArchived(false); }}
             >
-              <X size={13} aria-hidden="true" /> Clear
+              <X size={13} aria-hidden="true" /> Reset filters
             </button>
           )}
         </div>
@@ -207,7 +213,8 @@ export default function Explorer({ vault, tiers, selectedId, onSelect, onMove, o
           </label>
           <label className="filter-field">
             <span className="sr-only">Sort order</span>
-            <select value={sortBy} onChange={e => setSortBy(e.target.value as 'id' | 'title' | 'recent')}>
+            <select value={sortBy} onChange={e => setSortBy(e.target.value as typeof sortBy)}>
+              <option value="added">Sort: Added</option>
               <option value="id">Sort: ID</option>
               <option value="title">Sort: Title</option>
               <option value="recent">Sort: Recent</option>
@@ -231,10 +238,12 @@ export default function Explorer({ vault, tiers, selectedId, onSelect, onMove, o
           {nodes.map(node => {
             const tier = tiers.get(node.revisionId) ?? 'Draft';
             const branchLabel = MAJORS[node.id[0] as keyof typeof MAJORS];
-            const aiPending = node.summary.origin === 'ai-inferred' && node.summary.text?.trim() && !node.summary.acceptedBy.trim();
+            const prerequisites = node.dependencies.filter(d => d.type === 'prerequisite').length;
             return (
               <button
                 className={`node-card ${selectedId === node.id ? 'selected' : ''}`}
+                ref={selectedId === node.id ? selectedCard : undefined}
+                aria-current={selectedId === node.id || undefined}
                 key={node.id}
                 onClick={() => onSelect(node.id)}
               >
@@ -250,10 +259,10 @@ export default function Explorer({ vault, tiers, selectedId, onSelect, onMove, o
                 <div className="row between">
                   <div className="row" style={{ gap: '6px' }}>
                     <span className={`badge ${tierClass(tier)}`}>{tier}</span>
-                    {aiPending && <span className="badge ai-pending">AI review</span>}
+                    {pendingNodeIds.has(node.id) && <span className="badge ai-pending">Unreviewed AI claims</span>}
                   </div>
                   <span className="node-link">
-                    <span>{node.dependencies.filter(d => d.type === 'prerequisite').length} prerequisites</span>
+                    <span>{prerequisites} prerequisite{prerequisites !== 1 && 's'}</span>
                     <ArrowRight size={16} aria-hidden="true" />
                   </span>
                 </div>
@@ -270,10 +279,10 @@ export default function Explorer({ vault, tiers, selectedId, onSelect, onMove, o
               <label className="check-label"><input type="checkbox" checked={showImproves} onChange={e => setShowImproves(e.target.checked)} /> Improves</label>
             </div>
             <div className="row">
-              <button type="button" className="icon-button" aria-label="Zoom out" onClick={() => setZoom(z => Math.max(.15, z / 1.2))}><Minus size={16} /></button>
+              <button type="button" className="icon-button" aria-label="Zoom out" disabled={zoom <= .05} onClick={() => setZoom(z => Math.max(.05, z / 1.2))}><Minus size={16} /></button>
               <span className="zoom-value">{Math.round(zoom * 100)}%</span>
               <button type="button" className="icon-button" aria-label="Zoom in" onClick={() => setZoom(z => Math.min(2, z * 1.2))}><Plus size={16} /></button>
-              <button type="button" className="icon-button" aria-label="Fit graph" onClick={() => setZoom(Math.min(1, Math.max(.15, ((viewport.current?.clientWidth ?? 600) - 24) / width)))}><Scan size={16} /></button>
+              <button type="button" className="icon-button" aria-label="Fit graph" title="Fit graph" onClick={fitGraph}><Scan size={16} /></button>
               {onResetLayout && hasCustomLayout && (
                 <button type="button" className="button secondary compact" aria-label="Reset graph layout" title="Reset to automatic dependency layout" disabled={busy} onClick={() => void onResetLayout()}>
                   <RotateCcw size={14} aria-hidden="true" /> Reset layout
@@ -282,7 +291,7 @@ export default function Explorer({ vault, tiers, selectedId, onSelect, onMove, o
             </div>
           </div>
           <div className="graph-viewport" ref={viewport}>
-            <div style={{ width: width * zoom, height: height * zoom }}>
+            <div style={{ width: width * zoom, height: height * zoom, overflow: 'clip', marginInline: 'auto' }}>
               <div className="graph-world" style={{ width, height, transform: `scale(${zoom})` }}>
                 <svg width={width} height={height} className="graph-edges" aria-hidden="true">
                   <defs>

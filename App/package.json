@@ -8,10 +8,12 @@
     "dev": "vite",
     "build": "tsc -b && vite build && node scripts/build-offline.mjs",
     "lint": "eslint .",
-    "build:demo": "tsc -b && vite build && node scripts/build-demo-kb.mjs && node scripts/build-offline.mjs",
+    "build:demo": "tsc -b && vite build --mode demo && node scripts/build-offline.mjs --demo",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",
+    "pretest:e2e": "npm run build:demo && npm run test:demo",
     "test:e2e": "playwright test",
+    "test:demo": "playwright test --config playwright.demo.config.ts",
     "generate:kb": "node scripts/generate-knowledge-base.mjs",
     "check": "npm run lint && npm test && npm run build && node scripts/verify-artifacts.mjs"
   },

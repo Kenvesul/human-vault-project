@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Archive,
-  ArrowRight,
   BookOpen,
   Check,
   ChevronRight,
@@ -10,7 +9,6 @@ import {
   ExternalLink,
   GitBranch,
   HelpCircle,
-  Leaf,
   LoaderCircle,
   Plus,
   RefreshCw,
@@ -37,9 +35,11 @@ import CatalogPanel, { type CurationQueueViewState } from './components/CatalogP
 import BackupDialog, { type ConflictInspectTarget, type PausedImportState } from './components/BackupDialog';
 import { activateWaitingUpdate, getServiceWorkerSnapshot, subscribeServiceWorker } from './serviceWorkerStatus';
 import DemoBanner from './components/DemoBanner';
-import { IS_DEMO } from './demo';
+import ReferenceLibrary from './components/ReferenceLibrary';
+import { IS_DEMO, PACK_NAME } from './demo';
 
 type Page = 'explore' | 'glossary' | 'sources' | 'reviews' | 'guide';
+const DATABASE_NAME = IS_DEMO ? 'human-vault-demo' : 'human-vault';
 const NAV = [
   { id: 'explore', label: 'Explore', icon: GitBranch },
   { id: 'glossary', label: 'Glossary', icon: BookOpen },
@@ -93,6 +93,7 @@ export default function App() {
   const packRequestSeq = useRef(0);
 
   const [busy, setBusy] = useState(false);
+  const [loadingPack, setLoadingPack] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [stale, setStale] = useState(false);
@@ -137,14 +138,21 @@ export default function App() {
     return true;
   }
 
-  function discardActiveForms() {
+  function cancelPackRequest() {
     packRequestSeq.current += 1;
+    setLoadingPack(false);
+  }
+
+  function discardActiveForms() {
+    cancelPackRequest();
+    // A pending or parked draft belongs to the recovery prompt until it is explicitly handled.
+    if (dirtyRef.current && page === 'explore' && vaultRef.current && !parkedDraft && !recoverablePrivateDraft) {
+      writeStoredPrivateDraft(null, vaultRef.current.workspaceId);
+    }
     setDraft(null);
     setRestoredDraft(null);
     setEditorEpoch(e => e + 1);
     onDirtyChange(false);
-    if (vaultRef.current) writeStoredPrivateDraft(null, vaultRef.current.workspaceId);
-    setRecoverablePrivateDraft(null);
   }
 
   function navigate(next: Page) {
@@ -190,7 +198,7 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    const repository = new IndexedDBRepository();
+    const repository = new IndexedDBRepository(DATABASE_NAME);
     repo.current = repository;
     async function initialize() {
       try {
@@ -241,7 +249,7 @@ export default function App() {
     }
     void initialize();
 
-    const bc = 'BroadcastChannel' in window ? new BroadcastChannel('human-vault-updates') : null;
+    const bc = 'BroadcastChannel' in window ? new BroadcastChannel(`${DATABASE_NAME}-updates`) : null;
     channel.current = bc;
     if (bc) {
       bc.onmessage = (event: MessageEvent<unknown>) => {
@@ -297,9 +305,7 @@ export default function App() {
     setDisplayedRevisionId(node.revisionId);
     setDraft(null);
     setRestoredDraft(null);
-    setParkedDraft(null);
-    if (vaultRef.current) writeStoredPrivateDraft(null, vaultRef.current.workspaceId);
-    setRecoverablePrivateDraft(null);
+    if (vaultRef.current && !parkedDraft && !recoverablePrivateDraft) writeStoredPrivateDraft(null, vaultRef.current.workspaceId);
     setNotice(`Saved ${node.id}, version ${node.version}.`);
   }
 
@@ -323,10 +329,11 @@ export default function App() {
     setNotice(`Saved taxonomy proposal for "${proposal.value}".`);
   }
 
-  async function loadReferenceKnowledgeBase() {
-    if (!vaultRef.current || !confirmLeaveIfDirty()) return;
+  async function loadReferenceKnowledgeBase(openId?: string) {
+    if (!vaultRef.current || loadingPack || !confirmLeaveIfDirty()) return;
     const seq = ++packRequestSeq.current;
     setError('');
+    setLoadingPack(true);
     try {
       const response = await fetch(`${import.meta.env.BASE_URL}data/knowledge-base.json`);
       if (seq !== packRequestSeq.current) return;
@@ -336,25 +343,29 @@ export default function App() {
       // Re-check dirty guard in case the user started typing while fetch was in flight.
       if (dirtyRef.current && !confirmLeaveIfDirty()) return;
 
+      const session = createImportSession(text);
       try {
-        const session = createImportSession(text);
         const preview = previewImportSession(session, vaultRef.current);
         if (preview.diagnostics.some(d => d.severity === 'error')) {
           throw new Error('The reference knowledge base failed validation.');
         }
         if (preview.noChanges) {
           discardActiveForms();
-          setNotice('Already up to date. The curated reference knowledge database is already loaded.');
+          setNotice(`${PACK_NAME} is already up to date.`);
           return;
         }
         await commit(() => preview.vault);
         discardActiveForms();
-        setNotice(`Loaded curated reference database (${preview.vault.nodes.length} nodes, ${preview.vault.glossary.length} glossary entries, ${preview.vault.sources.length} sources). AI-distilled claims remain visibly flagged until reviewed by a human.`);
+        if (openId) {
+          setSelectedId(openId);
+          setSelectedVersion(null);
+          setDisplayedRevisionId(null);
+        }
+        setNotice(`${PACK_NAME} loaded. ${latestNodes(preview.vault).length} active nodes in this browser. AI drafts await human review.`);
       } catch (e) {
         if (e instanceof ImportConflictError) {
-          const session = createImportSession(text);
           setPausedImport({
-            filename: 'knowledge-base.json (curated reputable-source pack)',
+            filename: `knowledge-base.json (${PACK_NAME})`,
             text,
             session,
             baseRevision: vaultRef.current.revision,
@@ -369,6 +380,8 @@ export default function App() {
       if (seq === packRequestSeq.current) {
         setError(e instanceof Error ? e.message : 'Could not load the reference knowledge base.');
       }
+    } finally {
+      if (seq === packRequestSeq.current) setLoadingPack(false);
     }
   }
 
@@ -497,18 +510,25 @@ export default function App() {
   }
 
   const tiers = useMemo(() => (vault ? getRecordedTiers(vault) : new Map()), [vault]);
-  const pendingReviewCount = useMemo(() => {
-    if (!vault) return 0;
+  const { pendingReviewCount, pendingNodeIds } = useMemo(() => {
+    const pendingNodeIds = new Set<string>();
+    if (!vault) return { pendingReviewCount: 0, pendingNodeIds };
     const queue = getPendingReviewItems(vault);
-    return queue.aiClaims.length + queue.proposedGlossary.length + queue.proposedTaxonomy.length;
+    for (const item of queue.aiClaims) {
+      if (item.entityType === 'node') pendingNodeIds.add(item.entityId);
+    }
+    const pendingReviewCount = queue.aiClaims.length + queue.proposedGlossary.length + queue.proposedTaxonomy.length;
+    return { pendingReviewCount, pendingNodeIds };
   }, [vault]);
 
-  const nodes = vault ? latestNodes(vault) : [];
+  const allNodes = useMemo(() => vault ? latestNodes(vault, true) : [], [vault]);
+  const nodes = useMemo(() => allNodes.filter(node => !node.archived), [allNodes]);
+  const termCount = useMemo(() => vault ? latestGlossary(vault).length : 0, [vault]);
   const latestSelected = draft
     ? draft
     : restoredDraft
-      ? (vault ? latestNodes(vault, true).find(n => n.id === restoredDraft.baseNodeId) ?? restoredDraft.draft : restoredDraft.draft)
-      : (vault ? latestNodes(vault, true).find(n => n.id === selectedId) ?? null : null);
+      ? allNodes.find(n => n.id === restoredDraft.baseNodeId) ?? restoredDraft.draft
+      : allNodes.find(n => n.id === selectedId) ?? null;
 
   // Explicit displayed revision carried into Evidence -> Record attestation (HV-02).
   const activeDisplayedRevisionId = useMemo(() => {
@@ -588,11 +608,11 @@ export default function App() {
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Skip to content</a>
       <aside className="sidebar">
-        <a className="brand" href="#" onClick={e => { e.preventDefault(); navigate('explore'); }}>
+        <a className="brand" href="#" aria-label="Human Vault home" onClick={e => { e.preventDefault(); navigate('explore'); }}>
           <span className="brand-mark"><Archive size={23} /></span>
-          <span>HUMAN VAULT<small>Knowledge worth preserving</small></span>
+          <span>Human Vault</span>
         </a>
-        <div className="workspace-label"><span className="status-dot" /> PERSONAL WORKSPACE</div>
+        <div className="workspace-label">{IS_DEMO ? 'Demo workspace' : 'Personal workspace'}</div>
         <nav aria-label="Main navigation">
           {NAV.map(({ id, label, icon: Icon }) => (
             <button
@@ -600,32 +620,29 @@ export default function App() {
               type="button"
               className={page === id ? 'active' : ''}
               onClick={() => navigate(id)}
+              title={label}
               aria-current={page === id ? 'page' : undefined}
             >
               <Icon size={18} aria-hidden="true" />
               <span className="nav-label">{label}</span>
-              {id === 'explore' && <span className="nav-count">{nodes.length}</span>}
-              {id === 'glossary' && <span className="nav-count">{latestGlossary(vault).length}</span>}
+              {id === 'explore' && nodes.length > 0 && <span className="nav-count">{nodes.length}</span>}
+              {id === 'glossary' && termCount > 0 && <span className="nav-count">{termCount}</span>}
               {id === 'reviews' && pendingReviewCount > 0 && <span className="nav-count">{pendingReviewCount}</span>}
             </button>
           ))}
         </nav>
-        <div className="sidebar-note">
-          <Leaf size={20} />
-          <strong>Start small. Build carefully.</strong>
-          <p>Preserve the source. Record the unknown. Let evidence grow.</p>
-          <button type="button" onClick={() => navigate('guide')}>Read the field guide <ArrowRight size={14} /></button>
-        </div>
+        <a className="project-link" href="https://github.com/Kenvesul/human-vault-project" target="_blank" rel="noreferrer">
+          Project on GitHub <ExternalLink size={14} />
+        </a>
         <div className="local-label">
           <Database size={15} aria-hidden="true" />
           <span>
-            Stored on this device
-            <small>Local edition · 0.2.0 · {offlineStatusLabel}</small>
+            Stored in this browser
+            <small>{offlineStatusLabel}</small>
           </span>
         </div>
       </aside>
       <div className="main-shell">
-        <DemoBanner />
         <header className="topbar">
           <div className="breadcrumb">Workspace <ChevronRight size={14} /><strong>{NAV.find(n => n.id === page)?.label}</strong></div>
           <div className="top-actions">
@@ -633,7 +650,7 @@ export default function App() {
               {busy ? <LoaderCircle size={14} className="spin" /> : offline ? <WifiOff size={14} /> : <Check size={14} />}
               {busy ? 'Saving…' : dirty ? 'Unsaved changes' : offline ? 'Offline · saved locally' : 'Saved locally'}
             </span>
-            <button className="button secondary compact" onClick={() => { packRequestSeq.current += 1; setBackup(true); }}>
+            <button className="button secondary compact" onClick={() => { cancelPackRequest(); setBackup(true); }}>
               <Download size={15} /><span>Back up / import</span>
             </button>
             <button className="button primary compact" disabled={busy} onClick={newNode}>
@@ -641,6 +658,7 @@ export default function App() {
             </button>
           </div>
         </header>
+        <DemoBanner />
 
         {swSnapshot.status === 'update-waiting' && (
           <div role="status" className="banner warning">
@@ -742,24 +760,30 @@ export default function App() {
         {notice && <div role="status" className="banner success"><span><Check size={15} />{notice}</span><button className="icon-button" aria-label="Dismiss notification" onClick={() => setNotice('')}><X size={16} /></button></div>}
 
         <main id="main-content" className="page-content">
-          {page === 'explore' ? (
+          {page === 'explore' && !latestSelected && !allNodes.length ? (
+            <ReferenceLibrary
+              busy={busy}
+              loading={loadingPack}
+              onLoad={id => void loadReferenceKnowledgeBase(id)}
+              onGuide={() => navigate('guide')}
+            />
+          ) : page === 'explore' ? (
             <>
               <div className="page-heading">
                 <div>
-                  <span className="eyebrow">THE HUMAN RECORD</span>
-                  <h1>Build on what we know.</h1>
-                  <p>A connected archive of tools, materials, and the knowledge behind them.</p>
+                  <h1>Knowledge explorer</h1>
                 </div>
                 <div className="collection-stats">
-                  <div><strong>{nodes.length}</strong><span>knowledge nodes</span></div>
-                  <div><strong>{consistent}</strong><span>structurally consistent</span></div>
-                  <div><strong>{vault.sources.length}</strong><span>recorded sources</span></div>
+                  <div><strong>{nodes.length}</strong><span>Active nodes</span></div>
+                  <div><strong>{consistent}</strong><span>Structurally consistent</span></div>
+                  <div><strong>{vault.sources.length}</strong><span>Sources</span></div>
                 </div>
               </div>
               <div className={`workspace-grid ${latestSelected ? 'has-selection' : ''}`}>
                 <Explorer
                   vault={vault}
                   tiers={tiers}
+                  pendingNodeIds={pendingNodeIds}
                   selectedId={selectedId}
                   onSelect={(id, ver) => selectNode(id, ver ?? null)}
                   onCreate={newNode}
@@ -767,7 +791,7 @@ export default function App() {
                   onMove={async (id, x, y) => { await commit(v => ({ ...v, positions: { ...v.positions, [id]: { x, y } } })); }}
                   onResetLayout={async () => { await commit(v => ({ ...v, positions: {} })); setNotice('Graph layout reset to automatic dependency hierarchy.'); }}
                 />
-                {latestSelected ? (
+                {latestSelected && (
                   <NodeWorkbench
                     key={`${latestSelected.revisionId}-${Boolean(draft)}-${restoredDraft ? 'restored' : 'std'}-${selectedVersion ?? 'latest'}-${editorEpoch}`}
                     vault={vault}
@@ -777,7 +801,7 @@ export default function App() {
                     displayedRevisionId={activeDisplayedRevisionId}
                     initialDraft={restoredDraft?.draft ?? null}
                     onDraftChange={activeDraft => {
-                      if (!vaultRef.current) return;
+                      if (!vaultRef.current || parkedDraft || recoverablePrivateDraft) return;
                       if (activeDraft) {
                         writeStoredPrivateDraft({
                           workspaceId: vaultRef.current.workspaceId,
@@ -792,7 +816,7 @@ export default function App() {
                       }
                     }}
                     onDisplayedRevisionChange={setDisplayedRevisionId}
-                    onParkDraft={handleParkDraft}
+                    onParkDraft={parkedDraft || recoverablePrivateDraft ? undefined : handleParkDraft}
                     onRecordEvidence={revId => {
                       setDisplayedRevisionId(revId);
                       setPage('reviews');
@@ -803,27 +827,6 @@ export default function App() {
                     onDirtyChange={onDirtyChange}
                     busy={busy}
                   />
-                ) : (
-                  <section className="welcome-panel">
-                    <div className="archive-art" aria-hidden="true">
-                      <div className="art-orbit one" />
-                      <div className="art-orbit two" />
-                      <div className="art-core"><Archive size={44} strokeWidth={1} /></div>
-                      <span className="art-node n1"><BookOpen size={17} /></span>
-                      <span className="art-node n2"><GitBranch size={17} /></span>
-                      <span className="art-node n3"><ShieldCheck size={17} /></span>
-                    </div>
-                    <span className="eyebrow">FROM KNOWING TO UNDERSTANDING</span>
-                    <h2>Every useful idea<br />has a history.</h2>
-                    <p>Select a node to explore its steps, prerequisites, sources, and evidence. Or begin a new record and make room for what is still unknown.</p>
-                    <div className="welcome-actions">
-                      <button onClick={newNode}><span className="action-number">01</span><span><strong>Document a piece of knowledge</strong><small>Begin with a draft and its sources</small></span><ArrowRight size={18} /></button>
-                      <button onClick={() => { packRequestSeq.current += 1; setBackup(true); }}><span className="action-number">02</span><span><strong>Bring your archive</strong><small>Preview and import an existing collection</small></span><ArrowRight size={18} /></button>
-                      <button disabled={busy} onClick={() => void loadReferenceKnowledgeBase()}><span className="action-number">03</span><span><strong>{IS_DEMO ? 'Load the demo knowledge base' : 'Load reference knowledge database'}</strong><small>{IS_DEMO ? 'AI-drafted nodes on stone, fibre, clay, fire, building, mechanics, farming and computing. Safety-critical topics are held back.' : '65 curated nodes across all 7 branches: First Aid, DC/AC Power, Electronics, Mechanics, Transport, Chemistry, Agriculture & Computing'}</small></span><ArrowRight size={18} /></button>
-                      <button onClick={() => navigate('guide')}><span className="action-number">04</span><span><strong>Understand the evidence</strong><small>How drafts become reviewed knowledge</small></span><ArrowRight size={18} /></button>
-                    </div>
-                    <div className="privacy-note"><Database size={14} /> Your work stays in this browser. Back it up regularly.</div>
-                  </section>
                 )}
               </div>
             </>
@@ -873,7 +876,7 @@ export default function App() {
         </main>
 
         <footer className="app-footer">
-          <span>Human Vault · A living record of practical knowledge</span>
+          <span>Human Vault · {IS_DEMO ? 'Public demo' : 'Local edition'} · 0.2.0</span>
           <span>
             Workspace revision {vault.revision} · {new Date(vault.updatedAt).toLocaleDateString()}
             {swSnapshot.activeRelease ? ` · Shell ${swSnapshot.activeRelease.slice(0, 8)}` : ''}

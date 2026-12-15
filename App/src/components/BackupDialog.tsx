@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, BookOpen, Check, Download, ExternalLink, FileJson, PackageCheck, Upload, X } from 'lucide-react';
 import type { Diagnostic, EvidenceTier, Vault } from '../model';
+import { IS_DEMO, PACK_NAME, REFERENCE_INDEX } from '../demo';
 import {
   assembleMultipartBackup,
   type ConflictResolutionAction,
@@ -289,6 +290,7 @@ export default function BackupDialog({ vault, onImport, onClose, busy, initialIm
   const destinationMovedSincePause = pausedRevision !== null && pausedRevision !== vault.revision;
 
   function resetImportState() {
+    setLoadingPack(false);
     setSession(null);
     setText('');
     setFilename('');
@@ -375,7 +377,7 @@ export default function BackupDialog({ vault, onImport, onClose, busy, initialIm
       const contents = await response.text();
       if (seq !== loadSeqRef.current) return;
       const nextSession = createImportSession(contents, { maxBytes: MAX_IMPORT_BYTES });
-      applySessionPreview(nextSession, 'knowledge-base.json (curated reputable-source pack)', contents);
+      applySessionPreview(nextSession, `knowledge-base.json (${PACK_NAME})`, contents);
     } catch (e) {
       if (seq !== loadSeqRef.current) return;
       setError(e instanceof Error ? e.message : 'Could not preview the bundled knowledge base.');
@@ -610,12 +612,12 @@ export default function BackupDialog({ vault, onImport, onClose, busy, initialIm
         </details>
 
         <div className="section-heading"><h3>Import an archive</h3><span className="badge">Preview first</span></div>
-        <p className="muted">Import a Human Vault backup, the curated reputable-source reference pack, or an older Civilization Kernel export. Ordinary single-file backups support up to 20 MiB (20,971,520 UTF-8 bytes).</p>
+        <p className="muted">Preview the bundled collection, a Human Vault backup or an older Civilization Kernel export. Single-file backups support up to 20 MiB (20,971,520 UTF-8 bytes).</p>
         <div className="backup-action">
           <div className="empty-icon"><BookOpen size={21} /></div>
           <div>
-            <h3>Curated Reference Knowledge Base (65 nodes)</h3>
-            <p>7 branches covering First Aid, DC/AC Power, Electronics, Mechanics, Transport, Chemistry, Agriculture &amp; Computing — sourced from WHO, CDC, USDA, DOE, NASA, NIST, OpenStax &amp; peers</p>
+            <h3>{PACK_NAME} ({REFERENCE_INDEX.length} nodes)</h3>
+            <p>Unreviewed AI drafts with sources and prerequisites.{IS_DEMO && ' Safety-critical nodes are excluded.'}</p>
           </div>
           <button type="button" className="button secondary" disabled={busy || loadingPack} onClick={() => void previewBundledKnowledgeBase()}>
             {loadingPack ? 'Loading…' : 'Preview knowledge pack'}

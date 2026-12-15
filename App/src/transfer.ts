@@ -363,7 +363,7 @@ function glossaryHasUnacceptedAiClaim(term: GlossaryEntry, staleSet: ReadonlySet
   return term.substitutions.some((sub, i) => claimIsPendingAi(sub, staleSet.has(`${term.revisionId}:substitutions[${i}]`)));
 }
 
-function collectSourceIds(nodes: VaultNode[], glossary: GlossaryEntry[]): Set<string> {
+export function collectSourceIds(nodes: VaultNode[], glossary: GlossaryEntry[]): Set<string> {
   const ids = new Set<string>();
   const addClaim = (claim: { sourceIds: string[] } | undefined) => { if (claim) for (const id of claim.sourceIds) ids.add(id); };
   for (const node of nodes) {

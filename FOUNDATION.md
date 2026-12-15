@@ -283,11 +283,11 @@ These need answers before Phase 0 closes. Each has a recommendation that is not 
 
 In order. The first three are small and remove the issues every outside reviewer flagged first.
 
-1. **Publish licence and entry files.** Done 2026-12-15: `LICENSE` (MIT, code), `LICENSE-CONTENT` (CC BY 4.0), root README (purpose, quick start, honest status) and CONTRIBUTING with the sign-off rule. The README screenshot follows with the static demo (step 5).
+1. **Publish licence and entry files.** Completed 2026-12-15 with `LICENSE` (MIT, code), `LICENSE-CONTENT` (CC BY 4.0), the [README](README.md) with a screenshot and demo link, and CONTRIBUTING with the sign-off rule.
 2. **Make the AI drafts honest.** Cap unaccepted AI claims at low/unknown confidence, replace boilerplate rationales, label AI-produced unknowns as ai-inferred, record the exact model ID, and ship the 65 nodes as opt-in sample data behind a banner. Hide safety-critical drafts (tourniquets, water chlorination, batteries, biogas and similar) from the maker view until expert-reviewed.
 3. **Repository hygiene.** Remove machine-specific paths from the setup guide; keep one copy of each generated file and add a CI check that regeneration leaves no diff; move CI to `.github/workflows/` with the browser tests; pin the Node version; consolidate status, roadmap and changelog so version numbers and test counts agree; split `transfer.ts` by concern.
 4. **Start the reviewed pilot.** Name a reviewer for each of R01–R10; split their steps into atomic steps; accept or correct every claim with a written rationale; complete one physical replication.
-5. **Deploy a static demo** of the local app (for example GitHub Pages) so partners can see it without installing anything.
+5. **Maintain the [static demo](https://kenvesul.github.io/human-vault-project/).** GitHub Pages serves the filtered collection. The deployment workflow verifies the public pack before upload. CI tests the title index and offline loading.
 6. **Settle §11** as each becomes blocking: hosting before the first release, entity and funding before the first grant, final name before registration.
 7. Keep the backup discipline: run a fresh-profile restore from the [local setup and backup guide](App/README.md) before relying on the browser workspace.
 

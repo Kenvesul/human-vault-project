@@ -213,13 +213,20 @@ export function ClaimView({ label, claim, sources, staleAcceptance }: Omit<Claim
         {claim.text === null ? `Unknown — ${claim.unknownReason}` : claim.text}
       </p>
       <div className="row muted">
-        <span>Confidence: {claim.confidence}</span>
+        <span>{aiPending ? 'Awaiting human confidence assessment' : `Confidence: ${claim.confidence}`}</span>
         {claim.contributor && <span>By {claim.contributor}</span>}
         {claim.modelVersion && <span>Model: {claim.modelVersion}</span>}
         {claim.acceptedBy && !staleAcceptance && <span>Accepted by {claim.acceptedBy}</span>}
         {claim.acceptedBy && staleAcceptance && <span className="muted">Prior acceptance ({claim.acceptedBy}) superseded by edit</span>}
       </div>
-      {claim.confidenceRationale && <p className="small muted">Confidence rationale: {claim.confidenceRationale}</p>}
+      {aiPending && (
+        <details>
+          <summary>Original AI confidence estimate</summary>
+          <p className="small muted">The draft records {claim.confidence} confidence. No human reviewer has confirmed this estimate.</p>
+          {claim.confidenceRationale && <p className="small muted">{claim.confidenceRationale}</p>}
+        </details>
+      )}
+      {!aiPending && claim.confidenceRationale && <p className="small muted">Confidence rationale: {claim.confidenceRationale}</p>}
       {!!claim.sourceIds.length && (
         <ul className="source-links">
           {claim.sourceIds.map(sourceId => {

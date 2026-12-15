@@ -138,6 +138,14 @@ export default function NodeWorkbench({
   const formRef = useRef<HTMLFormElement>(null);
   const workbenchRef = useRef<HTMLElement>(null);
 
+  useEffect(() => {
+    const panel = workbenchRef.current;
+    if (!panel) return;
+    panel.focus({ preventScroll: true });
+    const { top } = panel.getBoundingClientRect();
+    if (top < 0 || top > window.innerHeight / 2) panel.scrollIntoView({ block: 'start' });
+  }, []);
+
   const dirty = !!draft && editing && (creating || Boolean(initialDraft) || JSON.stringify(draft) !== baseline);
   useUnsavedChanges(dirty, onDirtyChange);
 
@@ -407,7 +415,7 @@ export default function NodeWorkbench({
   const hasFeedbackEdges = shown.dependencies.some(d => d.type === 'improves');
 
   return (
-    <section ref={workbenchRef} className="panel workbench" aria-label={editing ? 'Node editor' : 'Node reader'}>
+    <section ref={workbenchRef} tabIndex={-1} className="panel workbench" aria-label={editing ? 'Node editor' : 'Node reader'}>
       <header className="panel-header">
         <div>
           <p className="eyebrow">{creating ? 'NEW HUMAN-AUTHORED DRAFT' : editing ? 'NEW REVISION' : 'KNOWLEDGE RECORD'}</p>
