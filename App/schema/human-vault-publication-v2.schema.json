@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://human-vault.local/schema/human-vault-publication-v2.schema.json",
+  "title": "Human Vault FAIR Publication Package Schema",
+  "description": "Machine-readable JSON Schema (Draft 2020-12) for Human Vault FAIR publication packages (versions 1 and 2).",
+  "type": "object",
+  "required": ["format", "publicationVersion", "schemaVersion", "exportedAt", "license", "filter", "validation", "manifest", "nodes", "glossary", "sources", "reviews"],
+  "properties": {
+    "format": { "const": "human-vault-publication" },
+    "publicationVersion": { "type": "integer", "enum": [1, 2] },
+    "schemaVersion": { "const": 2 },
+    "exportedAt": { "$ref": "#/$defs/IsoTimestamp" },
+    "packageMode": { "type": "string", "enum": ["self-contained", "manifest-only"] },
+    "privacy": {
+      "type": "object",
+      "required": ["redactPersonalIdentifiers", "includePrivateNotes", "includeEvidenceUrls"],
+      "properties": {
+        "redactPersonalIdentifiers": { "type": "boolean" },
+        "includePrivateNotes": { "type": "boolean" },
+        "includeEvidenceUrls": { "type": "boolean" }
+      }
+    },
+    "license": {
+      "type": "object",
+      "required": ["contentLicense", "spdx", "commercialNotice"],
+      "properties": {
+        "contentLicense": { "type": "string" },
+        "spdx": { "type": "string" },
+        "commercialNotice": { "type": "string" },
+        "rightsSummary": {
+          "type": "object",
+          "required": ["reuse-permitted", "reference-only", "unknown"],
+          "properties": {
+            "reuse-permitted": { "type": "integer", "minimum": 0 },
+            "reference-only": { "type": "integer", "minimum": 0 },
+            "unknown": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "filter": {
+      "type": "object",
+      "required": ["minTier", "includeArchived", "excludeUnacceptedAi"],
+      "properties": {
+        "minTier": { "type": "string", "enum": ["Draft", "Internally consistent", "Expert reviewed", "Physically replicated"] },
+        "includeArchived": { "type": "boolean" },
+        "excludeUnacceptedAi": { "type": "boolean" }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "required": ["scope", "includedNodeCount", "includedGlossaryCount", "includedSourceCount", "includedReviewCount", "workspaceWarningCount"],
+      "properties": {
+        "scope": { "type": "string" },
+        "includedNodeCount": { "type": "integer", "minimum": 0 },
+        "includedGlossaryCount": { "type": "integer", "minimum": 0 },
+        "includedSourceCount": { "type": "integer", "minimum": 0 },
+        "includedReviewCount": { "type": "integer", "minimum": 0 },
+        "excludedRootCount": { "type": "integer", "minimum": 0 },
+        "externalContextCount": { "type": "integer", "minimum": 0 },
+        "workspaceWarningCount": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "manifest": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["nodeId", "version", "revisionId", "title", "tier", "citation", "dependencyContext", "glossaryContext"],
+        "properties": {
+          "nodeId": { "type": "string", "minLength": 1 },
+          "version": { "type": "integer", "minimum": 1 },
+          "revisionId": { "type": "string", "minLength": 1 },
+          "title": { "type": "string" },
+          "tier": { "type": "string", "enum": ["Draft", "Internally consistent", "Expert reviewed", "Physically replicated"] },
+          "citation": { "type": "string" },
+          "dependencyContext": { "type": "array" },
+          "glossaryContext": { "type": "array" }
+        }
+      }
+    },
+    "excludedRoots": { "type": "array" },
+    "externalContext": { "type": "array" },
+    "nodes": { "type": "array" },
+    "glossary": { "type": "array" },
+    "sources": { "type": "array" },
+    "reviews": { "type": "array" }
+  },
+  "$defs": {
+    "IsoTimestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    }
+  }
+}

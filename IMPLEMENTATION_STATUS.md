@@ -1,10 +1,10 @@
 # Human Vault implementation status
 
-Updated 2026-11-28 · Local edition 0.2.0 · Workspace schema 2
+Updated 2026-12-14 · Local edition 0.2.0 · Workspace schema 2
 
 ## Delivered local release
 
-The prototype is now a full-featured local authoring, curation, analysis, and reference application. [Start the application](App/README.md), read the [architecture](App/docs/ARCHITECTURE.md), inspect the [JSON Schema v2 artifact](App/schema/human-vault-v2.schema.json), or use the [human-authored pilot templates](App/docs/CONTENT_PILOT.md). Fresh workspaces still start empty by design; a validated 65-node curated reference knowledge database sourced from reputable public institutions and peer-reviewed papers is bundled at [App/data/human-vault-knowledge-base.json](App/data/human-vault-knowledge-base.json) (and served for one-click import from the app UI), with every AI-distilled claim transparently marked `ai-inferred` and awaiting human review.
+The local edition includes atomic IndexedDB persistence, unsaved-draft protection and private draft parking, exact displayed-revision evidence binding, bounded multipart large-archive recovery (`> 20 MiB`), idempotent no-op detection, two-pass reference-preserving import conflict resolution, AI claim re-assessment on material edits, FAIR publication v2 exports with privacy allowlists and schema validation, deterministic longest-path prerequisite graphs, per-revision BOM aggregation, pre-tokenized curation performance, responsive accessibility across `320px–1440px+`, and automated release artifact + Draft 2020-12 schema checks in CI. [Start the application](App/README.md), read the [architecture](App/docs/ARCHITECTURE.md), inspect the [JSON Schema v2 artifact](App/schema/human-vault-v2.schema.json) and [FAIR Publication Schema v2](App/schema/human-vault-publication-v2.schema.json), or use the [human-authored pilot templates](App/docs/CONTENT_PILOT.md). Fresh workspaces still start empty by design; a validated 65-node curated reference knowledge database sourced from reputable public institutions and peer-reviewed papers is bundled at [App/data/human-vault-knowledge-base.json](App/data/human-vault-knowledge-base.json) (and served for one-click import from the app UI), with every AI-distilled claim transparently marked `ai-inferred` and awaiting human review.
 
 | Area | Implemented behavior |
 |---|---|

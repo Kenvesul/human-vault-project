@@ -2,10 +2,10 @@
 
 *Living document. Captures decisions made, principles agreed, and questions still open. Update as choices are locked in.*
 
-**Last revised:** 2026-09-26
-**Status:** Local edition 0.1.0 implemented and tested; human-authored Genesis content and the public platform remain outstanding.
+**Last revised:** 2026-12-15
+**Status:** Local edition 0.2.0 implemented and verified. A 65-node AI-drafted reference knowledge base is bundled; none of its claims is human-accepted yet. The reviewed pilot and the public platform remain outstanding.
 
-Implementation and verification are tracked in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). The actual schema is [App/src/model.ts](App/src/model.ts), with behavior documented in [App/docs/ARCHITECTURE.md](App/docs/ARCHITECTURE.md). The [original 2026-05-30 foundation](App/docs/FOUNDATION-2026-05-30.md) is preserved for decision history. Organizational, licensing, and commercial proposals below remain proposals; software completion does not establish their legal or operational readiness.
+Implementation and verification are tracked in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). The actual schema is [App/src/model.ts](App/src/model.ts), with behavior documented in [App/docs/ARCHITECTURE.md](App/docs/ARCHITECTURE.md). The [original 2026-05-30 foundation](App/docs/FOUNDATION-2026-05-30.md) is preserved for decision history. Organizational and commercial proposals below remain proposals; software completion does not establish their legal or operational readiness. Three independent repository reviews (15 December 2026) were assessed; what was accepted, deferred and rejected is recorded in §14.
 
 ---
 
@@ -17,7 +17,7 @@ The project has two faces, and the order matters:
 
 **Primary face — Practical & Educational.** A working reference for makers, students, educators, NGOs, off-grid communities, and the appropriate-technology movement to actually build things: simple solar water heaters, earth-cooling food stores, lever and pulley load systems, hand tools, basic forges, low-cost agricultural implements. Real recipes that work, with prerequisite chains so a user knows what they need to build first.
 
-**Secondary face — Causal Dataset.** Because the data is structured (typed inputs, explicit dependencies, step-level failure modes and sensory cues), it doubles as a high-quality corpus for training embodied AI agents on physical causality, troubleshooting, and procedural reasoning. This is a revenue stream and a research contribution, not the headline.
+**Secondary face — Causal Dataset.** Because the data is structured (typed inputs, explicit dependencies, step-level failure modes and sensory cues), it doubles as a high-quality corpus for training embodied AI agents on physical causality, troubleshooting, and procedural reasoning. The dataset itself is open (CC BY 4.0, see §8); revenue comes from services around it, such as curated releases, custom extracts, guarantees and support. This is a research contribution and a service line, not the headline.
 
 **Why the order matters:** The maker framing has a real funded ecosystem (cultural preservation grants, sustainability foundations, educational institutions, NGOs in the appropriate-technology space). Leading with it gives the project legitimacy, contributors, and funding paths that the AI-data framing alone does not. The data quality serves both audiences from the same well.
 
@@ -32,7 +32,7 @@ The project has two faces, and the order matters:
 | Students, researchers (history of tech, archaeology, materials, anthropology, engineering) | Citable contributions, publication credit, structured data to query | Contribute nodes, verify replications, co-author replication papers |
 | NGOs, appropriate-tech orgs | Field-deployable instructions, translation-ready | Use, translate, contribute field reports |
 | Cultural preservation / resilience community | Long-term archive of know-how | Donate, advocate, contribute regional knowledge |
-| AI research labs and data buyers | Causally-structured, provenance-tagged procedural data with failure modes and sensory cues | License the dataset under commercial terms |
+| AI research labs and data buyers | Causally-structured, provenance-tagged procedural data with failure modes and sensory cues | Use the open dataset; pay for curated extracts, guarantees and support |
 
 ---
 
@@ -47,7 +47,13 @@ Knowledge is organized as a directed graph of nodes where edges represent "X is 
 Materials, tools, processes, and specialized terms live in a separate glossary table. Nodes reference glossary entries by ID, never by free-text name. This is non-negotiable — it's what makes the data queryable and translation-friendly.
 
 ### 3.3 Provenance is mandatory
-Every knowledge claim in a node — a step description, a failure mode, a sensory cue, a safety warning — must carry a provenance record: source type (video, paper, comment, field report, expert testimony, ai-inferred), source identifier, and confidence band. **AI-inferred claims are always visibly second-class** and require human acceptance before they appear in the canonical record. There is no invisible AI authorship anywhere in the dataset.
+Every knowledge claim in a node — a step description, a failure mode, a sensory cue, a safety warning — must carry a provenance record: source type (video, paper, comment, field report, expert testimony, ai-inferred), source identifier, and confidence band. **AI-inferred claims are always visibly second-class** and require named human acceptance before they appear in the canonical record. There is no invisible AI authorship anywhere in the dataset.
+
+Three rules make this enforceable:
+
+- **AI does not grade its own work.** An unaccepted AI-inferred claim carries confidence `low` or `unknown`, never `medium` or `high`. Confidence above `low` is set by the human who accepts the claim, with a rationale written for that claim, not a shared boilerplate line.
+- **AI output is reproducible.** `model_version` holds the exact model identifier, not a descriptive label. Each AI-drafted claim also records the prompt or pipeline version and the exact source passage it was drawn from.
+- **Placeholders are labelled honestly.** An explicit-unknown entry produced by an AI pipeline carries origin `ai-inferred`, not `human`.
 
 ### 3.4 "Unknown" is a first-class value
 Empty or explicitly-unknown fields are more valuable than fabricated ones. The pipeline rewards refusal. A node that says `sensory_cue: null, reason: "no clear audio cue in available sources"` is correct; a node that confabulates a cue is corrupt data.
@@ -81,15 +87,15 @@ Video / image / audio references use a polymorphic source field. YouTube is the 
 **Glossary IDs** use `G-00001` with at least five decimal digits and a positive safe-integer serial. Category is stored separately. This is the resolved local contract; legacy imports remap supported references atomically.
 
 ### 3.9 Sourcing & licensing hygiene
-Every definition, description, and claim that enters the Vault must be license-clean for both CC-BY-NC distribution and commercial sublicensing. Sources fall into three tiers.
+Every definition, description, and claim that enters the Vault must be license-clean for distribution under CC BY 4.0. Sources fall into three tiers.
 
-**Reuse-OK (public domain / CC0 / permissive).** Text may be adapted or quoted with attribution.
+**Reuse-OK (public domain / CC0 / CC BY / permissive).** Text may be adapted or quoted with attribution.
 - **Wikidata (CC0)** — primary source for *structured* glossary data: canonical names, aliases, subclass / part-of relationships, cross-identifiers, short descriptions. Queryable via SPARQL or REST.
 - **Getty Art & Architecture Thesaurus (AAT)** — controlled vocabulary for materials, tools, and processes (open attribution license). Good for canonical terminology and disambiguation.
 - **Public-domain & government works** — field/survival/engineering manuals, USDA / NIST, Smithsonian open-access, pre-public-domain encyclopedias and trade manuals.
 
 **Reference-only (copyleft / ShareAlike).** May be read to learn facts; never copied or closely paraphrased.
-- **Wikipedia, Wiktionary (CC BY-SA).** ShareAlike is incompatible with CC-BY-NC + commercial licensing — copying or light rewording would contaminate the dataset's license and break the commercial path. Facts learned here must be re-expressed in fully original wording.
+- **Wikipedia, Wiktionary (CC BY-SA).** ShareAlike would force derived text to carry CC BY-SA, which conflicts with the project's CC BY license — copying or light rewording would contaminate the dataset's license. Facts learned here must be re-expressed in fully original wording.
 
 **Original (the default).** Glossary definitions and node text are authored originally under the project's license, informed by multiple sources, with those sources recorded in the provenance field. Preferred path: best quality, consistent voice, zero licensing risk.
 
@@ -99,21 +105,24 @@ Rule of thumb: *facts are free, expression is not.* Learn anywhere; copy only fr
 
 ## 4. AI vs Human Division of Labor
 
-**AI does janitorial work. Humans make all knowledge claims.**
+**AI may draft. A claim counts only once a named human accepts it.**
+
+The original rule (humans write, AI arrives in Phase 3) was reversed in practice: the bundled reference knowledge base was AI-drafted from cited sources. The project adopts that order deliberately and keeps the human gate absolute. Size is not progress; the measure is how many claims a named person has checked.
 
 | AI can | AI cannot |
 |---|---|
-| Transcribe video and audio | Originate a knowledge claim that appears in canonical text |
-| OCR documents and old manuals | Decide taxonomy or create new categories autonomously |
-| Extract candidate sensory cues and failure modes from sources for human review | Mark a node verified |
-| Suggest prerequisite links between nodes | Decide between conflicting expert testimonies |
-| Detect duplicates and near-duplicates | Auto-publish anything to the canonical dataset |
-| Flag incomplete or inconsistent nodes | Moderate community disputes |
+| Draft candidate claims, steps, cues and failure modes from cited sources, for human review | Make a claim count without named human acceptance |
+| Transcribe video and audio; OCR documents and old manuals | Set its own confidence above `low` |
+| Suggest prerequisite links between nodes | Decide taxonomy or create new categories autonomously |
+| Detect duplicates and near-duplicates | Mark a node reviewed, replicated or safe |
+| Flag incomplete or inconsistent nodes; run completeness checks | Decide between conflicting expert testimonies |
 | Propose new glossary entries with evidence | Approve glossary entries |
-| Distill structured data from filtered community comments | Decide what's worth distilling |
-| Run completeness and consistency checks | |
+| Distill structured data from filtered community comments | Auto-publish anything to the canonical dataset |
+| | Moderate community disputes |
 
-Every AI-generated artifact carries a `source_type: "ai-inferred"` tag and a `model_version` field, and lives in a pending state until a human accepts it.
+Every AI-generated artifact carries `source_type: "ai-inferred"`, an exact `model_version`, the prompt or pipeline version and its source passage, and stays pending until a named human accepts it. Accepted AI-drafted text also passes the originality check in §3.9.
+
+**Default visibility of unreviewed drafts.** Unaccepted AI drafts ship as opt-in sample data behind a visible banner, never as the default view. Safety-critical drafts (first aid, water treatment, electrical, pressure, toxic or flammable materials, structural loads) stay hidden from the maker view until an appropriate expert has reviewed them.
 
 ### Pre-2023 corpus + channel whitelist
 For video distillation, the source pool is biased toward content predating widespread AI-generated content (rough cutoff: pre-2023), and further filtered to a curated whitelist of trusted channels and institutional archives (Primitive Technology, Townsends, How To Make Everything, museum demonstrations, university archive footage, regional craft channels). The date filter is the coarse first pass; channel reputation is the real filter.
@@ -136,7 +145,17 @@ Implemented in schema 2 in `App/src/model.ts` and checked at runtime by `App/src
 - Glossary aliases, regional variants, substitution claims, proposal states, and local maintainer attribution.
 - Immutable source and exact-revision expert/replication evidence records.
 
-Confidence rationale, detailed uncertainty, signed acceptance, and corpus manifests currently use source/review notes and the external pilot templates. See the architecture document for those schema limits and the proposed extensions.
+Confidence rationale, detailed uncertainty, signed acceptance, and corpus manifests currently use source/review notes and the external pilot templates. See the architecture document for those schema limits.
+
+### Planned extensions (schema 3, driven by the pilot)
+
+Adopt these only as the pilot proves the need; each is listed with the gap it closes.
+
+- **Evidence links.** A source attached to a claim does not show the source supports it. Add an evidence relation holding the exact source location, the supporting excerpt or data, test conditions and a short rationale, typed as `supports`, `contradicts`, `qualifies` or `independently-reproduces`.
+- **Safety assessment, separate from evidence.** A well-sourced, replicated procedure can still be unsafe outside narrow conditions. Each node gets a safety status (`unassessed`, `hazards-identified`, `reviewed-under-conditions`, `restricted`) with hazards, protective equipment, operating limits, contraindications, stop-work criteria and required qualifications.
+- **Atomic steps.** One action per step, each with its own cues and failure modes. Steps that bundle several actions into a paragraph defeat both faces of the project.
+- **Typed quantities.** Replace quantity-and-unit strings with a nominal value, canonical unit, tolerance or range, measurement uncertainty and conditions (temperature, moisture, material state), so dimensional checks and conversion become possible.
+- **Reproducibility manifest.** An immutable snapshot recording every node, glossary and source revision a procedure depended on, plus conditions and schema version, so an old procedure stays reproducible after its prerequisites change.
 
 ---
 
@@ -151,11 +170,13 @@ Replaces the binary "Pending / Verified Gold" model. A node moves through tiers 
 
 A node never "skips" tiers, but it can sit at any tier indefinitely. The maker-facing UI shows the current tier prominently so users know what they're trusting.
 
+**Tiers measure evidence, not safety.** Safety status is a separate field (§5, planned extensions) shown beside the tier. No tier, including Physically Replicated, implies a procedure is safe outside its recorded conditions.
+
 ---
 
 ## 7. Governance
 
-- **Maintainer team** (initially small, eventually a foundation board): final authority on taxonomy additions, dispute resolution, license changes, partner agreements.
+- **Maintainer team** (initially small, eventually a foundation board): final authority on taxonomy additions, dispute resolution, license changes, partner agreements. Proposed day-one form: the architect plus two or three named advisors, under a one-page written governance note (who decides what, and how the architect can be replaced). See §11.
 - **Academic advisors:** named contributors with subject-matter authority in their domains; their reviews carry weight in expert-reviewed tier promotions.
 - **Community contributors:** anyone with an account. Contribute nodes, propose glossary terms, submit replication evidence.
 - **Dispute resolution:** disagreements on a node's content are resolved by (a) AI consistency check first, (b) academic advisor in the relevant domain if AI doesn't settle it, (c) maintainer vote if advisors disagree. Each step is logged and visible on the node's history.
@@ -165,14 +186,18 @@ A node never "skips" tiers, but it can sit at any tier indefinitely. The maker-f
 
 ## 8. Licensing
 
-**Decision: CC-BY-NC 4.0 + Commercial Use License.** See §12 for the full decision record.
+**Decision (15 December 2026): CC BY 4.0 for all original content.** This replaces CC-BY-NC 4.0 plus a Commercial Use License plus a CLA. See §12.
 
-Two documents are required:
+Why it changed: the NC licence narrowed the funders, academic partners and volunteers that §1 puts first, many of which require an open licence; and a CLA signed by pseudonymous key holders gave a commercial buyer weak proof of who granted the rights.
 
-- **Contributor License Agreement (CLA).** Every contributor signs this. Grants the project the right to publish their contribution under CC-BY-NC 4.0 *and* the right to sublicense it under commercial terms. Without the CLA the project owns its compilation but cannot relicense individual contributions for sale.
-- **Commercial Use License.** The contract paying customers (AI labs, data buyers) sign. Defines scope of use, exclusivity (or non-exclusivity), pricing, term, audit rights. Can be drafted later, when a buyer materializes.
+What follows:
 
-**"Non-commercial" must be defined in a project FAQ.** CC-BY-NC has known ambiguity. Suggested interpretation to draft: free for individuals, students, public-school teachers, non-profit NGOs, public libraries, museums, and personal/community projects; commercial license required for for-profit companies including AI labs, paid private course platforms, and commercial publishers. Edge cases (teachers selling course materials, NGOs taking government contracts) get explicit treatment in the FAQ.
+- **Content license:** CC BY 4.0 for nodes, glossary definitions and other original text. Attribution is the only duty on reusers; the provenance records double as the attribution trail.
+- **Code license:** separate from content. Proposed: MIT or Apache-2.0 (open question, §11). Until a LICENSE file exists, the repository is all-rights-reserved by default, so both licence files are the first public-repository task.
+- **No CLA.** Contributors publish their contribution under CC BY 4.0 (content) or the code license (code) and confirm with a short sign-off that they had the right to. This works with pseudonymous accounts.
+- **Third-party material** keeps its own license and is marked as such; only the reuse-OK tier in §3.9 may be copied.
+- **AI-drafted text:** its copyright status is unsettled in several jurisdictions. Human acceptance plus original rewording (§3.9) is the project's safeguard; have a lawyer review this before any paid data service.
+- **Revenue does not depend on exclusive rights.** Data users may take the free dataset; they pay for curated extracts, guarantees, support and convenience (§9).
 
 ---
 
@@ -188,77 +213,112 @@ Diversified, not single-source.
 | Curated retailer / affiliate links for prerequisite tools | Small per-click; needs traffic | Low |
 | Print / PDF compilations (themed books) | Surprisingly profitable in this niche | Medium |
 | Workshops & events (in-person or virtual replication sessions) | Cash-positive but not scalable | High |
-| Commercial database license to AI labs | High value if dataset quality holds; long sales cycle | Medium (sales effort) |
+| Paid data services for AI labs (curated extracts, quality guarantees, support) | Possible once dataset quality is demonstrated; long sales cycle | Medium (sales effort) |
 | Sponsored content from sustainability-aligned brands | Possible once traffic exists | Low |
 
-Don't bet the project on any single stream. The first 12 months are likely donations + a launch grant.
+Don't bet the project on any single stream. The first 12 months are likely donations + a launch grant, and no funder pays for an idea without reviewed content: the pilot is the grant application.
 
 ---
 
 ## 10. Revised Phased Roadmap
 
-### Phase 0 — Foundation and operating decisions
-The local technical contract is implemented. Resolve the remaining organizational questions in §11, establish maintainers, and obtain appropriate review of contributor and licensing terms before public contributions.
+The bottleneck is people and evidence, not code. Sequence: prove credibility, then harden the data model, then serve makers, then open contributions, then scale AI assistance.
 
-### Phase 1 — Local web sandbox (implemented as 0.1.0)
-Web app (existing React + Vite + TS + Tailwind stack — no Tauri). All data persists to IndexedDB on the user's machine. `Repository` abstraction in place so the same code can later point at a server API. Single user, no backend. Working node creation, glossary management, graph view, JSON import/export.
+### Phase 0 — Foundation, operating decisions and repository hygiene
+The local technical contract is implemented. Resolve the remaining organizational questions in §11 and establish maintainers. Make the public repository usable: root README with a screenshot, content and code LICENSE files, CONTRIBUTING with the sign-off rule, CI in `.github/workflows/`, no machine-specific paths, one copy of each generated file, one consolidated status/changelog. Fix the AI provenance labelling in §3.3 in the existing knowledge base.
 
-### Phase 2 — Genesis seeding (~100 nodes in P and F branches)
-Architect-and-advisors first complete the [10-node human-authored pilot](App/docs/CONTENT_PILOT.md), then expand toward 100 nodes after resolving its schema and review findings. This is the gold-standard example dataset and the proof that the schema works. No AI in this phase yet — humans only, so the schema gets stress-tested against real edge cases.
+### Phase 1 — Local web sandbox (implemented, now 0.2.0)
+Web app (React + Vite + TS + Tailwind — no Tauri). All data persists to IndexedDB on the user's machine. `Repository` abstraction in place so the same code can later point at a server API. Single user, no backend. Node creation, glossary management, graph view with cycle checks and topological prerequisite chains, JSON import/export, backup and restore.
 
-### Phase 3 — AI janitorial pipeline
-Once the schema is proven, introduce the AI pipeline strictly for janitorial work: transcript ingestion, candidate extraction for human review, completeness checking, duplicate detection. Every AI output sits in a review queue until a human accepts it.
+### Phase 2 — Reviewed pilot (credibility)
+Turn the 10 pilot topics (R01–R10 in [CONTENT_PILOT.md](App/docs/CONTENT_PILOT.md)) inside the existing drafts into the first canonical content: atomic steps, every claim accepted or corrected by a named human with a written rationale, one named expert review per node, safety assessments, and at least one documented physical replication tied to an exact revision. Publish it as the first versioned release. Expand toward ~100 nodes only after resolving the pilot's schema and review findings. AI may draft in this phase; nothing counts until a human accepts it (§4).
+
+### Phase 3 — Engineering foundation and maker Build Mode
+Schema 3 extensions proven by the pilot (§5): evidence links, safety assessment, typed quantities, reproducibility manifests. Stronger backup reminders and restore checks. A maker-facing Build Mode that hides IDs and provenance unless asked: prerequisite readiness, bill of materials, atomic steps with expected observations and failure explanations, safety limits and stop-work criteria, printable build sheets, offline use and replication reporting.
 
 ### Phase 4 — Public web platform + community contributions
-Build an API repository, transactional server storage and validation, authentication, reviewer authorization, contribution/moderation workflows, evidence storage, and operations. Design offline synchronization, retries, collisions, and conflict resolution explicitly; a repository replacement alone does not solve collaboration. Extend the existing local glossary proposal flow into an authorized public workflow. Authenticate ORCID linkage where useful and separately assess reviewer qualifications; an ORCID iD is not identity verification.
+Build an API repository, transactional server storage and validation, authentication, reviewer authorization, contribution/moderation workflows, evidence storage, and operations. Formalize the AI drafting pipeline as a review queue with evaluation for unsupported claims. Design offline synchronization, retries, collisions, and conflict resolution explicitly; a repository replacement alone does not solve collaboration. Extend the local glossary proposal flow into an authorized public workflow. Authenticate ORCID linkage where useful and separately assess reviewer qualifications; an ORCID iD is not identity verification.
 
 ### Phase 5 — Institutional partnerships and academic integration
-Citable persistent IDs, course-module packaging, partner journal for replication papers, museum/university media partnerships, NGO field-deployment partnerships.
+Citable persistent IDs (DOIs per release), JSON-LD export building on the existing Wikidata alignment, course-module packaging, partner journal for replication papers, museum/university media partnerships, NGO field-deployment partnerships.
 
-### Phase 6 — Commercial licensing
-Once the dataset has critical mass and provenance is airtight, approach AI labs and data brokers with the structured database under commercial license.
+### Phase 6 — Capability mapping and data services
+"What can I build with what I have?": select tools and materials owned, see feasible projects, missing prerequisites and the safe next step — only on reliable dependency and resource data. Paid data services for AI labs once provenance is airtight.
 
 ---
 
 ## 11. Open Questions
 
-These need answers before Phase 0 closes.
+These need answers before Phase 0 closes. Each has a recommendation that is not yet decided.
 
-1. **Hosting model long-term.** Self-hosted, foundation-hosted, or decentralized (IPFS/Arweave for archive copies)?
-2. **Maintainer structure on day one.** Solo architect with advisors, or small founding team? Legal entity (foundation, nonprofit, LLC) needed before grant applications.
-3. **First academic partner.** Which department, which institution? One named partner unlocks credibility for the rest. (History of technology programs, MIT D-Lab, Practical Action, or a regional institution near the founder?)
-4. **First 100 nodes — who writes them?** Architect alone, architect + paid expert contractor, or volunteer-academic for a co-authorship credit?
-5. **Languages.** English-first is obvious; what's the translation path? Start with the glossary entries' `regional_variants`, then community translation later?
-6. **Funding source for Phase 2.** Genesis seeding (100 hand-built nodes by experts) takes real time. Funded how? Founder bootstrap, micro-grant, or crowdfund?
-7. **Brand / project name.** "Human Vault Project," "Civilization Kernel," or something else? Affects domain, trademark, narrative.
+1. **Hosting model long-term.** Recommended: versioned JSON releases in a public Git repository, each release deposited on Zenodo (DOI) and mirrored to the Internet Archive; the app stays local-first; a live server only in Phase 4. Not IPFS or Arweave: content that cannot be taken down is a liability for copyright claims, dangerous procedures and contributors' personal data.
+2. **Maintainer structure and legal entity.** Recommended: architect plus two or three named advisors now, with a written governance note; form a Turkish association (dernek, seven founders) only when the first grant needs an applicant. A vakıf (high minimum endowment) and a company are poor fits. For academic grants, a partner university can host instead.
+3. **First academic partner.** Recommended: one person, not an institution, whose own work gains from the pilot: an experimental archaeologist, historian of technology or engineering educator, starting regionally and through experimental-archaeology networks. Large institutions (MIT D-Lab, Practical Action) after the pilot and one replication.
+4. **Funding source for Phase 2.** Recommended: founder time funds the pilot; then a small grant with the pilot as evidence; crowdfunding last.
+5. **Code license.** MIT or Apache-2.0 (Apache adds an explicit patent grant).
+6. **Final project name.** "Human Vault" is the working name. Decide the final name before registering an entity, domain or trademark; check trademark registries and domains for a shortlist of three.
 
 ---
 
 ## 12. Decisions Made So Far
-- **AI footprint:** AI for janitorial work only; humans make all knowledge claims.
+- **AI footprint (revised 2026-12-15):** AI may draft; a claim counts only once a named human accepts it. Unaccepted AI claims are capped at low or unknown confidence and ship as opt-in sample data; safety-critical drafts stay hidden until expert-reviewed. The existing AI-drafted reference nodes stay, visibly marked.
 - **Provenance:** Mandatory on every claim-bearing field; AI-inferred is visibly second-class.
 - **Schema:** Local schema 2 implements the fields in §5; the human-authored pilot will test remaining gaps.
 - **Dropdown discipline + proposal path:** Locked.
 - **Validation tiers:** Four tiers (Draft → Internally Consistent → Expert Reviewed → Physically Replicated) instead of binary verified/pending.
 - **DAG with feedback edges:** Prerequisites strictly acyclic; "improves" edges allowed but don't count for ordering.
 - **Pre-2023 + curated channel whitelist** for video source pool.
-- **Diversified revenue model**, donations + grants first, AI-data license later.
+- **Diversified revenue model**, donations + grants first, paid data services later.
 - **No hard deletes; versioning instead.**
-- **License:** CC-BY-NC 4.0 for the content + a separate Commercial Use License for AI labs and other commercial data users. A Contributor License Agreement (CLA) is required from every contributor so the project can sublicense contributions under commercial terms. "Non-commercial" defined explicitly in a project FAQ to remove ambiguity (teachers charging for courses, NGOs with government funding, etc.).
+- **License (revised 2026-12-15):** CC BY 4.0 for all original content. No Commercial Use License, no CLA; contributors confirm their right to contribute with a sign-off. Code gets a separate open-source license (choice open, §11). Supersedes the earlier CC-BY-NC 4.0 + Commercial Use License + CLA decision.
+- **Languages (2026-12-15):** English first, to reach international academia. Other languages later via the glossary's Wikidata-aligned multilingual labels.
+- **Working name (2026-12-15):** "Human Vault" until an entity is registered; final name decided before registration.
 - **Build approach:** Web-based local-first. IndexedDB for client-side storage on day one (requires available browser storage); optional File System Access API for Chrome/Edge users who want JSON files on disk. No Tauri. Code uses a `Repository` abstraction so the day-one `IndexedDBRepository` can be swapped for an `ApiRepository` when the platform deploys to a server — with additional server validation, authorization, synchronization, conflict handling, and operational work.
 - **Identity model:** Pseudonymous accounts backed by public cryptographic keys for general contributors (drafts, failure modes, replication logs). Default key type Ed25519; also accept GitHub SSH keys, GPG keys, and WebAuthn passkeys to lower onboarding friction. Optional email-backed recovery flow for users who want it; crypto-purists can skip it and accept that lost key = lost account. **Tier 3 approvals require independently established reviewer qualifications and authorization.** Authenticated ORCID linkage may provide researcher context; it is not identity verification. These account and key methods remain future design proposals, not implemented capabilities.
 - **ID system:** `[Major][Sub][6-char serial]`, 8 chars, no separator (e.g. `PA000001`). Major = P/A/F/M/C/E/S allowlist; Sub = A–Z. Serial counts decimal `000001`–`999999`, then overflows to letter-prefixed `A00000`–`Z99999`. ~3.6M per prefix, ~655.2M across current allowed prefixes. Plain string sort preserves allocation order within a prefix. Old `P-A00001` maps to `PA000001`.
-- **Sourcing policy:** Three tiers (see §3.9). Reuse-OK: Wikidata (CC0), Getty AAT, public-domain/government works. Reference-only: Wikipedia/Wiktionary (CC BY-SA) — learn facts, never copy. Default: original authorship with provenance recorded. Protects both the NC content license and the commercial sublicense path.
+- **Sourcing policy:** Three tiers (see §3.9). Reuse-OK: Wikidata (CC0), Getty AAT, public-domain/government works. Reference-only: Wikipedia/Wiktionary (CC BY-SA) — learn facts, never copy. Default: original authorship with provenance recorded. Keeps the dataset clean for CC BY 4.0 distribution.
 
 ---
 
 ## 13. Immediate Next Steps
 
-1. Use the [local setup and backup guide](App/README.md) and run a fresh-profile restore before relying on the browser workspace.
-2. Assign human authors, reviewers, and a corpus maintainer for the proposed [10-node pilot](App/docs/CONTENT_PILOT.md). Inspect topic-specific primary sources; the methodology references are not evidence for physical procedures.
-3. Record genuine source applicability, unknowns, exact revisions, review findings, and any independent observations. Resolve the pilot's schema gaps before expanding to roughly 100 nodes.
-4. Resolve organizational ownership and contributor/source rights; select hosting and operating constraints before the public platform phase.
-5. Advance AI assistance, public collaboration, and institutional distribution only after their evidence and operational gates in [COMPLETION_PLAN.md](COMPLETION_PLAN.md).
+In order. The first three are small and remove the issues every outside reviewer flagged first.
+
+1. **Publish licence and entry files.** Content LICENSE (CC BY 4.0), code LICENSE (once chosen), root README (purpose, screenshot, quick start, honest status), CONTRIBUTING with the sign-off rule.
+2. **Make the AI drafts honest.** Cap unaccepted AI claims at low/unknown confidence, replace boilerplate rationales, label AI-produced unknowns as ai-inferred, record the exact model ID, and ship the 65 nodes as opt-in sample data behind a banner. Hide safety-critical drafts (tourniquets, water chlorination, batteries, biogas and similar) from the maker view until expert-reviewed.
+3. **Repository hygiene.** Remove machine-specific paths from the setup guide; keep one copy of each generated file and add a CI check that regeneration leaves no diff; move CI to `.github/workflows/` with the browser tests; pin the Node version; consolidate status, roadmap and changelog so version numbers and test counts agree; split `transfer.ts` by concern.
+4. **Start the reviewed pilot.** Name a reviewer for each of R01–R10; split their steps into atomic steps; accept or correct every claim with a written rationale; complete one physical replication.
+5. **Deploy a static demo** of the local app (for example GitHub Pages) so partners can see it without installing anything.
+6. **Settle §11** as each becomes blocking: code license with step 1, hosting before the first release, entity and funding before the first grant, final name before registration.
+7. Keep the backup discipline: run a fresh-profile restore from the [local setup and backup guide](App/README.md) before relying on the browser workspace.
+
+---
+
+## 14. December 2026 Repository Reviews — What Was Taken
+
+Three independent reviews of the public repository (15 December 2026) were assessed against this document. Their verifiable claims were checked against the repository: the bundled knowledge base holds 1,422 claims, 1,385 AI-inferred and none human-accepted, with 541 AI claims self-rated `high`; there is no LICENSE, CONTRIBUTING or `.github` folder; the setup guide contains a personal Windows path; the knowledge base and schema are each committed twice.
+
+**Accepted (now in §3.3, §4, §5, §6, §8, §10, §13):**
+- The AI-drafted knowledge base contradicted the human-only Genesis rule. Resolved by changing the rule (§4) and adding enforceable provenance rules (§3.3), not by deleting the drafts.
+- Missing licence files; separate content and code licences.
+- Credibility first: a small reviewed pilot before expanding content.
+- Atomic steps with their own cues and failure modes.
+- Evidence links that show *how* a source supports a claim.
+- Safety assessed separately from evidence tiers.
+- Typed quantities and reproducibility manifests (schema 3, driven by the pilot).
+- A maker-facing Build Mode with printable sheets and offline use.
+- Repository hygiene, CI, a root README and a static demo.
+- Capability mapping ("what can I build with what I have?") as a late-phase feature.
+
+**Changed from the reviews' advice:**
+- *Keep a CLA for commercial licensing* — superseded: the licence is now CC BY 4.0 with no CLA (§8).
+- *Start the pilot with first aid and water disinfection, which have strong public sources* — not adopted. These are the highest-consequence topics and need medical and public-health reviewers the project does not yet have. The pilot stays with the lower-hazard R01–R10 topics, which also fit an experimental-archaeology partner; safety-critical drafts are hidden until reviewed instead.
+
+**Rejected:**
+- *Move storage to Markdown files with frontmatter.* Schema 2 JSON with runtime validation is already plain-text and Git-friendly; versioned releases (§11) give the readable, diffable archive without losing typed validation.
+- *Add cycle detection and build-order generation.* Already implemented (prerequisite cycle checks and topological prerequisite chains in `App/src/domain.ts`).
+- *Add an interactive graph view.* A graph view exists; Build Mode (Phase 3) is the missing maker experience, not another visualization.
+- *Bridge the Vault to a personal local-AI assistant as a priority.* Out of scope until the dataset has reviewed content; a JSON-LD export (Phase 5) serves any such tool later.
 
 ---
 

@@ -18,7 +18,8 @@ This document describes the implementation in `App`, not completion of every mil
 | [`src/components/BackupDialog.tsx`](../src/components/BackupDialog.tsx) | Download, pure import preview, explicit import commit. |
 | [`src/components/WorkbenchMedia.tsx`](../src/components/WorkbenchMedia.tsx) | Typed media references, selected players, timestamps and external fallbacks. |
 | [`src/seed.ts`](../src/seed.ts) | Empty initial workspace; optional neutral graph helper, not an installed research corpus. |
-| [`src/main.tsx`](../src/main.tsx), [`scripts/build-offline.mjs`](../scripts/build-offline.mjs) | Production service-worker registration and generated asset cache. |
+| [`src/schemaValidator.ts`](../src/schemaValidator.ts), [`scripts/verify-artifacts.mjs`](../scripts/verify-artifacts.mjs) | Draft 2020-12 JSON Schema validation and automated release artifact verification. |
+| [`src/main.tsx`](../src/main.tsx), [`src/serviceWorkerStatus.ts`](../src/serviceWorkerStatus.ts), [`scripts/build-offline.mjs`](../scripts/build-offline.mjs) | Production service-worker registration, waiting update lifecycle, and generated asset cache. |
 
 The normal write path is **editor → App commit → shared validation → repository transaction → saved workspace → React state**. An import produces a candidate for this same path. The repository independently enforces validation and history retention, so correctness does not depend solely on a form's controls.
 
@@ -37,7 +38,7 @@ The normal write path is **editor → App commit → shared validation → repos
 
 New node and glossary content appends a revision. Old records cannot change or disappear during a repository save. Archive and restore append revisions with the new archive state; historical references remain present. Source corrections append new source records, with explanatory notes and new claim links; review corrections likewise retain the earlier evidence.
 
-Record equality sorts object keys recursively and preserves array order. Reordered JSON object properties are therefore equal, while a changed value or reordered array is a changed immutable record. This comparison is not a cryptographic signature, content-addressed ID, external audit service, or defense against direct modification of browser storage.
+Record equality sorts object keys recursively (ignoring omitted `undefined` optional fields) and preserves array order. Reordered JSON object properties and absent vs `undefined` optional fields are therefore equal, while a changed value, `null`, or reordered array is a changed immutable record. This comparison is not a cryptographic signature, content-addressed ID, external audit service, or defense against direct modification of browser storage.
 
 Every save retains historical nodes, glossary revisions, sources, and reviews. Layout positions and workspace metadata can change. Latest views select the highest version before applying archive/rejection filters; archiving does not expose an earlier record as though it were current.
 
@@ -49,9 +50,9 @@ A source records title, URL, kind, authors, precise locator, license/permission 
 
 Nodes contain input/output quantities and units as strings, glossary IDs for tools, steps with stable nested IDs, sensory cues, failure description/cause/resolution claims and severity, safety and success claims, output specifications, typed media, author, and revision notes. Quantities have no dimensional analysis or unit conversion. Glossary categories are Material, Tool, Process, and Concept; tool references must target the Tool category. Glossary entries have definition/substitution claims, aliases, regional variants, proposal state, and local maintainer attribution.
 
-Confidence rationale, detailed claim-to-source applicability, signed author acceptance, researcher identifiers, and structured measurement uncertainty do not have dedicated fields in schema 2. Record those details in source/review notes and separately retained reports as described in [CONTENT_PILOT.md](CONTENT_PILOT.md); do not imply the schema already contains them.
+Confidence rationale (`confidenceRationale`), observed review dates (`observedAt`), measurement uncertainty (`uncertainty`), and contextual unverified ORCID iDs (`orcid`) are optional fields in schema 2 alongside taxonomy proposals (`taxonomyProposals`) and persisted legacy alias mappings (`legacyAliases`). Detailed claim-to-source applicability and signed author acceptance remain recorded outside the local app in [CONTENT_PILOT.md](CONTENT_PILOT.md).
 
-AI origin is lineage, separate from who last edited or accepted a claim. Claims carrying model provenance must stay AI-inferred. Across revision histories the validator tracks AI ancestry by field location, stable step/failure IDs, resource identities, and moved matching text; later human editing cannot simply remove the label or erase existing model provenance. This is conservative provenance protection, not proof of human authorship or a general semantic detector of AI-derived text. Mixed-origin lineage beyond the current fields needs a future schema. No model is called by this app.
+AI origin is lineage, separate from who last edited or accepted a claim. Claims carrying model provenance must stay AI-inferred and retain prior model identifiers (replacement models append via `prior -> next`). Across revision histories the validator tracks AI ancestry by field location, stable step/failure IDs, resource identities, and moved matching text; later human editing cannot remove the label or erase existing model provenance. Material edits to an accepted AI claim clear `acceptedBy` (and any historical carried-over acceptance on changed wording is flagged and treated as pending human review by the tier check, queue, and strict publication export). No model is called by this app.
 
 ## Dependency semantics and historical context
 
@@ -61,7 +62,7 @@ An active node cannot point to an archived target revision. Pinning an available
 
 **Immutable node content does not freeze its entire reading context.** Unpinned dependencies resolve against later workspace state. Glossary references use logical IDs and their latest entries; there is no per-resource glossary-version pin. Derived evidence/completeness can therefore change when related glossary content changes even though a node revision is immutable. For a reproducible pilot record, pin dependency versions and keep the full backup plus an external manifest naming relevant glossary revision IDs. A future publication snapshot must address these context boundaries explicitly.
 
-The reader labels pinned versions, but clicking the target opens the latest node view; the reader then selects the pinned version from history. Graph positions are keyed by logical node ID in `vault.positions`, so moving a card creates a workspace save without a content revision. Filters and zoom are transient UI state.
+The reader resolves exact pinned dependency targets (`resolveNodeRevision`), displays their pinned title/archive state, and navigates directly to the pinned version; the Explorer graph is labeled as a latest-record overview. `getPrerequisiteChain` computes iterative longest-path depths deterministically independent of edge order, and `getChainBillOfMaterials` keys usages by exact source `revisionId` and role. Graph positions are keyed by logical node ID in `vault.positions`, so moving a card creates a workspace save without a content revision. Filters and zoom are transient UI state.
 
 ## Validation and evidence tiers
 
@@ -89,7 +90,9 @@ For each save, the repository:
 3. Rejects stale expectations with `ConflictError`; checks immutable record retention and stable workspace identity; computes the next save counter and timestamp; validates the resulting workspace.
 4. Writes old current to `previous` and the candidate to `current` in the same transaction. Only transaction completion reports success; an abort leaves both snapshots unchanged.
 
-The UI also permits only one in-flight commit per tab. A `BroadcastChannel` named `human-vault-updates` announces newer revisions to other tabs; this is a notification mechanism, not the concurrency guarantee. The transaction comparison works without it. Form drafts stay in component memory with unsaved-navigation guards; there is no persisted draft recovery or automatic merge. Users copy unsaved text before loading newer state.
+The UI permits only one in-flight commit per tab. A `BroadcastChannel` named `human-vault-updates` announces newer revisions to other tabs; this is a notification mechanism, not the concurrency guarantee. The transaction comparison works without it. Unsaved form transitions require explicit confirmation before discarding edits, and authors can privately park an in-progress node draft in `localStorage` (keyed by destination `workspaceId`, never included in backups or exports) while creating a missing source or glossary term.
+
+`prepareImport` (and `createImportSession`) limits ordinary single-file input to `20 MiB` (`20,971,520` UTF-8 bytes); bounded multipart and large-archive recovery supports verified archives up to `128 MiB` with per-part SHA-256 checksums. Interactive conflict resolution runs a two-pass merge that remaps adopted dependency pins, copied source IDs, and ambiguous dependent/citation contexts without mutating existing records, skips incoming reviews whose targets changed or were kept local, and reports true no-op imports as `Already up to date` without rotating the recovery snapshot. Separate FAIR publication packages (`publicationVersion` 1 and 2) enforce AI exclusion filters across both nodes and glossary terms, close prerequisite chains by exact revision, support personal-identifier redaction and field allowlists, and are rejected if fed into workspace backup restore.
 
 `MemoryRepository` exists for tests and follows the save contract. It is never selected silently when IndexedDB fails. Blocked storage and invalid saved data surface as errors; startup does not replace invalid data with an empty seed.
 

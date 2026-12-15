@@ -31,7 +31,8 @@
     },
     "GlossaryId": {
       "type": "string",
-      "pattern": "^G-[0-9]{5,}$"
+      "pattern": "^G-[0-9]{5,}$",
+      "not": { "pattern": "^G-0+$" }
     },
     "IsoTimestamp": {
       "type": "string",
@@ -50,7 +51,18 @@
         "contributor": { "type": "string" },
         "modelVersion": { "type": "string" },
         "acceptedBy": { "type": "string" }
-      }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "text": { "type": "null" } } },
+          "then": { "properties": { "unknownReason": { "type": "string", "pattern": "\\S" } } },
+          "else": { "properties": { "text": { "type": "string", "pattern": "\\S" } } }
+        },
+        {
+          "if": { "properties": { "modelVersion": { "type": "string", "pattern": "\\S" } } },
+          "then": { "properties": { "origin": { "const": "ai-inferred" } } }
+        }
+      ]
     },
     "SourceRecord": {
       "type": "object",
@@ -64,7 +76,12 @@
         "locator": { "type": "string" },
         "license": { "type": "string" },
         "rights": { "type": "string", "enum": ["unknown", "reference-only", "reuse-permitted"] },
-        "accessedAt": { "type": "string" },
+        "accessedAt": {
+          "anyOf": [
+            { "const": "" },
+            { "$ref": "#/$defs/IsoTimestamp" }
+          ]
+        },
         "notes": { "type": "string" }
       }
     },
@@ -213,7 +230,9 @@
         "reviewedBy": { "type": "string" },
         "reviewNote": { "type": "string" },
         "createdAt": { "$ref": "#/$defs/IsoTimestamp" }
-      }
+      },
+      "if": { "properties": { "kind": { "const": "sub-block" } } },
+      "then": { "required": ["branch"] }
     },
     "LegacyAlias": {
       "type": "object",
@@ -239,6 +258,7 @@
         "reviews": { "type": "array", "items": { "$ref": "#/$defs/ReviewRecord" } },
         "positions": {
           "type": "object",
+          "propertyNames": { "$ref": "#/$defs/NodeId" },
           "additionalProperties": {
             "type": "object",
             "required": ["x", "y"],

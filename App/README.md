@@ -2,7 +2,7 @@
 
 Human Vault is a local application for recording human-authored knowledge, its sources, dependencies, revision history, and evidence. The application uses React, TypeScript, Vite, Tailwind, and browser IndexedDB. A new workspace starts empty: it does not ship a reviewed research corpus.
 
-This documentation describes the existing local application, version `0.1.0`, using workspace schema `2`. Public publishing, accounts, authentication, reviewer authorization, remote synchronization, and an AI ingestion pipeline are not implemented. Local evidence records are user-supplied attestations, not verified identities or safety certification.
+This documentation describes the existing local application, version `0.2.0`, using workspace schema `2`. Public publishing, accounts, authentication, reviewer authorization, remote synchronization, and an AI ingestion pipeline are not implemented. Local evidence records are user-supplied attestations, not verified identities or safety certification.
 
 - [Architecture and data contract](docs/ARCHITECTURE.md)
 - [Human-authored 10-node research pilot and templates](docs/CONTENT_PILOT.md)
@@ -96,7 +96,7 @@ Browser records live in IndexedDB, **not in this OneDrive project folder**. Sync
 ### Preview, merge, and verify
 
 1. Back up the destination workspace first. Save or separately preserve pending form text.
-2. Choose **Back up / import → Choose a JSON archive**. The limit is 20 MiB (shown approximately as 20 MB in the UI). Supported inputs are version-2 backups, raw schema-2 workspaces, and supported legacy exports with top-level `nodes` and `glossary` arrays.
+2. Choose **Back up / import → Choose a JSON archive**. The standard single-file limit is 20 MiB (`20,971,520` UTF-8 bytes). Supported inputs are version-2 backups, raw schema-2 workspaces, and supported legacy exports with top-level `nodes` and `glossary` arrays. Archives above 20 MiB are routed to the **Bounded Large-Archive / Multipart Recovery** path (up to 128 MiB with verified SHA-256 digests per part).
 3. Read **Import preview**, additions, migration notice if present, and validation notes. Errors prevent import; warnings expose unknowns and missing evidence. Selecting a file does not write records.
 4. Click **Import these records**, wait for the success message, close the dialog, and inspect representative records and histories. Reload and verify they persist; download a fresh backup.
 
