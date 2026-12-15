@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+type: software
+title: Human Vault
+message: "Please cite Human Vault as software. For the sample collection, credit Human Vault contributors and cite the original sources."
+authors:
+  - family-names: Ergan
+    given-names: Ali Murat
+    orcid: "https://orcid.org/0009-0004-8619-6020"
+  - name: Human Vault contributors
+version: "0.2.0"
+repository-code: "https://github.com/Kenvesul/human-vault-project"
+url: "https://github.com/Kenvesul/human-vault-project"
+license: MIT
