@@ -312,6 +312,57 @@ test('migration refuses malformed data instead of silently clearing records', ()
 });
 
 
+test('malformed reviews block all evidence before any reviewer fields are read', () => {
+  const { vault, node } = completeFixture();
+  vault.reviews.push(review(node), review(node, 'replication', { reviewer: null }));
+  assert.ok(errors(vault).some(d => d.path === 'reviews[1].reviewer'));
+  assert.equal(getRecordedTiers(vault).get(node.revisionId), 'Draft');
+  assert.equal(getTier(node, vault), 'Draft');
+  assert.equal(getAuditSummary(vault).tierCounts.Draft, 1);
+});
+
+test('the earliest complete approval counts regardless of review order and stays on its own revision', () => {
+  const { vault, node } = completeFixture();
+  node.createdAt = '2026-01-01T00:00:00Z';
+  const later = reviseNode(node);
+  later.createdAt = '2026-01-01T01:00:00Z';
+  vault.nodes.unshift(later);
+  const first = review(node, 'expert', { createdAt: '2026-01-02T00:00:00Z' });
+  const repeat = review(node, 'expert', { createdAt: '2026-01-04T00:00:00Z' });
+  const replication = review(node, 'replication', { createdAt: '2026-01-03T00:00:00Z' });
+  vault.reviews.push(replication, repeat, first);
+  const before = structuredClone(vault);
+  assert.deepEqual(errors(vault), []);
+  const tiers = getRecordedTiers(vault);
+  assert.equal(tiers.get(node.revisionId), 'Physically replicated');
+  assert.equal(tiers.get(later.revisionId), 'Internally consistent');
+  assert.equal(getAuditSummary(vault).tierCounts['Internally consistent'], 1);
+  assert.deepEqual(vault, before);
+  first.independent = false;
+  assert.ok(errors(vault).some(d => d.path === 'reviews[0]' && /recorded first/.test(d.message)));
+});
+
+test('stale nested claims share paths across validation, review queues, acceptance and audits', () => {
+  const { vault, node } = completeFixture();
+  const claim = { ...sourced(), origin: 'ai-inferred', modelVersion: 'test-model', acceptedBy: 'Reviewer' };
+  node.steps[0].failures[0].cause = claim;
+  const revised = reviseNode(node);
+  revised.steps[0].failures[0].severity = 'High';
+  vault.nodes.unshift(revised);
+  const path = 'steps[0].failures[0].cause';
+  assert.ok(validateVault(vault).some(d => d.path === `nodes[0].${path}` && /renewed/.test(d.message)));
+  assert.deepEqual(getPendingReviewItems(vault).aiClaims.map(item => item.claimPath), [path]);
+  assert.equal(getRecordedTiers(vault).get(revised.revisionId), 'Draft');
+  assert.equal(getAuditSummary(vault).unacceptedAiClaims, 1);
+  const stale = new Set([`${revised.revisionId}:${path}`]);
+  const accepted = acceptAiClaimsInNode(revised, 'Second reviewer', [path], undefined, stale);
+  vault.nodes.push(accepted);
+  assert.equal(getPendingReviewItems(vault).aiClaims.length, 0);
+  assert.equal(getAuditSummary(vault).acceptedAiClaims, 1);
+  assert.equal(getRecordedTiers(vault).get(accepted.revisionId), 'Internally consistent');
+  assert.equal(claim.acceptedBy, 'Reviewer');
+});
+
 test('batched evidence tiers preserve revision-specific and global validation decisions', () => {
   const { vault, node } = completeFixture();
   vault.reviews.push(review(node));

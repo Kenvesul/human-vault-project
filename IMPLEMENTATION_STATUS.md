@@ -28,7 +28,7 @@ npm run check
 npm run test:e2e -- --workers=2
 ```
 
-- **79 unit tests passed**, including checks for the filtered demo, search, import decisions, duplicate revision IDs, cascading dependency skips, immutable history and evidence.
+- **82 unit tests passed**, including checks for the filtered demo, search, import decisions, revision identity, dependency skips, malformed reviews, approval order and stale claims.
 - **27 local Chrome workflows and one Pages demo workflow passed**, covering branch previews, private draft recovery, graph fitting, offline updates, import and export, mobile layouts and review status.
 - Both packs validate with zero errors. The full pack has 1,926 warnings and the demo has 1,020, including unreviewed claims, proposed terms and explicit unknowns.
 - ESLint, TypeScript (`tsc -b`), Vite production build, and offline service worker generation passed with zero errors.
