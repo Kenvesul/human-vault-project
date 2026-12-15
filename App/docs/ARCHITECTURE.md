@@ -7,7 +7,12 @@ This document describes the implementation in `App`, not completion of every mil
 | File | Responsibility |
 |---|---|
 | [`src/model.ts`](../src/model.ts) | Canonical TypeScript contract, controlled vocabularies, evidence-tier names. |
-| [`src/domain.ts`](../src/domain.ts) | Runtime shape/semantic validation, ID allocation, revision helpers, derived tiers, legacy migration. |
+| [`src/domain.ts`](../src/domain.ts) | Public domain API used by the UI, repository, transfer modules and scripts. |
+| [`domain/revisions.ts`](../src/domain/revisions.ts), [`equality.ts`](../src/domain/equality.ts) | ID allocation, history grouping, pinned and latest revision lookups, diffs and shared record comparison. |
+| [`domain/claims.ts`](../src/domain/claims.ts), [`lineage.ts`](../src/domain/lineage.ts), [`acceptance.ts`](../src/domain/acceptance.ts) | Claim paths, provenance history, material changes and explicit human acceptance. |
+| [`domain/validation/`](../src/domain/validation) | Structural checks followed by history, claim, reference, graph and review validation. |
+| [`domain/evidence.ts`](../src/domain/evidence.ts), [`audit.ts`](../src/domain/audit.ts) | Evidence tiers, review queue and workspace audit counts. |
+| [`domain/dependencies.ts`](../src/domain/dependencies.ts), [`duplicates.ts`](../src/domain/duplicates.ts), [`legacy.ts`](../src/domain/legacy.ts) | Prerequisite chains, dependents, bills of materials, duplicate detection and migration. |
 | [`src/repository.ts`](../src/repository.ts) | Asynchronous persistence interface; transactional IndexedDB implementation; memory implementation for tests; immutable-record checks. |
 | [`src/transfer.ts`](../src/transfer.ts) | Public transfer API for the UI, CLI scripts and tests. |
 | [`transfer/backup.ts`](../src/transfer/backup.ts), [`multipart.ts`](../src/transfer/multipart.ts), [`encoding.ts`](../src/transfer/encoding.ts) | Backup envelopes, import sessions, bounded recovery, UTF-8 sizes and SHA-256 checksums. |
@@ -70,9 +75,11 @@ The reader resolves exact pinned dependency targets (`resolveNodeRevision`), dis
 
 ## Validation and evidence tiers
 
-`validateVault` checks runtime shape before semantic traversal. Errors block persistence/export/import; warnings preserve visible incompleteness. Checks cover schema version, IDs, field types/enumerations, timestamps and URLs, duplicate identities, contiguous history, references, nested IDs, AI lineage, tool categories, archive constraints, and dependency cycles. Diagnostics contain severity, path, and message. TypeScript interfaces alone are not runtime input validation; there is no separate formal JSON Schema or SHACL engine in the current app.
+`validateVault` checks the shape of the data before following references. Each diagnostic includes a severity, path and message. Errors block storage and export. Warnings identify gaps that a contributor can address later. The [artifact verifier](../scripts/verify-artifacts.mjs) also checks release data against the published JSON schemas.
 
-`getTier` derives a tier; no authoritative tier is stored on the node. Collection badges and counts use `getRecordedTiers` to validate the saved snapshot once, memoized per workspace value; the single-node path still validates edited values independently:
+The domain modules import each other directly. Storage and evidence checks share [record comparison](../src/domain/equality.ts) so that a change of property order cannot invalidate a review. The domain has no dependency on the repository.
+
+`getTier` checks an edited node independently. For a saved workspace, [the evidence calculation](../src/domain/evidence.ts) uses the validation result and its stale claim paths together. It indexes complete reviews by revision ID. Both `getRecordedTiers` and `getAuditSummary` use this calculation. A workspace-wide error keeps every tier at Draft.
 
 1. Structural errors or failing content/provenance requirements yield **Draft**. Required coverage includes title, author, tags, steps, outputs, safety, success criteria, and step-level cues/failures; resource quantities and units must be nonempty. Asserted claims need sources, contributor, confidence, and sufficient source metadata. Referenced proposed glossary terms and legacy assertions prevent promotion.
 2. Explicit unknowns are still reported as warnings during normal validation, but their warnings are suppressed for the tier's documented-field calculation. Thus **Internally consistent** can include unknown content. This label cannot establish correctness, completeness of scientific knowledge, or suitability for an experiment.

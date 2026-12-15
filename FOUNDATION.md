@@ -79,7 +79,7 @@ Video / image / audio references use a polymorphic source field. YouTube is the 
 
 **Nice property:** because ASCII digits sort before letters, a plain string sort preserves allocation order within one prefix. It does not represent global creation order across branches; use timestamps for that.
 
-**Validation (see `App/src/domain.ts`):**
+**[Runtime validation](App/src/domain/validation/validate.ts)**
 `^[PAFMCES][A-Z](\d{6}|[A-Z]\d{5})` followed by end-anchor. Phase 1 is the 6-digit branch; phase 2 is the letter-plus-5-digits branch. A separate numeric check excludes decimal `000000`.
 
 **Migration from old scheme:** the former hyphenated `P-A00001` form maps directly to `PA000001` (drop the hyphen, widen the counter from 5 to 6 digits).
@@ -134,7 +134,7 @@ Community comments (on partner videos and on the platform's own nodes-as-tried-b
 
 ## 5. Data Schema — Confirmed Additions
 
-Implemented in schema 2 in `App/src/model.ts` and checked at runtime by `App/src/domain.ts`:
+Schema 2 defines these fields in [the data model](App/src/model.ts). The [runtime validator](App/src/domain/validation/shape.ts) checks them.
 
 - Claim text or an explicit unknown reason; supporting source IDs, origin, confidence, contributor, model version, and separate human acceptance.
 - Structured visual, auditory, tactile, olfactory, and kinesthetic cues; failure descriptions, causes, resolutions, and severity.
@@ -315,7 +315,7 @@ Three independent reviews of the public repository (15 December 2026) were asses
 
 **Rejected:**
 - *Move storage to Markdown files with frontmatter.* Schema 2 JSON with runtime validation is already plain-text and Git-friendly; versioned releases (§11) give the readable, diffable archive without losing typed validation.
-- *Add cycle detection and build-order generation.* Already implemented (prerequisite cycle checks and topological prerequisite chains in `App/src/domain.ts`).
+- *Add cycle detection and build-order generation.* The application [checks prerequisite cycles](App/src/domain/validation/graph.ts) and [orders prerequisite chains](App/src/domain/dependencies.ts).
 - *Add an interactive graph view.* A graph view exists; Build Mode (Phase 3) is the missing maker experience, not another visualization.
 - *Bridge the Vault to a personal local-AI assistant as a priority.* Out of scope until the dataset has reviewed content; a JSON-LD export (Phase 5) serves any such tool later.
 
