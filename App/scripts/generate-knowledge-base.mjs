@@ -166,7 +166,7 @@ if (errors.length) {
   process.exit(1);
 }
 
-const serialized = serializeBackup(vault);
+const serialized = serializeBackup(vault, { exportedAt: process.env.HV_EXPORTED_AT || '2026-11-28T20:05:33.863Z' });
 const publicDataDir = new URL('../public/data/', import.meta.url);
 const localDataDir = new URL('../data/', import.meta.url);
 await mkdir(publicDataDir, { recursive: true });

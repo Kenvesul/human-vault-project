@@ -13,10 +13,22 @@ for (const file of assets) hash.update(await readFile(new URL(file, directory)))
 const version = hash.update('offline-cache-v2-ignore-vary').digest('hex').slice(0, 16);
 const worker = `// Generated from the production assets. External sources are never cached.
 const CACHE = 'human-vault-shell-${version}';
+const RELEASE = '${version}';
 const ASSETS = ${JSON.stringify(assets)};
 const absolute = file => new URL(file, self.registration.scope).href;
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS.map(absolute)))));
 self.addEventListener('activate', event => event.waitUntil(Promise.all([caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('human-vault-shell-') && key !== CACHE).map(key => caches.delete(key)))), self.clients.claim()])));
+self.addEventListener('message', event => {
+  if (event.data?.type === 'SKIP_WAITING') {
+    void self.skipWaiting();
+    return;
+  }
+  if (event.data?.type === 'GET_RELEASE') {
+    const payload = { release: RELEASE, assetCount: ASSETS.length };
+    if (event.ports && event.ports[0]) event.ports[0].postMessage(payload);
+    else event.source?.postMessage(payload);
+  }
+});
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
   if (event.request.mode === 'navigate') {

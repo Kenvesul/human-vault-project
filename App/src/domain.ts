@@ -1,5 +1,6 @@
 import { EPOCHS, MAJORS, SCHEMA_VERSION, SENSES, TAGS } from './model.ts';
 import type { Claim, Diagnostic, EvidenceTier, GlossaryEntry, LegacyAlias, MediaRef, ReviewRecord, TaxonomyProposal, Vault, VaultNode } from './model.ts';
+import { sameRecord } from './repository.ts';
 
 const NODE_ID = /^[PAFMCES][A-Z](?:\d{6}|[A-Z]\d{5})$/;
 const GLOSSARY_ID = /^G-\d{5,}$/;
@@ -43,6 +44,133 @@ export function latestGlossary(vault: Vault, includeRejected = false): GlossaryE
 
 export function latestTaxonomyProposals(vault: Vault): TaxonomyProposal[] {
   return latest(vault.taxonomyProposals ?? []);
+}
+
+export function resolveNodeRevision(vault: Vault, nodeId: string, version: number | null): VaultNode | undefined {
+  if (version === null) {
+    let latestMatch: VaultNode | undefined;
+    for (const node of vault.nodes) {
+      if (node.id === nodeId && (!latestMatch || node.version > latestMatch.version)) latestMatch = node;
+    }
+    return latestMatch;
+  }
+  return vault.nodes.find(node => node.id === nodeId && node.version === version);
+}
+
+export function appendModelVersion(priorModel: string, nextModel: string): string {
+  const prior = priorModel.trim();
+  const next = nextModel.trim();
+  if (!prior) return next;
+  if (!next || prior === next) return prior;
+  const parts = prior.split(' -> ').map(item => item.trim()).filter(Boolean);
+  if (parts.includes(next)) return prior;
+  return [...parts, next].join(' -> ');
+}
+
+function modelTokens(modelVersion: string): string[] {
+  return modelVersion.split(' -> ').map(item => item.trim()).filter(Boolean);
+}
+
+export function claimMateriallyChanged(prev: Claim, next: Claim, prevContext = '', nextContext = ''): boolean {
+  if ((prev.text ?? null) !== (next.text ?? null)) return true;
+  if (prev.text === null && prev.unknownReason.trim() !== next.unknownReason.trim()) return true;
+  if (!sameRecord(prev.sourceIds, next.sourceIds)) return true;
+  if (prev.origin !== next.origin) return true;
+  if (prev.contributor.trim() !== next.contributor.trim()) return true;
+  if (prev.modelVersion.trim() !== next.modelVersion.trim()) return true;
+  if (prev.confidence !== next.confidence) return true;
+  if ((prev.confidenceRationale ?? '').trim() !== (next.confidenceRationale ?? '').trim()) return true;
+  if (prevContext !== nextContext) return true;
+  return false;
+}
+
+export function reconcileClaimAcceptance(prev: Claim | undefined, next: Claim, prevContext = '', nextContext = ''): Claim {
+  if (next.origin !== 'ai-inferred') return next;
+  if (!prev) {
+    return next.acceptedBy.trim() ? { ...next, acceptedBy: '' } : next;
+  }
+  if (prev.acceptedBy.trim() && next.acceptedBy === prev.acceptedBy && claimMateriallyChanged(prev, next, prevContext, nextContext)) {
+    return { ...next, acceptedBy: '' };
+  }
+  return next;
+}
+
+function claimContextForEntry(entry: VaultNode | GlossaryEntry, path: string): string {
+  if (!('steps' in entry)) return '';
+  const resourceMatch = /^(inputs|outputs)\[(\d+)\]\.specification$/.exec(path);
+  if (resourceMatch) {
+    const kind = resourceMatch[1] as 'inputs' | 'outputs';
+    const item = entry[kind][Number(resourceMatch[2])];
+    return `${item.glossaryId}:${item.quantity.trim()}:${item.unit.trim()}`;
+  }
+  const failureMatch = /^steps\[(\d+)\]\.failures\[(\d+)\]\./.exec(path);
+  if (failureMatch) {
+    const step = entry.steps[Number(failureMatch[1])];
+    const failure = step?.failures[Number(failureMatch[2])];
+    return failure ? failure.severity : '';
+  }
+  return '';
+}
+
+function lineageKeyMap(entry: VaultNode | GlossaryEntry): Map<string, { claim: Claim; context: string; path: string }> {
+  const map = new Map<string, { claim: Claim; context: string; path: string }>();
+  for (const item of lineageClaims(entry)) {
+    map.set(item.key, { claim: item.claim, context: claimContextForEntry(entry, item.path), path: item.path });
+  }
+  return map;
+}
+
+export function reconcileNodeAiAcceptance(previous: VaultNode | undefined, next: VaultNode): VaultNode {
+  if (!previous) return next;
+  const prevMap = lineageKeyMap(previous);
+  const updated = structuredClone(next);
+  const reconcile = (key: string, claim: Claim, context = '') => {
+    const prevItem = prevMap.get(key);
+    return reconcileClaimAcceptance(prevItem?.claim, claim, prevItem?.context ?? '', context);
+  };
+  updated.summary = reconcile('summary', updated.summary);
+  updated.outputSpecification = reconcile('outputSpecification', updated.outputSpecification);
+  updated.inputs = updated.inputs.map(r => ({
+    ...r,
+    specification: reconcile(`inputs:${encodeURIComponent(r.glossaryId)}.specification`, r.specification, `${r.glossaryId}:${r.quantity.trim()}:${r.unit.trim()}`),
+  }));
+  updated.outputs = updated.outputs.map(r => ({
+    ...r,
+    specification: reconcile(`outputs:${encodeURIComponent(r.glossaryId)}.specification`, r.specification, `${r.glossaryId}:${r.quantity.trim()}:${r.unit.trim()}`),
+  }));
+  updated.safety = updated.safety.map((c, idx) => reconcile(`safety[${idx}]`, c));
+  updated.successCriteria = updated.successCriteria.map((c, idx) => reconcile(`successCriteria[${idx}]`, c));
+  updated.steps = updated.steps.map(step => {
+    const stepPrefix = `steps:${encodeURIComponent(step.id)}`;
+    return {
+      ...step,
+      instructions: reconcile(`${stepPrefix}.instructions`, step.instructions),
+      cues: Object.fromEntries(Object.entries(step.cues).map(([sense, cue]) => [sense, cue ? reconcile(`${stepPrefix}.cues.${sense}`, cue) : cue])),
+      failures: step.failures.map(f => {
+        const fPrefix = `failures:${encodeURIComponent(f.id)}`;
+        return {
+          ...f,
+          description: reconcile(`${fPrefix}.description`, f.description, f.severity),
+          cause: reconcile(`${fPrefix}.cause`, f.cause, f.severity),
+          resolution: reconcile(`${fPrefix}.resolution`, f.resolution, f.severity),
+        };
+      }),
+    };
+  });
+  return updated;
+}
+
+export function reconcileGlossaryAiAcceptance(previous: GlossaryEntry | undefined, next: GlossaryEntry): GlossaryEntry {
+  if (!previous) return next;
+  const prevMap = lineageKeyMap(previous);
+  const updated = structuredClone(next);
+  const prevDef = prevMap.get('definition');
+  updated.definition = reconcileClaimAcceptance(prevDef?.claim, updated.definition, prevDef?.context ?? '', '');
+  updated.substitutions = updated.substitutions.map((sub, idx) => {
+    const prevSub = prevMap.get(`substitutions[${idx}]`);
+    return reconcileClaimAcceptance(prevSub?.claim, sub, prevSub?.context ?? '', '');
+  });
+  return updated;
 }
 
 export function createNode(vault: Vault, prefix = 'PA'): VaultNode {
@@ -162,7 +290,7 @@ function claimsOf(node: VaultNode): [string, Claim][] {
   return claims;
 }
 
-function claimDiagnostics(claim: Claim, vault: Vault, path: string, reportUnknown = true): Diagnostic[] {
+function claimDiagnostics(claim: Claim, vault: Vault, path: string, reportUnknown = true, staleAccepted = false): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const warn = (message: string) => diagnostics.push({ severity: 'warning', path, message });
   for (const id of claim.sourceIds) if (!vault.sources.some(source => source.id === id)) diagnostics.push({ severity: 'error', path: `${path}.sourceIds`, message: `Source ${id} does not exist.` });
@@ -172,12 +300,12 @@ function claimDiagnostics(claim: Claim, vault: Vault, path: string, reportUnknow
   if (!claim.contributor.trim()) warn('Record the contributor responsible for this claim.');
   if (claim.confidence === 'unknown') warn('Record the confidence in this claim.');
   if (claim.origin === 'legacy') warn('Legacy content has not been reviewed and re-authored with provenance.');
-  if (claim.origin === 'ai-inferred' && (!claim.acceptedBy.trim() || !claim.modelVersion.trim())) warn('AI-inferred content needs a model version and named human acceptance.');
+  if (claim.origin === 'ai-inferred' && (!claim.acceptedBy.trim() || !claim.modelVersion.trim() || staleAccepted)) warn('AI-inferred content needs a model version and named human acceptance.');
   for (const id of claim.sourceIds) { const source = vault.sources.find(source => source.id === id); if (source && (!source.title.trim() || !source.authors.trim() || !source.locator.trim() || (!source.url && source.kind !== 'book'))) warn(`Source ${id} needs a title, authors, locator, and retrievable reference.`); }
   return diagnostics;
 }
 
-function contentDiagnostics(node: VaultNode, vault: Vault, reportUnknown = true): Diagnostic[] {
+function contentDiagnostics(node: VaultNode, vault: Vault, reportUnknown = true, staleSet?: ReadonlySet<string>): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const warn = (path: string, message: string) => diagnostics.push({ severity: 'warning', path, message });
   if (!node.title.trim()) warn('title', 'Give this node a descriptive title.');
@@ -187,12 +315,12 @@ function contentDiagnostics(node: VaultNode, vault: Vault, reportUnknown = true)
   if (!node.outputs.length) warn('outputs', 'Document at least one output.');
   if (!node.safety.length) warn('safety', 'Document safety considerations or explain why none apply.');
   if (!node.successCriteria.length) warn('successCriteria', 'Document measurable success criteria.');
-  for (const [path, claim] of claimsOf(node)) diagnostics.push(...claimDiagnostics(claim, vault, path, reportUnknown));
+  for (const [path, claim] of claimsOf(node)) diagnostics.push(...claimDiagnostics(claim, vault, path, reportUnknown, Boolean(staleSet?.has(`${node.revisionId}:${path}`))));
   node.steps.forEach((step, index) => { if (!step.title.trim()) warn(`steps[${index}].title`, 'Name this procedure step.'); if (!Object.keys(step.cues).length) warn(`steps[${index}].cues`, 'Document sensory observations or their limitations.'); if (!step.failures.length) warn(`steps[${index}].failures`, 'Document failure modes or their limitations.'); });
   for (const kind of ['inputs', 'outputs'] as const) node[kind].forEach((resource, index) => { if (!resource.quantity.trim() || !resource.unit.trim()) warn(`${kind}[${index}]`, 'Record a quantity and unit, or explicitly state not applicable.'); });
   const glossary = new Map(latestGlossary(vault, true).map(entry => [entry.id, entry]));
   const ids = [...node.inputs.map(item => item.glossaryId), ...node.outputs.map(item => item.glossaryId), ...node.tools];
-  for (const id of new Set(ids)) { const entry = glossary.get(id); if (entry?.state === 'proposed') warn('glossary', `Glossary term ${id} is awaiting review.`); if (entry) { diagnostics.push(...claimDiagnostics(entry.definition, vault, `glossary.${id}.definition`, reportUnknown)); if (entry.state === 'accepted' && !entry.reviewedBy.trim()) warn('glossary', `Glossary term ${id} has no recorded reviewer.`); } }
+  for (const id of new Set(ids)) { const entry = glossary.get(id); if (entry?.state === 'proposed') warn('glossary', `Glossary term ${id} is awaiting review.`); if (entry) { diagnostics.push(...claimDiagnostics(entry.definition, vault, `glossary.${id}.definition`, reportUnknown, Boolean(staleSet?.has(`${entry.revisionId}:definition`)))); if (entry.state === 'accepted' && !entry.reviewedBy.trim()) warn('glossary', `Glossary term ${id} has no recorded reviewer.`); } }
   return diagnostics;
 }
 
@@ -225,11 +353,14 @@ function lineageClaims(entry: VaultNode | GlossaryEntry): { key: string; path: s
  * Supporting arbitrary mixed-origin replacements needs an explicit future
  * lineage schema, so existing fields conservatively retain their ancestry.
  */
-function aiLineageDiagnostics(history: (VaultNode | GlossaryEntry)[], collection: string, indices: Map<string, number>): Diagnostic[] {
+function aiLineageDiagnostics(history: (VaultNode | GlossaryEntry)[], collection: string, indices: Map<string, number>, staleSet?: Set<string>): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const byLocation = new Map<string, Claim>();
+  const byLocationContext = new Map<string, string>();
+  const byLocationModels = new Map<string, Set<string>>();
   const byText = new Map<string, Claim>();
   const previousClaims = new Map<string, Claim>();
+  const previousAccepted = new Map<string, { claim: Claim; context: string }>();
   for (const entry of history) {
     const claims = lineageClaims(entry);
     for (const { key, path, claim } of claims) {
@@ -238,15 +369,97 @@ function aiLineageDiagnostics(history: (VaultNode | GlossaryEntry)[], collection
       const previous = previousClaims.get(key);
       const text = claim.text?.trim();
       const inherited = byLocation.get(key) ?? (text && previous?.text?.trim() !== text ? byText.get(text) : undefined);
-      if (inherited && (claim.origin !== 'ai-inferred' || (inherited.modelVersion.trim() && !claim.modelVersion.trim()))) diagnostics.push({ severity: 'error', path: `${collection}[${indices.get(entry.revisionId)}].${path}`, message: 'AI-derived claim lineage cannot be removed in a later revision. Retain AI origin and model provenance; record human acceptance separately.' });
+      const priorModels = byLocationModels.get(key);
+      const currentModels = new Set(modelTokens(claim.modelVersion));
+      const droppedModel = priorModels ? [...priorModels].some(m => !currentModels.has(m)) : false;
+      if (inherited && (claim.origin !== 'ai-inferred' || (inherited.modelVersion.trim() && !claim.modelVersion.trim()) || droppedModel)) {
+        const message = droppedModel
+          ? 'AI-derived claim lineage cannot remove or overwrite prior model attribution; retain or append replacement model provenance (e.g. "prior-model -> new-model").'
+          : 'AI-derived claim lineage cannot be removed in a later revision. Retain AI origin and model provenance; record human acceptance separately.';
+        diagnostics.push({ severity: 'error', path: `${collection}[${indices.get(entry.revisionId)}].${path}`, message });
+      }
+      if (claim.origin === 'ai-inferred' && claim.text?.trim() && claim.acceptedBy.trim()) {
+        const currentContext = claimContextForEntry(entry, path);
+        const priorAcc = previousAccepted.get(key);
+        const prevLoc = byLocation.get(key);
+        const prevLocCtx = byLocationContext.get(key) ?? '';
+        if (prevLoc && prevLoc.acceptedBy.trim() === claim.acceptedBy.trim() && claimMateriallyChanged(prevLoc, claim, prevLocCtx, currentContext)) {
+          staleSet?.add(`${entry.revisionId}:${path}`);
+          diagnostics.push({ severity: 'warning', path: `${collection}[${indices.get(entry.revisionId)}].${path}`, message: 'AI-inferred claim changed since prior acceptance; renewed human acceptance is required.' });
+        } else if (!prevLoc && priorAcc && priorAcc.claim.acceptedBy.trim() === claim.acceptedBy.trim() && claimMateriallyChanged(priorAcc.claim, claim, priorAcc.context, currentContext)) {
+          staleSet?.add(`${entry.revisionId}:${path}`);
+          diagnostics.push({ severity: 'warning', path: `${collection}[${indices.get(entry.revisionId)}].${path}`, message: 'AI-derived claim lineage changed since prior acceptance; renewed human acceptance is required.' });
+        }
+      }
     }
-    for (const { key, claim } of claims) { previousClaims.set(key, claim); if (claim.origin === 'ai-inferred') { byLocation.set(key, claim); if (claim.text?.trim()) byText.set(claim.text.trim(), claim); } }
+    for (const { key, path, claim } of claims) {
+      const ctx = claimContextForEntry(entry, path);
+      previousClaims.set(key, claim);
+      if (claim.origin === 'ai-inferred') {
+        byLocation.set(key, claim);
+        byLocationContext.set(key, ctx);
+        const models = byLocationModels.get(key) ?? new Set<string>();
+        for (const token of modelTokens(claim.modelVersion)) models.add(token);
+        if (models.size) byLocationModels.set(key, models);
+        if (claim.text?.trim()) byText.set(claim.text.trim(), claim);
+        if (claim.acceptedBy.trim()) previousAccepted.set(key, { claim, context: ctx });
+      }
+    }
   }
   return diagnostics;
 }
 
+export function findStaleAcceptedClaims(vault: Vault): Set<string> {
+  const staleSet = new Set<string>();
+  for (const [collection, records] of [['nodes', vault.nodes], ['glossary', vault.glossary]] as const) {
+    const byId = new Map<string, (VaultNode | GlossaryEntry)[]>();
+    const indices = new Map(records.map((entry, index) => [entry.revisionId, index]));
+    for (const item of records) {
+      const list = byId.get(item.id) ?? [];
+      list.push(item);
+      byId.set(item.id, list);
+    }
+    for (const [, list] of byId) {
+      const history = list.sort((a, b) => a.version - b.version);
+      aiLineageDiagnostics(history, collection, indices, staleSet);
+    }
+  }
+  return staleSet;
+}
+
+export interface ClaimDecisionHistoryItem {
+  version: number;
+  acceptedBy: string;
+  text: string | null;
+  unknownReason: string;
+  sourceIds: string[];
+  modelVersion: string;
+  createdAt: string;
+}
+
+export function getClaimAcceptanceHistory(vault: Vault, entityType: 'node' | 'glossary', entityId: string): Map<string, ClaimDecisionHistoryItem[]> {
+  const result = new Map<string, ClaimDecisionHistoryItem[]>();
+  const history = (entityType === 'node'
+    ? vault.nodes.filter(n => n.id === entityId)
+    : vault.glossary.filter(g => g.id === entityId)
+  ).sort((a, b) => a.version - b.version);
+  for (const rev of history) {
+    for (const { key, claim } of lineageClaims(rev)) {
+      if (!claim.acceptedBy.trim()) continue;
+      const list = result.get(key) ?? [];
+      const prev = list[list.length - 1];
+      if (!prev || prev.acceptedBy !== claim.acceptedBy || prev.text !== claim.text || !sameRecord(prev.sourceIds, claim.sourceIds)) {
+        list.push({ version: rev.version, acceptedBy: claim.acceptedBy, text: claim.text, unknownReason: claim.unknownReason, sourceIds: [...claim.sourceIds], modelVersion: claim.modelVersion, createdAt: rev.createdAt });
+        result.set(key, list);
+      }
+    }
+  }
+  return result;
+}
+
 function semanticDiagnostics(vault: Vault): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
+  const staleSet = new Set<string>();
   const error = (path: string, message: string) => diagnostics.push({ severity: 'error', path, message });
   const warning = (path: string, message: string) => diagnostics.push({ severity: 'warning', path, message });
   const seen = new Set<string>();
@@ -259,7 +472,7 @@ function semanticDiagnostics(vault: Vault): Diagnostic[] {
       if (versions.some((version, index) => version !== index + 1)) error(collection, `Revision history for ${id} must contain each version from 1 exactly once.`);
       const history = records.filter(item => item.id === id).sort((a, b) => a.version - b.version);
       if (history.some((item, index) => index > 0 && Date.parse(item.createdAt) < Date.parse(history[index - 1].createdAt))) error(collection, `Revision timestamps for ${id} must not run backwards.`);
-      diagnostics.push(...aiLineageDiagnostics(history, collection, indices));
+      diagnostics.push(...aiLineageDiagnostics(history, collection, indices, staleSet));
     }
   }
   for (const [collection, records] of [['sources', vault.sources], ['reviews', vault.reviews]] as const) { const ids = new Set<string>(); records.forEach((item, index) => { if (ids.has(item.id)) error(`${collection}[${index}].id`, 'Identifiers must be unique within this collection.'); ids.add(item.id); }); }
@@ -291,7 +504,7 @@ function semanticDiagnostics(vault: Vault): Diagnostic[] {
       if (dependency.type === 'prerequisite' && dependency.nodeId === node.id) error(path, 'A node cannot be its own prerequisite.');
     });
     adjacency.set(node.revisionId, edges);
-    for (const diagnostic of contentDiagnostics(node, vault)) diagnostics.push({ ...diagnostic, path: `${at}.${diagnostic.path}` });
+    for (const diagnostic of contentDiagnostics(node, vault, true, staleSet)) diagnostics.push({ ...diagnostic, path: `${at}.${diagnostic.path}` });
   });
   // Iterative DFS keeps malformed or very large imports from exhausting the call stack.
   const colors = new Map<string, number>();
@@ -300,7 +513,7 @@ function semanticDiagnostics(vault: Vault): Diagnostic[] {
     const stack = [{ id: root, cursor: 0 }]; colors.set(root, 1);
     while (stack.length) { const frame = stack[stack.length - 1]; const targets = adjacency.get(frame.id) ?? []; if (frame.cursor >= targets.length) { colors.set(frame.id, 2); stack.pop(); continue; } const target = targets[frame.cursor++]; if (colors.get(target) === 1) error('nodes', `Prerequisite cycle includes ${nodeRevisionMap.get(target)?.id ?? target}. Improvement feedback links are allowed.`); else if (!colors.get(target)) { colors.set(target, 1); stack.push({ id: target, cursor: 0 }); } }
   }
-  vault.glossary.forEach((entry, index) => { for (const diagnostic of claimDiagnostics(entry.definition, vault, `glossary[${index}].definition`)) diagnostics.push(diagnostic); entry.substitutions.forEach((claim, substitutionIndex) => diagnostics.push(...claimDiagnostics(claim, vault, `glossary[${index}].substitutions[${substitutionIndex}]`))); if (!entry.name.trim()) warning(`glossary[${index}].name`, 'Name this glossary term.'); if (entry.state === 'accepted' && !entry.reviewedBy.trim()) warning(`glossary[${index}].reviewedBy`, 'Accepted terms need a recorded human reviewer.'); });
+  vault.glossary.forEach((entry, index) => { for (const diagnostic of claimDiagnostics(entry.definition, vault, `glossary[${index}].definition`, true, staleSet.has(`${entry.revisionId}:definition`))) diagnostics.push(diagnostic); entry.substitutions.forEach((claim, substitutionIndex) => diagnostics.push(...claimDiagnostics(claim, vault, `glossary[${index}].substitutions[${substitutionIndex}]`, true, staleSet.has(`${entry.revisionId}:substitutions[${substitutionIndex}]`)))); if (!entry.name.trim()) warning(`glossary[${index}].name`, 'Name this glossary term.'); if (entry.state === 'accepted' && !entry.reviewedBy.trim()) warning(`glossary[${index}].reviewedBy`, 'Accepted terms need a recorded human reviewer.'); });
   vault.reviews.forEach((review, index) => {
     const target = nodeRevisionMap.get(review.revisionId);
     if (!target) error(`reviews[${index}].revisionId`, 'The reviewed node revision does not exist.');
@@ -332,11 +545,23 @@ function semanticDiagnostics(vault: Vault): Diagnostic[] {
   }
   if (vault.legacyAliases?.length) {
     const aliasKeys = new Set<string>();
+    const byLegacyKey = new Map<string, Set<string>>();
+    const allNodeIds = new Set(vault.nodes.map(n => n.id));
+    const allGlossaryIds = new Set(vault.glossary.map(g => g.id));
     vault.legacyAliases.forEach((alias, index) => {
       const key = `${alias.kind}:${alias.legacyId}->${alias.canonicalId}`;
       if (aliasKeys.has(key)) error(`legacyAliases[${index}]`, 'Legacy alias mappings must be unique.');
       aliasKeys.add(key);
+      const legKey = `${alias.kind}:${alias.legacyId}`;
+      const targets = byLegacyKey.get(legKey) ?? new Set<string>();
+      targets.add(alias.canonicalId);
+      byLegacyKey.set(legKey, targets);
+      const validTarget = alias.kind === 'node' ? allNodeIds.has(alias.canonicalId) : allGlossaryIds.has(alias.canonicalId);
+      if (!validTarget) warning(`legacyAliases[${index}]`, `Legacy alias target ${alias.canonicalId} (${alias.kind}) is absent from this workspace.`);
     });
+    for (const [legKey, targets] of byLegacyKey) {
+      if (targets.size > 1) warning('legacyAliases', `Legacy identifier ${legKey} maps ambiguously to multiple targets: ${[...targets].join(', ')}.`);
+    }
   }
   return diagnostics;
 }
@@ -352,8 +577,15 @@ export function validateNode(node: VaultNode, vault: Vault): Diagnostic[] {
     const nodes = existing < 0 ? [...vault.nodes, node] : vault.nodes.map((item, index) => index === existing ? node : item);
     const index = existing < 0 ? nodes.length - 1 : existing;
     const prefix = `nodes[${index}].`;
-    return validateVault({ ...vault, nodes }).filter(diagnostic => diagnostic.path.startsWith(prefix) || diagnostic.path === 'nodes' || !diagnostic.path.startsWith('nodes[')).map(diagnostic => ({ ...diagnostic, path: diagnostic.path.startsWith(prefix) ? diagnostic.path.slice(prefix.length) : diagnostic.path }));
+    return validateVault({ ...vault, nodes })
+      .filter(diagnostic => diagnostic.path.startsWith(prefix) || diagnostic.path === 'nodes' || (!diagnostic.path.startsWith('nodes[') && diagnostic.severity === 'error'))
+      .map(diagnostic => ({ ...diagnostic, path: diagnostic.path.startsWith(prefix) ? diagnostic.path.slice(prefix.length) : diagnostic.path }));
   } catch { return [{ severity: 'error', path: 'node', message: 'The node could not be read safely.' }]; }
+}
+
+export function getTierFromDiagnostics(node: VaultNode, vault: Vault, nodeDiagnostics: Diagnostic[], staleSet?: ReadonlySet<string>): EvidenceTier {
+  const invalid = nodeDiagnostics.some(diagnostic => diagnostic.severity === 'error');
+  return tierFromValidation(node, vault, invalid, staleSet);
 }
 
 export function getTier(node: VaultNode, vault: Vault): EvidenceTier {
@@ -372,11 +604,13 @@ export function getRecordedTiers(vault: Vault): Map<string, EvidenceTier> {
     if (match) invalidIndices.add(Number(match[1]));
     else globalError = true;
   }
-  return new Map(vault.nodes.map((node, index) => [node.revisionId, tierFromValidation(node, vault, globalError || invalidIndices.has(index))]));
+  const staleSet = findStaleAcceptedClaims(vault);
+  return new Map(vault.nodes.map((node, index) => [node.revisionId, tierFromValidation(node, vault, globalError || invalidIndices.has(index), staleSet)]));
 }
 
-function tierFromValidation(node: VaultNode, vault: Vault, invalid: boolean): EvidenceTier {
-  if (invalid || contentDiagnostics(node, vault, false).length) return 'Draft';
+function tierFromValidation(node: VaultNode, vault: Vault, invalid: boolean, staleSet?: ReadonlySet<string>): EvidenceTier {
+  const resolvedStale = staleSet ?? findStaleAcceptedClaims(vault);
+  if (invalid || contentDiagnostics(node, vault, false, resolvedStale).length) return 'Draft';
   // A caller editing an in-memory object must not inherit attestations merely by retaining its revision ID.
   const recorded = vault.nodes.find(record => record.revisionId === node.revisionId);
   if (!recorded || stableRecord(recorded) !== stableRecord(node)) return 'Internally consistent';
@@ -388,7 +622,7 @@ function tierFromValidation(node: VaultNode, vault: Vault, invalid: boolean): Ev
 
 function stableRecord(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableRecord).join(',')}]`;
-  if (record(value)) return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableRecord(value[key])}`).join(',')}}`;
+  if (record(value)) return `{${Object.keys(value).filter(key => value[key] !== undefined).sort().map(key => `${JSON.stringify(key)}:${stableRecord(value[key])}`).join(',')}}`;
   return JSON.stringify(value) ?? '';
 }
 
@@ -461,42 +695,102 @@ export interface PrerequisiteChainItem {
   directFor: string[];
 }
 
-/** Ordered topological prerequisite chain from foundational requirements up to direct prerequisites. */
+/** Ordered topological prerequisite chain from foundational requirements up to direct prerequisites (iterative, longest-path depth). */
 export function getPrerequisiteChain(node: VaultNode, vault: Vault): PrerequisiteChainItem[] {
   const latestMap = new Map(latestNodes(vault, true).map(item => [item.id, item]));
   const pinnedMap = new Map(vault.nodes.map(item => [`${item.id}@${item.version}`, item]));
-  const visited = new Map<string, { node: VaultNode; depth: number; pinnedVersion: number | null; directFor: Set<string> }>();
-  const visiting = new Set<string>([node.revisionId]);
-  const order: string[] = [];
+  const resolve = (nodeId: string, version: number | null): VaultNode | undefined =>
+    version === null ? latestMap.get(nodeId) : pinnedMap.get(`${nodeId}@${version}`);
 
-  function resolve(nodeId: string, version: number | null): VaultNode | undefined {
-    return version === null ? latestMap.get(nodeId) : pinnedMap.get(`${nodeId}@${version}`);
-  }
+  const reachableNodes = new Map<string, VaultNode>();
+  const childrenByRev = new Map<string, { targetRevId: string; pinnedVersion: number | null }[]>();
+  const directForMap = new Map<string, Set<string>>();
+  const pinnedInfo = new Map<string, number | null>();
 
-  function walk(current: VaultNode, depth: number) {
-    for (const dep of current.dependencies) {
-      if (dep.type !== 'prerequisite') continue;
-      const target = resolve(dep.nodeId, dep.version);
-      if (!target || visiting.has(target.revisionId)) continue;
-      const existing = visited.get(target.revisionId);
-      if (existing) {
-        existing.depth = Math.max(existing.depth, depth);
-        existing.directFor.add(current.id);
-        continue;
-      }
-      visiting.add(target.revisionId);
-      walk(target, depth + 1);
-      visiting.delete(target.revisionId);
-      visited.set(target.revisionId, { node: target, depth, pinnedVersion: dep.version, directFor: new Set([current.id]) });
-      order.push(target.revisionId);
+  // Iterative DFS avoids call-stack overflow on deep chains (1,000+ nodes) and ignores back-edges cleanly.
+  const color = new Map<string, number>();
+  const stack: { current: VaultNode; cursor: number }[] = [{ current: node, cursor: 0 }];
+  color.set(node.revisionId, 1);
+
+  while (stack.length > 0) {
+    const frame = stack[stack.length - 1];
+    const deps = frame.current.dependencies;
+    if (frame.cursor >= deps.length) {
+      color.set(frame.current.revisionId, 2);
+      stack.pop();
+      continue;
+    }
+    const dep = deps[frame.cursor++];
+    if (dep.type !== 'prerequisite') continue;
+    const target = resolve(dep.nodeId, dep.version);
+    if (!target) continue;
+    if (color.get(target.revisionId) === 1) continue; // Cycle back-edge safely ignored here (validated separately).
+
+    reachableNodes.set(target.revisionId, target);
+    const edgeList = childrenByRev.get(frame.current.revisionId) ?? [];
+    if (!edgeList.some(e => e.targetRevId === target.revisionId)) {
+      edgeList.push({ targetRevId: target.revisionId, pinnedVersion: dep.version });
+      childrenByRev.set(frame.current.revisionId, edgeList);
+    }
+    const parents = directForMap.get(target.revisionId) ?? new Set<string>();
+    parents.add(frame.current.id);
+    directForMap.set(target.revisionId, parents);
+
+    if (!pinnedInfo.has(target.revisionId)) pinnedInfo.set(target.revisionId, dep.version);
+    else if (pinnedInfo.get(target.revisionId) !== dep.version) pinnedInfo.set(target.revisionId, null);
+
+    if (!color.get(target.revisionId)) {
+      color.set(target.revisionId, 1);
+      stack.push({ current: target, cursor: 0 });
     }
   }
 
-  walk(node, 1);
-  return order.map(revisionId => {
-    const entry = visited.get(revisionId)!;
-    return { node: entry.node, depth: entry.depth, pinnedVersion: entry.pinnedVersion, directFor: [...entry.directFor] };
-  });
+  if (!reachableNodes.size) return [];
+
+  // Deterministic topological order from root down to foundational prerequisites (Kahn's algorithm).
+  const inDegree = new Map<string, number>();
+  inDegree.set(node.revisionId, 0);
+  for (const revId of reachableNodes.keys()) inDegree.set(revId, 0);
+  for (const [, edges] of childrenByRev) {
+    for (const edge of edges) inDegree.set(edge.targetRevId, (inDegree.get(edge.targetRevId) ?? 0) + 1);
+  }
+
+  const cmpRev = (a: string, b: string) => {
+    const na = a === node.revisionId ? node : reachableNodes.get(a)!;
+    const nb = b === node.revisionId ? node : reachableNodes.get(b)!;
+    return na.id.localeCompare(nb.id) || na.version - nb.version;
+  };
+
+  const ready: string[] = [];
+  for (const [revId, deg] of inDegree) if (deg === 0) ready.push(revId);
+  ready.sort(cmpRev);
+
+  const topoFromRoot: string[] = [];
+  const depthMap = new Map<string, number>([[node.revisionId, 0]]);
+  while (ready.length > 0) {
+    const u = ready.shift()!;
+    topoFromRoot.push(u);
+    const uDepth = depthMap.get(u) ?? 0;
+    for (const edge of childrenByRev.get(u) ?? []) {
+      const v = edge.targetRevId;
+      depthMap.set(v, Math.max(depthMap.get(v) ?? 0, uDepth + 1));
+      const nextDeg = (inDegree.get(v) ?? 1) - 1;
+      inDegree.set(v, nextDeg);
+      if (nextDeg === 0) {
+        ready.push(v);
+        ready.sort(cmpRev);
+      }
+    }
+  }
+
+  // Foundational prerequisites (deepest / reversed root-to-leaf topological order) appear first.
+  const orderedRevs = topoFromRoot.filter(revId => revId !== node.revisionId).reverse();
+  return orderedRevs.map(revisionId => ({
+    node: reachableNodes.get(revisionId)!,
+    depth: depthMap.get(revisionId) ?? 1,
+    pinnedVersion: pinnedInfo.get(revisionId) ?? null,
+    directFor: [...(directForMap.get(revisionId) ?? [])].sort(),
+  }));
 }
 
 export interface DependentRelation {
@@ -521,20 +815,27 @@ export interface BillOfMaterialsItem {
   name: string;
   category: GlossaryEntry['category'] | 'Unknown';
   role: 'material' | 'tool';
-  usages: { nodeId: string; nodeTitle: string; quantity: string; unit: string }[];
+  usages: { nodeId: string; version: number; revisionId: string; nodeTitle: string; quantity: string; unit: string }[];
 }
 
-/** Aggregated materials and tools across a node and its entire transitive prerequisite chain. */
+/** Aggregated materials and tools across a node and its entire transitive prerequisite chain (keyed per revision). */
 export function getChainBillOfMaterials(node: VaultNode, vault: Vault): BillOfMaterialsItem[] {
   const glossaryMap = new Map(latestGlossary(vault, true).map(entry => [entry.id, entry]));
-  const chainNodes = [...getPrerequisiteChain(node, vault).map(item => item.node), node];
+  const seenRevs = new Set<string>();
+  const chainNodes: VaultNode[] = [];
+  for (const candidate of [...getPrerequisiteChain(node, vault).map(item => item.node), node]) {
+    if (!seenRevs.has(candidate.revisionId)) {
+      seenRevs.add(candidate.revisionId);
+      chainNodes.push(candidate);
+    }
+  }
   const items = new Map<string, BillOfMaterialsItem>();
   const add = (glossaryId: string, role: 'material' | 'tool', sourceNode: VaultNode, quantity: string, unit: string) => {
     const key = `${role}:${glossaryId}`;
     const entry = glossaryMap.get(glossaryId);
     const existing = items.get(key) ?? { glossaryId, name: entry?.name ?? glossaryId, category: entry?.category ?? 'Unknown', role, usages: [] };
-    if (!existing.usages.some(u => u.nodeId === sourceNode.id && u.quantity === quantity && u.unit === unit)) {
-      existing.usages.push({ nodeId: sourceNode.id, nodeTitle: sourceNode.title || sourceNode.id, quantity, unit });
+    if (!existing.usages.some(u => u.revisionId === sourceNode.revisionId && u.quantity === quantity && u.unit === unit)) {
+      existing.usages.push({ nodeId: sourceNode.id, version: sourceNode.version, revisionId: sourceNode.revisionId, nodeTitle: sourceNode.title || sourceNode.id, quantity, unit });
     }
     items.set(key, existing);
   };
@@ -588,6 +889,7 @@ export interface PendingAiClaim {
   entityTitle: string;
   claimPath: string;
   claim: Claim;
+  staleAcceptance?: boolean;
 }
 
 export interface PendingReviewQueue {
@@ -596,22 +898,27 @@ export interface PendingReviewQueue {
   proposedTaxonomy: TaxonomyProposal[];
 }
 
-export function getPendingReviewItems(vault: Vault): PendingReviewQueue {
+export function getPendingReviewItems(vault: Vault, precomputedStale?: ReadonlySet<string>): PendingReviewQueue {
+  const staleSet = precomputedStale ?? findStaleAcceptedClaims(vault);
   const aiClaims: PendingAiClaim[] = [];
   for (const node of latestNodes(vault)) {
     for (const [path, claim] of claimsOf(node)) {
-      if (claim.origin === 'ai-inferred' && claim.text?.trim() && !claim.acceptedBy.trim()) {
-        aiClaims.push({ entityType: 'node', entityId: node.id, revisionId: node.revisionId, entityTitle: node.title || node.id, claimPath: path, claim });
+      const stale = staleSet.has(`${node.revisionId}:${path}`);
+      if (claim.origin === 'ai-inferred' && claim.text?.trim() && (!claim.acceptedBy.trim() || stale)) {
+        aiClaims.push({ entityType: 'node', entityId: node.id, revisionId: node.revisionId, entityTitle: node.title || node.id, claimPath: path, claim, staleAcceptance: stale });
       }
     }
   }
   for (const term of latestGlossary(vault)) {
-    if (term.definition.origin === 'ai-inferred' && term.definition.text?.trim() && !term.definition.acceptedBy.trim()) {
-      aiClaims.push({ entityType: 'glossary', entityId: term.id, revisionId: term.revisionId, entityTitle: term.name || term.id, claimPath: 'definition', claim: term.definition });
+    const defStale = staleSet.has(`${term.revisionId}:definition`);
+    if (term.definition.origin === 'ai-inferred' && term.definition.text?.trim() && (!term.definition.acceptedBy.trim() || defStale)) {
+      aiClaims.push({ entityType: 'glossary', entityId: term.id, revisionId: term.revisionId, entityTitle: term.name || term.id, claimPath: 'definition', claim: term.definition, staleAcceptance: defStale });
     }
     term.substitutions.forEach((claim, index) => {
-      if (claim.origin === 'ai-inferred' && claim.text?.trim() && !claim.acceptedBy.trim()) {
-        aiClaims.push({ entityType: 'glossary', entityId: term.id, revisionId: term.revisionId, entityTitle: term.name || term.id, claimPath: `substitutions[${index}]`, claim });
+      const subPath = `substitutions[${index}]`;
+      const subStale = staleSet.has(`${term.revisionId}:${subPath}`);
+      if (claim.origin === 'ai-inferred' && claim.text?.trim() && (!claim.acceptedBy.trim() || subStale)) {
+        aiClaims.push({ entityType: 'glossary', entityId: term.id, revisionId: term.revisionId, entityTitle: term.name || term.id, claimPath: subPath, claim, staleAcceptance: subStale });
       }
     });
   }
@@ -635,32 +942,41 @@ function tokenize(text: string): Set<string> {
 
 function jaccard(left: Set<string>, right: Set<string>): number {
   if (!left.size || !right.size) return 0;
+  const [small, large] = left.size <= right.size ? [left, right] : [right, left];
   let intersection = 0;
-  for (const token of left) if (right.has(token)) intersection++;
+  for (const token of small) if (large.has(token)) intersection++;
   return intersection / (left.size + right.size - intersection);
 }
 
-/** Deterministic near-duplicate detection across active nodes and glossary terms. */
+/** Deterministic near-duplicate detection across active nodes and glossary terms (pre-tokenized). */
 export function detectNearDuplicates(vault: Vault, threshold = 0.5): DuplicateCandidate[] {
   const results: DuplicateCandidate[] = [];
   const activeNodes = latestNodes(vault);
+  const nodeTokens = activeNodes.map(n => tokenize(`${n.title} ${n.summary.text ?? ''}`));
   for (let i = 0; i < activeNodes.length; i++) {
-    const leftTokens = tokenize(`${activeNodes[i].title} ${activeNodes[i].summary.text ?? ''}`);
+    const leftTokens = nodeTokens[i];
+    if (!leftTokens.size) continue;
     for (let j = i + 1; j < activeNodes.length; j++) {
-      const rightTokens = tokenize(`${activeNodes[j].title} ${activeNodes[j].summary.text ?? ''}`);
+      const rightTokens = nodeTokens[j];
+      if (!rightTokens.size) continue;
+      if (threshold > 0 && Math.min(leftTokens.size, rightTokens.size) < threshold * Math.max(leftTokens.size, rightTokens.size)) continue;
       const similarity = jaccard(leftTokens, rightTokens);
       if (similarity >= threshold) results.push({ kind: 'node', leftId: activeNodes[i].id, leftName: activeNodes[i].title, rightId: activeNodes[j].id, rightName: activeNodes[j].title, similarity: Math.round(similarity * 100) / 100 });
     }
   }
   const activeTerms = latestGlossary(vault);
+  const termNames = activeTerms.map(t => new Set([t.name, ...t.aliases].map(s => s.toLowerCase().trim()).filter(Boolean)));
+  const termTokens = activeTerms.map(t => tokenize([t.name, ...t.aliases].join(' ')));
   for (let i = 0; i < activeTerms.length; i++) {
-    const leftNames = new Set([activeTerms[i].name, ...activeTerms[i].aliases].map(s => s.toLowerCase().trim()).filter(Boolean));
-    const leftTokens = tokenize([activeTerms[i].name, ...activeTerms[i].aliases].join(' '));
+    const leftNames = termNames[i];
+    const leftTokens = termTokens[i];
     for (let j = i + 1; j < activeTerms.length; j++) {
-      const rightNames = new Set([activeTerms[j].name, ...activeTerms[j].aliases].map(s => s.toLowerCase().trim()).filter(Boolean));
+      const rightNames = termNames[j];
       let exactOverlap = false;
-      for (const name of leftNames) if (rightNames.has(name)) exactOverlap = true;
-      const similarity = exactOverlap ? 1 : jaccard(leftTokens, tokenize([activeTerms[j].name, ...activeTerms[j].aliases].join(' ')));
+      for (const name of leftNames) if (rightNames.has(name)) { exactOverlap = true; break; }
+      const rightTokens = termTokens[j];
+      if (!exactOverlap && (!leftTokens.size || !rightTokens.size || (threshold > 0 && Math.min(leftTokens.size, rightTokens.size) < threshold * Math.max(leftTokens.size, rightTokens.size)))) continue;
+      const similarity = exactOverlap ? 1 : jaccard(leftTokens, rightTokens);
       if (similarity >= threshold) results.push({ kind: 'glossary', leftId: activeTerms[i].id, leftName: activeTerms[i].name, rightId: activeTerms[j].id, rightName: activeTerms[j].name, similarity: Math.round(similarity * 100) / 100 });
     }
   }
@@ -675,30 +991,58 @@ export interface AuditSummary {
   explicitUnknowns: number;
   unacceptedAiClaims: number;
   acceptedAiClaims: number;
+  unacceptedGlossaryAiClaims: number;
+  acceptedGlossaryAiClaims: number;
   legacyClaims: number;
   humanClaims: number;
   proposedGlossaryCount: number;
   pendingTaxonomyCount: number;
+  globalWarningCount: number;
   sourceRightsCounts: Record<Vault['sources'][number]['rights'], number>;
 }
 
 export function getAuditSummary(vault: Vault): AuditSummary {
   const active = latestNodes(vault);
-  const tiers = getRecordedTiers(vault);
+  const diagnostics = validateVault(vault);
+  const invalidIndices = new Set<number>();
+  let globalError = false;
+  let globalWarningCount = 0;
+  for (const diagnostic of diagnostics) {
+    if (diagnostic.severity === 'warning') {
+      globalWarningCount++;
+      continue;
+    }
+    const match = /^nodes\[(\d+)\]\./.exec(diagnostic.path);
+    if (match) invalidIndices.add(Number(match[1]));
+    else globalError = true;
+  }
+  const staleSet = findStaleAcceptedClaims(vault);
+  const nodeIndexMap = new Map(vault.nodes.map((n, idx) => [n.revisionId, idx]));
   const tierCounts: Record<EvidenceTier, number> = { Draft: 0, 'Internally consistent': 0, 'Expert reviewed': 0, 'Physically replicated': 0 };
   let totalClaims = 0, sourcedClaims = 0, explicitUnknowns = 0, unacceptedAiClaims = 0, acceptedAiClaims = 0, legacyClaims = 0, humanClaims = 0;
   for (const node of active) {
-    const tier = tiers.get(node.revisionId) ?? 'Draft';
+    const idx = nodeIndexMap.get(node.revisionId) ?? -1;
+    const tier = tierFromValidation(node, vault, globalError || (idx >= 0 && invalidIndices.has(idx)), staleSet);
     tierCounts[tier]++;
-    for (const [, claim] of claimsOf(node)) {
+    for (const [path, claim] of claimsOf(node)) {
       totalClaims++;
       if (claim.text === null) { explicitUnknowns++; continue; }
       if (claim.sourceIds.length > 0) sourcedClaims++;
       if (claim.origin === 'human') humanClaims++;
       else if (claim.origin === 'legacy') legacyClaims++;
       else if (claim.origin === 'ai-inferred') {
-        if (claim.acceptedBy.trim()) acceptedAiClaims++;
+        if (claim.acceptedBy.trim() && !staleSet.has(`${node.revisionId}:${path}`)) acceptedAiClaims++;
         else unacceptedAiClaims++;
+      }
+    }
+  }
+  let unacceptedGlossaryAiClaims = 0, acceptedGlossaryAiClaims = 0;
+  for (const term of latestGlossary(vault)) {
+    const gClaims: [string, Claim][] = [['definition', term.definition], ...term.substitutions.map((s, i) => [`substitutions[${i}]`, s] as [string, Claim])];
+    for (const [path, claim] of gClaims) {
+      if (claim.origin === 'ai-inferred' && claim.text?.trim()) {
+        if (claim.acceptedBy.trim() && !staleSet.has(`${term.revisionId}:${path}`)) acceptedGlossaryAiClaims++;
+        else unacceptedGlossaryAiClaims++;
       }
     }
   }
@@ -712,27 +1056,55 @@ export function getAuditSummary(vault: Vault): AuditSummary {
     explicitUnknowns,
     unacceptedAiClaims,
     acceptedAiClaims,
+    unacceptedGlossaryAiClaims,
+    acceptedGlossaryAiClaims,
     legacyClaims,
     humanClaims,
     proposedGlossaryCount: latestGlossary(vault).filter(e => e.state === 'proposed').length,
     pendingTaxonomyCount: latestTaxonomyProposals(vault).filter(p => p.state === 'proposed').length,
+    globalWarningCount,
     sourceRightsCounts,
   };
 }
 
 /** Creates a new immutable node revision recording human acceptance on AI-inferred claims while preserving AI lineage. */
-export function acceptAiClaimsInNode(node: VaultNode, acceptedBy: string, claimPaths?: string[], changeNote?: string): VaultNode {
+export function acceptAiClaimsInNode(node: VaultNode, acceptedBy: string, claimPaths?: string[], changeNote?: string, stalePaths?: ReadonlySet<string>): VaultNode {
   const reviewer = acceptedBy.trim();
   if (!reviewer) throw new Error('Provide the name of the human reviewer accepting these claims.');
   const next = reviseNode(node, changeNote?.trim() || `Human acceptance recorded by ${reviewer} for AI-inferred claims`);
   let updated = 0;
   for (const [path, claim] of claimsOf(next)) {
-    if (claim.origin === 'ai-inferred' && claim.text?.trim() && !claim.acceptedBy.trim() && (!claimPaths || claimPaths.includes(path))) {
+    const isStale = Boolean(stalePaths?.has(`${node.revisionId}:${path}`));
+    if (claim.origin === 'ai-inferred' && claim.text?.trim() && (!claim.acceptedBy.trim() || isStale) && (!claimPaths || claimPaths.includes(path))) {
       claim.acceptedBy = reviewer;
       updated++;
     }
   }
   if (!updated) throw new Error('No pending AI-inferred claims matched for acceptance.');
+  return next;
+}
+
+/** Creates a new immutable glossary revision recording human acceptance on AI-inferred definition/substitutions while keeping term state separate. */
+export function acceptAiClaimsInGlossary(entry: GlossaryEntry, acceptedBy: string, claimPaths?: string[], changeNote?: string, stalePaths?: ReadonlySet<string>): GlossaryEntry {
+  const reviewer = acceptedBy.trim();
+  if (!reviewer) throw new Error('Provide the name of the human reviewer accepting these claims.');
+  const next: GlossaryEntry = {
+    ...structuredClone(entry),
+    revisionId: uniqueId(),
+    version: entry.version + 1,
+    createdAt: now(),
+    changeNote: changeNote?.trim() || `Human acceptance recorded by ${reviewer} for glossary AI-inferred claims`,
+  };
+  let updated = 0;
+  const targets: [string, Claim][] = [['definition', next.definition], ...next.substitutions.map((s, i) => [`substitutions[${i}]`, s] as [string, Claim])];
+  for (const [path, claim] of targets) {
+    const isStale = Boolean(stalePaths?.has(`${entry.revisionId}:${path}`));
+    if (claim.origin === 'ai-inferred' && claim.text?.trim() && (!claim.acceptedBy.trim() || isStale) && (!claimPaths || claimPaths.includes(path))) {
+      claim.acceptedBy = reviewer;
+      updated++;
+    }
+  }
+  if (!updated) throw new Error('No pending AI-inferred glossary claims matched for acceptance.');
   return next;
 }
 
