@@ -9,7 +9,11 @@ This document describes the implementation in `App`, not completion of every mil
 | [`src/model.ts`](../src/model.ts) | Canonical TypeScript contract, controlled vocabularies, evidence-tier names. |
 | [`src/domain.ts`](../src/domain.ts) | Runtime shape/semantic validation, ID allocation, revision helpers, derived tiers, legacy migration. |
 | [`src/repository.ts`](../src/repository.ts) | Asynchronous persistence interface; transactional IndexedDB implementation; memory implementation for tests; immutable-record checks. |
-| [`src/transfer.ts`](../src/transfer.ts) | Versioned JSON backups; bounded, validated import preview and merge. |
+| [`src/transfer.ts`](../src/transfer.ts) | Public transfer API for the UI, CLI scripts and tests. |
+| [`transfer/backup.ts`](../src/transfer/backup.ts), [`multipart.ts`](../src/transfer/multipart.ts), [`encoding.ts`](../src/transfer/encoding.ts) | Backup envelopes, import sessions, bounded recovery, UTF-8 sizes and SHA-256 checksums. |
+| [`transfer/imports/preview.ts`](../src/transfer/imports/preview.ts) | Coordinates history comparison, conflict decisions, reference checks, collection merges and validation. |
+| [`transfer/publication/`](../src/transfer/publication) | Selects revisions, applies privacy filters, builds FAIR manifests and validates publication packages. |
+| [`transfer/citations.ts`](../src/transfer/citations.ts), [`bibtex.ts`](../src/transfer/bibtex.ts) | Collects cited source IDs and reads or writes BibTeX. |
 | [`src/App.tsx`](../src/App.tsx) | Workspace initialization, central commit path, navigation, stale-tab notifications, recovery download. |
 | [`src/components/NodeWorkbench.tsx`](../src/components/NodeWorkbench.tsx) | Node editor/reader, historical version selection, changed-section comparison, dependencies and archive operations. |
 | [`src/components/CatalogPanel.tsx`](../src/components/CatalogPanel.tsx) | Immutable sources, glossary proposals/revisions, local review/replication attestations. |
@@ -100,15 +104,20 @@ Recovery exposes the previous validated snapshot as a downloadable backup on the
 
 ## Transfer and migration contract
 
-`serializeBackup` recomputes validation and rejects any error. The envelope contains `format: "human-vault-backup"`, `backupVersion: 2`, `exportedAt`, the complete `vault`, and validation scope/counts/diagnostics. Its scope explicitly excludes scientific accuracy, safety, expert verification, and physical replication. There is no unconditional integrity PASS or separate publication export.
+Application code and scripts import from [`src/transfer.ts`](../src/transfer.ts). The implementation modules import their dependencies directly. This keeps the public exports stable and avoids circular imports.
 
-`prepareImport` is pure: it limits input to 20 MiB, parses JSON, recognizes supported versions or legacy top-level arrays, validates incoming and destination records, merges them, and validates the result. It does not trust validation assertions in an imported envelope. UI file selection previews without writing, and commit recomputes against current UI state before the repository's transaction check.
+`serializeBackup` recomputes validation and rejects any error. The version 2 envelope contains the complete workspace, export time and diagnostics. A publication package contains selected revisions and may omit private data. The backup reader rejects publication packages.
 
-Collections merge by node/glossary `revisionId` and source/review `id`. Equal duplicates are ignored; conflicting content under one identity fails. Different revision IDs that create two versions with the same logical ID/version also fail merged-history validation. Destination workspace identity is preserved; destination layout wins on overlapping positions. Import is append-only data merge, not replacement, rollback, branch resolution, or cloud sync.
+### How an import preview works
 
-Legacy migration remaps nodes/glossary and all supported references together, classifies recognized tools, transfers valid positions/media, and creates schema-2 revision identities. Former evidence labels are discarded; legacy text keeps `origin: legacy`, glossary starts proposed, and absent data is explicit unknown. The public import entrypoint accepts legacy top-level `nodes` and `glossary` arrays; an arbitrary nested envelope is not a promised supported format. Migration does not retain a dedicated original-ID map, so preserve the original file. Repeatedly import the resulting version-2 backup, not the legacy file that would generate new identities on each migration.
+1. [Backup parsing](../src/transfer/backup.ts) checks the byte limit, identifies the format and validates the incoming workspace. A session preserves the incoming identities across repeated previews. [Multipart recovery](../src/transfer/multipart.ts) verifies and joins parts before parsing.
+2. [History comparison](../src/transfer/imports/history.ts) matches records by revision ID and logical ID plus version. It also recognizes previously adopted revisions and source copies. [Conflict detection](../src/transfer/imports/conflicts.ts) builds field comparisons for the dialog. [Resolution checks](../src/transfer/imports/resolutions.ts) apply the same choices to version predictions and merges, including older branch and revision keys.
+3. [Source merging](../src/transfer/imports/sources.ts) allocates copy IDs. [Reference checks](../src/transfer/imports/references.ts) ask for explicit decisions when a kept source changes a citation or a skipped revision affects a pin. A skip can affect other dependents, so [the node plan](../src/transfer/imports/nodePlan.ts) assigns final versions after these decisions settle.
+4. [The preview](../src/transfer/imports/preview.ts) merges each collection, retains local workspace metadata and layout on overlap, and validates the combined history. Rewritten nodes receive new revision IDs. [Reviews](../src/transfer/imports/reviews.ts) follow only unchanged target revisions. The UI recomputes the preview before committing through the repository.
 
-A restore into an empty workspace preserves content identities and history, not the source workspace's own identity/counter. Full backups contain metadata and links, not linked media bytes, unpublished form drafts, private encryption keys, signatures, or browser app caches.
+Legacy migration assigns version 2 identities and records old-to-new ID mappings in `legacyAliases`. It remaps references, valid positions and media, labels legacy text with `origin: legacy`, and discards former evidence labels. Save a version 2 backup after migration so future imports can reuse the assigned identities.
+
+A restore into an empty workspace preserves content identities and history. The destination keeps its own workspace ID and save counter. Backups include media links. Media files, unpublished form drafts and browser caches remain outside the archive.
 
 ## Offline application shell
 
