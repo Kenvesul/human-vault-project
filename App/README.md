@@ -49,7 +49,19 @@ Remove-Item Env:PLAYWRIGHT_CHANNEL
 
 Individual scripts are `npm run lint`, `npm test`, and `npm run build`. Browser checks cover durable authoring, history, source/glossary entry, backup/import, legacy import, invalid import, offline save/reload, stale tabs, and narrow-screen use.
 
-Verified on 2026-09-26: `npm run check` passed (53 tests, lint, and build); all 12 Chrome Playwright workflows passed; `npm audit` reported 0 vulnerabilities after compatible dependency updates. See [implementation status](../IMPLEMENTATION_STATUS.md) for scope and remaining work. These results do not establish completion of the public platform or research corpus.
+### GitHub Pages demo
+
+The [public demo](https://kenvesul.github.io/human-vault-project/) runs the same interface with a filtered collection. To build, test and preview it locally, run these commands from `App` with Chrome installed.
+
+```sh
+npm run build:demo
+npm run test:demo
+npm run preview -- --host 127.0.0.1 --port 4174 --strictPort --outDir dist-demo --base /human-vault-project/
+```
+
+Open [the demo preview](http://127.0.0.1:4174/human-vault-project/). The local demo build writes to `dist-demo` and leaves the full `dist` build alone. The title index, branch counts and downloadable pack all come from [the same filter](scripts/reference-pack.ts). The Pages job in its clean GitHub Actions checkout uses the workflow's `dist` upload path and verifies the filtered file before caching it. The separate CI job runs `npm run test:e2e`, which builds and tests the demo before the full app suite. Use `npm run test:demo` to check just the served demo, warning, mobile layout and offline import.
+
+Both editions start with an empty workspace. Browse by branch or press `/` to search the preview. Choosing **Load & open** imports the whole bundled collection and opens that node. Once you have records, use **Back up / import → Preview knowledge pack** to review a merge. Browser data does not travel with a Git checkout.
 
 ## Author and explore a record
 
@@ -59,9 +71,9 @@ Verified on 2026-09-26: `npm run check` passed (53 tests, lint, and build); all 
 4. Add documented inputs, outputs, tools, claims, cues, failure descriptions/causes/resolutions, safety considerations, output specifications, and success criteria as appropriate to the human-authored record. Quantities and units are text fields; state unknown or not applicable explicitly and explain the limitation in the resource specification. This guide supplies no physical procedures.
 5. Add dependencies deliberately in the editor. **Prerequisite** links must be acyclic; **Improves** links may form feedback loops. Choose an exact version where a reproducible reference matters. **Follow latest revision** is a moving reference.
 6. Click **Save draft** or **Save new revision** and wait for the save result. Unsaved form text is not autosaved or included in a backup. The header distinguishes unsaved work and a save in progress; an error message takes precedence over any general saved-status label.
-7. In **Explore**, search by title, identifier, tags, or summary; filter by branch; switch between **List** and **Graph**. List buttons support keyboard navigation. Dragging graph nodes saves their positions without changing knowledge revisions. Graph zoom and **Fit graph** change the view; zoom/filter state is not a backup of content.
+7. In **Explore**, combine search terms across the title, identifier, tags, branch, epoch and summary. Press **Escape** to clear the search. Switch between **List** and **Graph**. Dragging a node saves its position without changing knowledge revisions. **Fit graph** sizes the full set of visible nodes to the available width and height.
 
-Dependency buttons navigate to the target node without changing its links. Navigation opens the target's latest version; when a link is pinned, select its specified version using **Read revision**.
+Dependency buttons open the pinned revision when one is specified. Otherwise they follow the latest revision. Use **Read revision** to inspect other versions.
 
 ## Revisions, archive, and evidence
 
@@ -138,4 +150,15 @@ Offline use requires a production build loaded successfully at least once in the
 
 YouTube, remote video URLs, Internet Archive/partner pages, searches, and external evidence still require their network resources. Players load only when selected; use **Open source** or the displayed search reference when online. Neither the app shell cache nor JSON backup downloads these resources. A cache that was never installed, was evicted, or was cleared cannot provide an offline first load.
 
-After updating the code, save work, back up, rebuild, and serve the new build. Open it online, then close all tabs for that origin and reopen so a waiting service worker can activate. Recheck offline behavior. If an old application shell persists, unregister its service worker and clear only its application caches using browser developer tools, then reload online; avoid **Clear site data**, which also removes IndexedDB. Never describe the preview server as a deployed public platform.
+After updating the code, save work, back up, rebuild and serve the new build. Open it online and choose **Activate update & reload** when prompted. You can also close all tabs for that origin and reopen the app. Recheck offline behavior. If an old application shell persists, unregister its service worker and clear only its application caches using browser developer tools. **Clear site data** also removes IndexedDB.
+
+## Library illustration
+
+The [watermill illustration](src/assets/watermill.webp) was generated with the built-in OpenAI image tool and encoded as WebP for the offline app. It is decorative. The [README screenshot](docs/demo.webp) comes from the Pages browser test.
+
+<details>
+<summary>Image generation prompt</summary>
+
+Wide 2:1 editorial woodcut for a practical knowledge archive. An old timber watermill with a prominent spoked waterwheel in a pine mountain valley, river ripples and rocks, warm golden sun behind distant ridges. Delicate engraved hatching in ivory, sage and ochre on deep evergreen paper. Keep the mill and wheel fully visible in the right half, landscape fading to solid dark evergreen at the left edge. Vintage field guide, crisp, quiet and luminous. No text, border, people or watermark.
+
+</details>

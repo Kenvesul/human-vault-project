@@ -1,0 +1,45 @@
+import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import type { Vault } from '../../src/model';
+
+test('Pages serves only the demo pack and can open it offline at its repository path', async ({ page, context }) => {
+  const { excluded }: { excluded: { id: string }[] } = JSON.parse(await readFile('demo/excluded-nodes.json', 'utf8'));
+  const { vault: full }: { vault: Vault } = JSON.parse(await readFile('public/data/knowledge-base.json', 'utf8'));
+  const hidden = new Set(excluded.map(entry => entry.id));
+  const expected = full.nodes.filter(node => !hidden.has(node.id)).map(node => node.id);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('./');
+  const response = await page.request.get(new URL('data/knowledge-base.json', page.url()).href);
+  expect(response.ok()).toBe(true);
+  const { vault }: { vault: Vault } = await response.json();
+  expect(vault.nodes.map(node => node.id)).toEqual(expected);
+  await expect(page.getByRole('note')).toContainText('Do not follow the procedures');
+  await page.locator('.library-cover img').evaluate(image => (image as HTMLImageElement).decode());
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  for (const width of [320, 390, 620, 781, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+    if (width === 390 || width === 1440) await page.screenshot({ path: `artifacts/demo-${width}.png`, fullPage: width === 390 });
+  }
+  await page.getByRole('button', { name: /^All nodes/ }).click();
+  await expect(page.locator('.preview-row .record-id')).toHaveText(expected);
+  await page.getByRole('button', { name: 'Back up / import' }).click();
+  await expect(page.getByRole('dialog')).toContainText(`Demo knowledge base (${expected.length} nodes)`);
+  await page.keyboard.press('Escape');
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole('button', { name: 'Load the demo knowledge base' }).click();
+  await expect(page.locator('.node-card .record-id')).toHaveText(expected);
+  expect(await page.evaluate(async () => (await indexedDB.databases()).map(db => db.name))).toEqual(['human-vault-demo']);
+  expect(await page.evaluate(() => caches.keys())).toEqual([expect.stringMatching(/^human-vault-demo-shell-/)]);
+  await page.screenshot({ path: 'artifacts/demo-loaded.png' });
+  await page.reload();
+  await expect(page.locator('.node-card')).toHaveCount(expected.length);
+  await page.locator('.node-card').first().click();
+  await expect(page.getByRole('region', { name: 'Node reader' })).toBeVisible();
+  await expect(page.getByText('Awaiting human confidence assessment').first()).toBeVisible();
+  await page.screenshot({ path: 'artifacts/demo-reader.png' });
+  expect(errors).toEqual([]);
+});

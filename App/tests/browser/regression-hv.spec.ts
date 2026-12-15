@@ -158,6 +158,7 @@ test('01C / 01D / 12E · browser: stale tab preserves edits with and without Bro
     gate1.release();
     await gate1.done;
     await expect(packPage.getByText('Legacy migration', { exact: true })).toBeVisible();
+    await expect(packPage.getByRole('button', { name: 'Preview knowledge pack' })).toBeEnabled();
     await packPage.getByRole('button', { name: 'Close backup dialog' }).click();
 
     // Part 2: One-click pack load delayed while starting a new draft.
@@ -460,6 +461,7 @@ test('07A / 11A (reference pack) / 11C · browser: 65-node baseline queue counts
   await reader.getByLabel('Human reviewer name for AI acceptance').fill('Selective Curator');
   await reader.getByRole('button', { name: 'Accept AI claims as reviewed' }).click();
   await expect(reader.getByLabel('Read revision').locator('option')).toHaveCount(2);
+  await expect(page.locator('.node-card.selected')).toContainText('Unreviewed AI claims');
 
   // 11C: Return to Evidence, verify node AI count dropped by 1 (1245 -> 1244), and type 30 chars into attestation form.
   await page.getByRole('button', { name: /^Evidence/ }).click();

@@ -1,20 +1,29 @@
 # Human Vault
 
-Human Vault is an open, dependency-mapped knowledge base of how people make things: stone tools, cordage, clay, fire, and on toward modern engineering. Each entry lists its materials, tools, steps, failure modes, sensory cues and sources, and links to the entries you need to master first.
+Human Vault maps how people make things, from cordage and ceramics to modern engineering. Each entry links tools, materials and techniques to their prerequisites, sources and review history.
 
-It serves two audiences from the same data: makers, students, educators and NGOs who want working, sourced instructions, and researchers who want structured, provenance-tagged procedural data.
+**[Open the public demo](https://kenvesul.github.io/human-vault-project/)** · [Run locally](#quick-start) · [Contribute](CONTRIBUTING.md)
+
+> The bundled collection consists of unreviewed AI drafts. Explore the data and its sources. Do not follow the procedures.
+
+[![Human Vault demo showing the searchable collection and its seven branches](App/docs/demo.webp)](https://kenvesul.github.io/human-vault-project/)
+
+## Public demo
+
+Browse a branch or press `/` to search titles, tags and identifiers before importing anything. **Load & open** adds the full demo collection to your browser and opens the selected node. Use **Graph** to follow dependencies. **Back up / import** lets you save a copy of your work.
+
+| Edition | Bundled nodes | Glossary terms | Sources |
+| --- | ---: | ---: | ---: |
+| [GitHub Pages demo](https://kenvesul.github.io/human-vault-project/) | 36 | 70 | 37 |
+| Local app | 65 | 136 | 55 |
+
+The demo omits [29 safety-critical nodes](App/demo/excluded-nodes.json) and includes only the terms and sources used by the remaining nodes. The [Pages workflow](.github/workflows/pages.yml) verifies the filtered data before deploying each push to `main`. [CI](.github/workflows/ci.yml) checks both editions in Chromium.
+
+Both editions are single-user apps. Records stay in IndexedDB in the current browser profile. The demo and the PC app have separate workspaces. Use a JSON backup to transfer records between them.
 
 ## Status
 
-Honest summary, December 2026:
-
-- **Software:** a local, single-user web app (version 0.2.0, workspace schema 2). It runs in your browser and stores data in IndexedDB on your device. There is no server, account system or public site yet.
-- **Content:** a 65-node reference knowledge base is bundled. Its 1,422 claims were drafted with AI assistance from cited public sources; 1,385 are marked `ai-inferred`, and **none has been accepted by a named human reviewer yet**. Treat it as sample data, not as checked instructions.
-- **Next:** a reviewed pilot of ten low-hazard topics (stone, plant fibre, clay, fuel and firing), each checked by a named expert. See the [content pilot](App/docs/CONTENT_PILOT.md).
-
-The project's core rule: **AI may draft; a claim counts only once a named human accepts it.** See [FOUNDATION.md](FOUNDATION.md) §3.3 and §4.
-
-> Do not rely on any bundled procedure for safety-critical work (first aid, water treatment, electricity, pressure, toxic or flammable materials, structural loads). None of it has been expert-reviewed.
+Version 0.2.0 uses workspace schema 2. Of the 1,422 claims in the full collection, 1,385 are marked `ai-inferred`. **No claim has been accepted by a named human reviewer yet.** See the [review policy](FOUNDATION.md) and the [ten-topic pilot](App/docs/CONTENT_PILOT.md).
 
 ## Quick start
 
@@ -27,13 +36,7 @@ npm run build
 npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 ```
 
-Then open http://127.0.0.1:4173/. A new workspace starts empty; the reference knowledge base can be imported from inside the app. Full setup, backup and test instructions are in [App/README.md](App/README.md).
-
-## Public demo
-
-A read-and-try demo runs at https://kenvesul.github.io/human-vault-project/ once GitHub Pages is switched on for this repository. It is rebuilt from `main` on every push by `.github/workflows/pages.yml`.
-
-The demo shows a banner that every claim is an unreviewed AI draft. It leaves out the safety-critical nodes listed in [App/demo/excluded-nodes.json](App/demo/excluded-nodes.json) (first aid, drinking water, food safety, toxic gases, caustics, molten metal, mains electricity) until qualified people review them. To build it locally: `HV_BASE=/human-vault-project/ VITE_HV_DEMO=1 npm run build:demo` in `App`.
+Open [the local app](http://127.0.0.1:4173/). A new workspace starts empty. Use **New node** to write your own record or choose the reference collection. See [setup, backup and testing](App/README.md) for details.
 
 ## Documents
 

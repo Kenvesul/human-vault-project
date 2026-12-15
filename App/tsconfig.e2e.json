@@ -16,5 +16,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["playwright.config.ts", "tests/browser/**/*.ts"]
+  "include": ["playwright*.config.ts", "tests/browser/**/*.ts", "tests/demo/**/*.ts"]
 }

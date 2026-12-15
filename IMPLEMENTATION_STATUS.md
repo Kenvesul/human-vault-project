@@ -1,6 +1,8 @@
 # Human Vault implementation status
 
-Updated 2026-12-14 · Local edition 0.2.0 · Workspace schema 2
+Updated 2026-12-15 · Local edition 0.2.0 · Workspace schema 2
+
+The [public demo](https://kenvesul.github.io/human-vault-project/) has a searchable preview of 36 draft nodes in seven branches, 70 glossary terms and 37 cited sources. It excludes the [listed higher-risk nodes](App/demo/excluded-nodes.json). Browsing titles leaves the workspace empty. Loading the collection adds it to the current browser. The local app retains all 65 nodes. The demo and local builds use separate output folders, offline caches and IndexedDB databases.
 
 ## Delivered local release
 
@@ -22,24 +24,24 @@ The local edition includes atomic IndexedDB persistence, unsaved-draft protectio
 Run from `App` with Node 24 and installed Chrome:
 
 ```text
-npm run generate:kb
 npm run check
 npm run test:e2e -- --workers=2
 ```
 
-- **60 domain, repository, and transfer unit tests passed** (including prerequisite chains, BOM aggregation, revision diffs, taxonomy proposals, legacy aliases, confidence rationale, ORCID validation, near-duplicate detection, FAIR publication export, BibTeX export, curated 65-node KB upgrade validation, and import conflict inspection/resolution).
-- **14 Playwright Chrome E2E workflows passed**: durable drafts/history, glossary and sources, fresh-workspace restoration, legacy migration, invalid import, offline save/reload, mobile layout, stale tabs, desktop runtime, unsaved navigation, branch allocation and archive/restore, form cycle rejection, one-click loading of the 65-node reputable knowledge database, and end-to-end import conflict inspection, workspace navigation, side-by-side comparison, and new-version adoption.
+- **76 unit tests passed**, including checks for the filtered demo, search, import conflicts, immutable history and evidence.
+- **27 local Chrome workflows and one Pages demo workflow passed**, covering branch previews, private draft recovery, graph fitting, offline updates, import and export, mobile layouts and review status.
+- Both packs validate with zero errors. The full pack has 1,926 warnings and the demo has 1,020, including unreviewed claims, proposed terms and explicit unknowns.
 - ESLint, TypeScript (`tsc -b`), Vite production build, and offline service worker generation passed with zero errors.
 
 ## Scope limits and remaining refinements
 
-This is a single-user browser application. It has no server, accounts, authenticated reviewer authority, public publication, collaboration/sync, external evidence store, AI ingestion, or deployed website. Names, qualifications, independence and results in local evidence records are attestations; the app does not verify them. Structural consistency is not scientific correctness or safety certification.
+GitHub Pages serves a static, single-user application. There are no accounts, shared database, synchronization service or AI ingestion pipeline. The app records local attestations without verifying identities, qualifications or results. Expert review of the sample collection is still outstanding.
 
 Browser data is separate from the project folder and is tied to browser profile and origin. Export backups; unsaved forms and linked videos, papers, and evidence files are not included. Recovery holds one previous committed snapshot. Imports merge append-only history; they do not undo changes or reconcile independent branches with colliding logical IDs.
 
-Historical node content is immutable, but unpinned dependencies and glossary references can follow newer context. Preserve a complete review backup and glossary/dependency manifest. Schema 2 has no dedicated confidence rationale, structured measurement uncertainty, publication manifest, or negative-review resolution. The pilot templates record these outside the application until a tested schema extension is justified.
+Historical node content is immutable, but unpinned dependencies and glossary references can follow newer context. Preserve a complete review backup and glossary/dependency manifest. The reader distinguishes an unreviewed AI confidence estimate from a human assessment. Original estimates remain in the versioned data.
 
-The original milestone list also proposed a separate publication export, machine-readable schema artifact, persisted legacy alias map, broader taxonomy proposals, and deeper prerequisite-chain inspection. These remain refinements. Chrome desktop/mobile-viewport checks are complete; physical-device, additional-browser, screen-reader and full keyboard-accessibility audits remain unverified. The repository is on GitHub with CI (lint, unit tests, build, artifact checks and Playwright end-to-end tests) on every push to main.
+Chrome desktop and mobile viewport checks are complete. Physical devices, additional browser engines and screen readers remain unverified. The CI workflow runs lint, unit tests, build, artifact checks and Playwright tests on pushes and pull requests to main.
 
 ## Next sequence
 
