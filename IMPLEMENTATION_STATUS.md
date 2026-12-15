@@ -35,7 +35,7 @@ npm run test:e2e -- --workers=2
 
 This is a single-user browser application. It has no server, accounts, authenticated reviewer authority, public publication, collaboration/sync, external evidence store, AI ingestion, or deployed website. Names, qualifications, independence and results in local evidence records are attestations; the app does not verify them. Structural consistency is not scientific correctness or safety certification.
 
-Browser data is separate from the project/OneDrive folder and is tied to browser profile and origin. Export backups; unsaved forms and linked videos, papers, and evidence files are not included. Recovery holds one previous committed snapshot. Imports merge append-only history; they do not undo changes or reconcile independent branches with colliding logical IDs.
+Browser data is separate from the project folder and is tied to browser profile and origin. Export backups; unsaved forms and linked videos, papers, and evidence files are not included. Recovery holds one previous committed snapshot. Imports merge append-only history; they do not undo changes or reconcile independent branches with colliding logical IDs.
 
 Historical node content is immutable, but unpinned dependencies and glossary references can follow newer context. Preserve a complete review backup and glossary/dependency manifest. Schema 2 has no dedicated confidence rationale, structured measurement uncertainty, publication manifest, or negative-review resolution. The pilot templates record these outside the application until a tested schema extension is justified.
 
