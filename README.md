@@ -2,7 +2,7 @@
 
 Human Vault maps how people make things, from cordage and ceramics to modern engineering. Each entry links tools, materials and techniques to their prerequisites, sources and review history.
 
-**[Open the public demo](https://kenvesul.github.io/human-vault-project/)** · [Run locally](#quick-start) · [Contribute](CONTRIBUTING.md)
+**[Open the public demo](https://kenvesul.github.io/human-vault-project/)** · [Run locally](#quick-start) · [Cite Human Vault](#citation) · [Contribute](CONTRIBUTING.md)
 
 > The bundled collection consists of unreviewed AI drafts. Explore the data and its sources. Do not follow the procedures.
 
@@ -45,6 +45,12 @@ Open [the local app](http://127.0.0.1:4173/). A new workspace starts empty. Use 
 - [App/docs/ARCHITECTURE.md](App/docs/ARCHITECTURE.md): data model and behaviour
 - [App/docs/CONTENT_PILOT.md](App/docs/CONTENT_PILOT.md): the ten-node reviewed pilot
 - [COMPLETION_PLAN.md](COMPLETION_PLAN.md): staged plan
+
+## Citation
+
+Project maintainer · **Ali Murat Ergan** · [ORCID profile](https://orcid.org/0009-0004-8619-6020)
+
+To cite the software, use [CITATION.cff](CITATION.cff) or [BibTeX](App/docs/human-vault.bib). When using the sample collection, credit Human Vault contributors and cite the original sources behind the claims you use.
 
 ## Contributing
 
