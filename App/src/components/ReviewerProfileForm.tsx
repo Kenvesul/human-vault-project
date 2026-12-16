@@ -1,24 +1,20 @@
-import { useState } from 'react';
-import type { ReviewerProfile } from '../reviewerProfile';
-import { isValidOrcid, reviewerLabel, saveReviewerProfile } from '../reviewerProfile';
+import { reviewerLabel } from '../reviewerProfile';
+import type { useReviewerProfile } from './useReviewerProfile';
 
 interface Props {
-  profile: ReviewerProfile | null;
-  onChange: (profile: ReviewerProfile | null) => void;
+  reviewer: ReturnType<typeof useReviewerProfile>;
+  disabled: boolean;
 }
 
 /** Set once per browser; every acceptance records this identity. */
-export default function ReviewerProfileForm({ profile, onChange }: Props) {
-  const [editing, setEditing] = useState(!profile);
-  const [name, setName] = useState(profile?.name ?? '');
-  const [orcid, setOrcid] = useState(profile?.orcid ?? '');
-  const orcidOk = isValidOrcid(orcid);
+export default function ReviewerProfileForm({ reviewer, disabled }: Props) {
+  const { active, fields, orcidOk, setDraft } = reviewer;
 
-  if (profile && !editing) {
+  if (active) {
     return (
       <div className="row reviewer-profile">
-        <span>Reviewing as <strong>{reviewerLabel(profile)}</strong></span>
-        <button type="button" className="button secondary compact" onClick={() => setEditing(true)}>Change reviewer</button>
+        <span>Reviewing as <strong>{reviewerLabel(active)}</strong></span>
+        <button type="button" className="button secondary compact" disabled={disabled} onClick={() => setDraft(active)}>Change reviewer</button>
       </div>
     );
   }
@@ -28,25 +24,21 @@ export default function ReviewerProfileForm({ profile, onChange }: Props) {
       className="stack reviewer-profile"
       onSubmit={event => {
         event.preventDefault();
-        if (!name.trim() || !orcidOk) return;
-        const next = { name: name.trim(), orcid: orcid.trim() };
-        saveReviewerProfile(next);
-        onChange(next);
-        setEditing(false);
+        if (!disabled) reviewer.save();
       }}
     >
-      <p className="muted">Set up your reviewer profile once. Every claim you accept records it. It is stored in this browser only.</p>
+      <p className="muted">Your profile stays in this browser. Each acceptance records your name and any ORCID iD in the revision history and backups.</p>
       <div className="field-grid">
-        <label className="field">Reviewer name<input required value={name} onChange={event => setName(event.target.value)} autoComplete="name" /></label>
+        <label className="field">Reviewer name<input required disabled={disabled} value={fields.name} onChange={event => setDraft({ ...fields, name: event.target.value })} autoComplete="name" /></label>
         <label className="field">
           ORCID iD (optional)
-          <input value={orcid} onChange={event => setOrcid(event.target.value)} placeholder="0000-0000-0000-0000" aria-invalid={!orcidOk} />
+          <input disabled={disabled} value={fields.orcid} onChange={event => setDraft({ ...fields, orcid: event.target.value })} placeholder="0000-0000-0000-0000" aria-invalid={!orcidOk} />
         </label>
       </div>
       {!orcidOk && <p className="small error-text">Use the 16-character ORCID iD format, for example 0000-0002-1825-0097.</p>}
       <div className="row">
-        <button type="submit" className="button primary compact" disabled={!name.trim() || !orcidOk}>Save reviewer profile</button>
-        {profile && <button type="button" className="button secondary compact" onClick={() => setEditing(false)}>Cancel</button>}
+        <button type="submit" className="button primary compact" disabled={disabled || !reviewer.canSave}>Save reviewer profile</button>
+        {reviewer.canCancel && <button type="button" className="button secondary compact" disabled={disabled} onClick={() => setDraft(null)}>Cancel</button>}
       </div>
     </form>
   );

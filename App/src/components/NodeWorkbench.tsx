@@ -37,13 +37,12 @@ interface NodeWorkbenchProps {
   vault: Vault;
   node: VaultNode | null;
   creating: boolean;
-  initialVersion?: number | null;
-  displayedRevisionId?: string | null;
+  version: number | null;
+  onVersionChange: (version: number | null) => void;
   initialDraft?: VaultNode | null;
   onDraftChange?: (draft: VaultNode | null) => void;
-  onDisplayedRevisionChange?: (revisionId: string | null) => void;
   onParkDraft?: (draft: VaultNode, destination: 'sources' | 'glossary') => void;
-  onRecordEvidence?: (revisionId: string) => void;
+  onRecordEvidence?: () => void;
   onSave: (node: VaultNode) => Promise<void>;
   onSelect: (id: string, version?: number | null) => void;
   onClose: () => void;
@@ -105,11 +104,10 @@ export default function NodeWorkbench({
   vault,
   node,
   creating,
-  initialVersion,
-  displayedRevisionId,
+  version,
+  onVersionChange,
   initialDraft,
   onDraftChange,
-  onDisplayedRevisionChange,
   onParkDraft,
   onRecordEvidence,
   onSave,
@@ -119,24 +117,15 @@ export default function NodeWorkbench({
   onDirtyChange,
 }: NodeWorkbenchProps) {
   const [editing, setEditing] = useState(creating || Boolean(initialDraft));
+  const [reviewDirty, setReviewDirty] = useState(false);
   const [draft, setDraft] = useState<VaultNode | null>(() => initialDraft ?? node);
   const [baselineNode, setBaselineNode] = useState<VaultNode | null>(() => node);
   const [baseline, setBaseline] = useState(() => JSON.stringify(node));
-  const [viewRevision, setViewRevision] = useState(() => {
-    if (!node) return '';
-    if (displayedRevisionId && vault.nodes.some(item => item.id === node.id && item.revisionId === displayedRevisionId)) {
-      return displayedRevisionId;
-    }
-    if (initialVersion != null) {
-      const pinned = vault.nodes.find(item => item.id === node.id && item.version === initialVersion);
-      if (pinned) return pinned.revisionId;
-    }
-    return node.revisionId;
-  });
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
-  const [copiedCitation, setCopiedCitation] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [copied, setCopied] = useState<'link' | 'version' | 'citation' | null>(null);
+  const copyTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
   const [findingsFilter, setFindingsFilter] = useState<'all' | 'errors' | 'warnings'>('all');
   const [showAllFindings, setShowAllFindings] = useState(false);
 
@@ -152,7 +141,7 @@ export default function NodeWorkbench({
   }, []);
 
   const dirty = !!draft && editing && (creating || Boolean(initialDraft) || JSON.stringify(draft) !== baseline);
-  useUnsavedChanges(dirty, onDirtyChange);
+  useUnsavedChanges(dirty || reviewDirty, onDirtyChange);
 
   useEffect(() => {
     if (!editing) return;
@@ -164,11 +153,7 @@ export default function NodeWorkbench({
     () => (node ? vault.nodes.filter(item => item.id === node.id).sort((a, b) => b.version - a.version) : []),
     [vault.nodes, node],
   );
-  const shown = history.find(item => item.revisionId === viewRevision) ?? node;
-
-  useEffect(() => {
-    onDisplayedRevisionChange?.(editing || !shown ? null : shown.revisionId);
-  }, [editing, shown, onDisplayedRevisionChange]);
+  const shown = version === null ? node : history.find(item => item.version === version);
 
   const staleSet = useMemo(() => findStaleAcceptedClaims(vault), [vault]);
 
@@ -227,10 +212,9 @@ export default function NodeWorkbench({
       onDirtyChange?.(false);
       onDraftChange?.(null);
       setEditing(false);
-      setViewRevision(next.revisionId);
       return true;
     } catch (error) {
-      onDirtyChange?.(dirty);
+      onDirtyChange?.(dirty || reviewDirty);
       setMessage(error instanceof Error ? error.message : 'The revision could not be saved.');
       return false;
     } finally {
@@ -239,6 +223,7 @@ export default function NodeWorkbench({
   }
 
   function startEditing() {
+    if (reviewDirty && !window.confirm('Discard the unsaved review and edit the record?')) return;
     const next = reviseNode(node!, '');
     setBaselineNode(node!);
     setDraft(next);
@@ -404,25 +389,25 @@ export default function NodeWorkbench({
     }
   }
 
-  function copyLink() {
-    // Link to the version on screen when it is not the latest, so a shared link keeps pointing at it.
-    const link = nodeLink(shown!.id, isReadingLatest ? null : shown!.version);
-    void navigator.clipboard?.writeText(link).then(() => {
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
-    }, () => {
-      setMessage(`Link: ${link}`);
-    });
+  async function copy(kind: 'link' | 'version' | 'citation') {
+    const text = kind === 'citation'
+      ? formatCitation(shown!)
+      : nodeLink(shown!.id, kind === 'version' ? shown!.version : version);
+    setMessage('');
+    try {
+      await navigator.clipboard.writeText(text);
+      window.clearTimeout(copyTimer.current);
+      setCopied(kind);
+      copyTimer.current = window.setTimeout(() => setCopied(null), 2000);
+    } catch {
+      setMessage(`Copy this ${kind === 'citation' ? 'citation' : 'link'} manually. ${text}`);
+    }
   }
 
-  function copyCitation() {
-    const text = formatCitation(shown!);
-    void navigator.clipboard?.writeText(text).then(() => {
-      setCopiedCitation(true);
-      setTimeout(() => setCopiedCitation(false), 2000);
-    }, () => {
-      setMessage(`Citation: ${text}`);
-    });
+  function readVersion(next: VaultNode) {
+    setMessage('');
+    setCopied(null);
+    onVersionChange(next.revisionId === node!.revisionId ? null : next.version);
   }
 
   const hasPinnedHistoryEdges = shown.dependencies.some(d => d.version !== null);
@@ -442,13 +427,13 @@ export default function NodeWorkbench({
         </div>
         <div className="row">
           {!editing && !creating && (
-            <button className="button secondary compact" type="button" onClick={copyLink}>
-              {copiedLink ? 'Link copied' : 'Copy link'}
+            <button className="button secondary compact" type="button" onClick={() => void copy('link')}>
+              {copied === 'link' ? 'Link copied' : 'Copy link'}
             </button>
           )}
           {!editing && (
-            <button className="button secondary compact" type="button" onClick={copyCitation}>
-              {copiedCitation ? 'Citation copied' : 'Copy citation'}
+            <button className="button secondary compact" type="button" onClick={() => void copy('citation')}>
+              {copied === 'citation' ? 'Citation copied' : 'Copy citation'}
             </button>
           )}
           <button className="button secondary" type="button" onClick={onClose} disabled={disabled} aria-label="Close node workbench">
@@ -788,7 +773,7 @@ export default function NodeWorkbench({
               <span className="muted">{shown.epoch} · By {shown.author || 'Unknown author'}</span>
             </div>
             {onRecordEvidence && (
-              <button type="button" className="button secondary compact" onClick={() => onRecordEvidence(shown.revisionId)}>
+              <button type="button" className="button secondary compact" onClick={onRecordEvidence}>
                 Record attestation for v{shown.version}
               </button>
             )}
@@ -796,7 +781,7 @@ export default function NodeWorkbench({
           {!isReadingLatest && (
             <div className="notice warning row between">
               <span>Viewing historical immutable revision <strong>v{shown.version}</strong>. Latest stored revision is <strong>v{node.version}</strong>.</span>
-              <button type="button" className="button secondary compact" onClick={() => setViewRevision(node.revisionId)}>
+              <button type="button" className="button secondary compact" onClick={() => readVersion(node)}>
                 View latest v{node.version}
               </button>
             </div>
@@ -811,6 +796,7 @@ export default function NodeWorkbench({
               type="button"
               disabled={disabled}
               onClick={() => {
+                if (reviewDirty && !window.confirm('Discard the unsaved review and change the archive status?')) return;
                 const next = reviseNode(node, node.archived ? 'Restored archived node' : 'Archived node');
                 void save({ ...next, archived: !node.archived });
               }}
@@ -823,11 +809,20 @@ export default function NodeWorkbench({
             <div className="stack">
               <label className="field">
                 Read revision
-                <select value={shown.revisionId} onChange={event => setViewRevision(event.target.value)}>
+                <select value={shown.revisionId} onChange={event => readVersion(history[event.target.selectedIndex])}>
                   {history.map(item => <option key={item.revisionId} value={item.revisionId}>Version {item.version} · {item.createdAt.slice(0, 10)}{item.archived ? ' · Archived' : ''}</option>)}
                 </select>
               </label>
               <p className="muted">{shown.createdAt} · {shown.changeNote || 'No revision note recorded.'}</p>
+              <div className="row between version-link">
+                <div>
+                  <strong>Share this revision</strong>
+                  <p className="muted">Opens v{shown.version} even after a new revision is saved. Readers need this version in their workspace.</p>
+                </div>
+                <button className="button secondary compact" type="button" onClick={() => void copy('version')}>
+                  {copied === 'version' ? 'Version link copied' : 'Copy version link'}
+                </button>
+              </div>
               <p className="muted">Revision identifier: {shown.revisionId}</p>
               {previous && (
                 <div className="card stack">
@@ -840,7 +835,7 @@ export default function NodeWorkbench({
                       <p><strong>This summary:</strong> {shown.summary.text ?? `Unknown — ${shown.summary.unknownReason}`}</p>
                     </>
                   )}
-                  <button className="button secondary" type="button" onClick={() => setViewRevision(previous.revisionId)}>Read version {previous.version}</button>
+                  <button className="button secondary" type="button" onClick={() => readVersion(previous)}>Read version {previous.version}</button>
                 </div>
               )}
               {!isReadingLatest && <p className="notice">You are reading an earlier immutable revision. Editing starts from the latest version.</p>}
@@ -1095,6 +1090,7 @@ export default function NodeWorkbench({
               sources={vault.sources}
               disabled={disabled || !isReadingLatest}
               readOnly={IS_DEMO}
+              onDirtyChange={setReviewDirty}
               onAccept={acceptAiClaims}
             />
           )}

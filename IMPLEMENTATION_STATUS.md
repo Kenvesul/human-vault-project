@@ -2,7 +2,7 @@
 
 Updated 2026-12-16 · Local edition 0.2.0 · Workspace schema 2
 
-The [public demo](https://kenvesul.github.io/human-vault-project/) has a searchable preview of 26 draft nodes in five branches, 51 glossary terms and 31 cited sources. It excludes 39 [higher-risk nodes](App/demo/excluded-nodes.json) under a written checklist, and its review panel is read-only. Browsing titles leaves the workspace empty. Loading the collection adds it to the current browser. The local app retains all 65 nodes. The demo and local builds use separate output folders, offline caches and IndexedDB databases.
+The [public demo](https://kenvesul.github.io/human-vault-project/) has a searchable preview of 26 draft nodes in five branches, 51 glossary terms, 31 cited sources and 18 related international standards. It excludes 39 [higher-risk nodes](App/demo/excluded-nodes.json) under a written checklist, and its review panel is read-only. Browsing titles leaves the workspace empty. Loading the collection adds it to the current browser. The local app retains all 65 nodes. The demo and local builds use separate output folders, offline caches and IndexedDB databases.
 
 ## Delivered local release
 
@@ -28,9 +28,9 @@ npm run check
 npm run test:e2e -- --workers=2
 ```
 
-- **93 unit tests passed**, including checks for the filtered demo and its safety checklist, search, import decisions and upgrades from three earlier reference packs (read from `App/tests/fixtures/packs`), AI provenance rules, source checking, revision identity, dependency skips, malformed reviews, approval order and stale claims.
-- **29 local Chromium workflows and two Pages demo workflows passed**, covering branch previews, shareable links, the introduction, private draft recovery, graph fitting, offline updates, import and export, mobile layouts, one-at-a-time claim acceptance and the read-only demo review panel.
-- Both packs validate with zero errors under the release policy. The full pack has 1,926 warnings (1,637 claims awaiting acceptance, 252 proposed glossary terms, 37 explicit unknowns) and the demo has 724. CI fails if any type rises above the budget in `App/scripts/warning-budget.json`.
+- **107 unit tests passed**, including exact revision links, filtered demo metadata, source and standards links across upgrades from three earlier reference packs, publication redaction, AI provenance, source checking, revision identity, approval order and stale claims.
+- **36 local Chromium workflows and three Pages demo workflows passed**, covering fixed revision links, missing versions, cancelled navigation, review notes and attribution, redacted exports, branch previews, private draft recovery, graph fitting, offline updates, imports, mobile layouts and the read-only demo review panel.
+- Both packs validate with zero errors under the release policy. The full pack has 2,040 warnings across all revisions (1,733 claims awaiting acceptance, 268 glossary review findings and 39 explicit unknowns). The demo has 724. CI fails if any type rises above the budget in `App/scripts/warning-budget.json`. It separately flags the 16 DOI or ISBN records awaiting a named human check.
 - The built-in JSON Schema validator and Ajv agree on the knowledge base and the publication export. An axe scan of the library, explorer, reader, glossary and sources screens reports no violations.
 - ESLint, TypeScript (`tsc -b`), Vite production build, and offline service worker generation passed with zero errors.
 

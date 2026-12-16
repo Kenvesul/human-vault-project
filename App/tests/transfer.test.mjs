@@ -14,6 +14,7 @@ import {
 import { MemoryRepository } from '../src/repository.ts';
 import { makeInitialVault as makeEmptyVault, makeDemoNodes } from '../src/seed.ts';
 import { emptyClaim, validateVault } from '../src/domain.ts';
+import { acceptanceChangeNote } from '../src/reviewerProfile.ts';
 
 function makeInitialVault() {
   const vault = makeDemoNodes(makeEmptyVault());
@@ -33,6 +34,26 @@ function reorderKeys(value) {
   if (value !== null && typeof value === 'object') return Object.fromEntries(Object.entries(value).reverse().map(([key, entry]) => [key, reorderKeys(entry)]));
   return value;
 }
+
+test('redacted publication cannot leak reviewer names or ORCID through saved acceptance notes', () => {
+  const vault = makeInitialVault();
+  const reviewer = { name: 'Example Reviewer', orcid: '0000-0002-1825-0097' };
+  const note = acceptanceChangeNote(reviewer, [{ label: 'Summary', note: 'Checked test source' }]);
+  vault.nodes[0].changeNote = note;
+  vault.nodes[0].summary.sourceIds = ['test-source'];
+  vault.sources[0].notes = note;
+  vault.sources[0].verifiedBy = reviewer.name;
+  vault.sources[0].verifiedAt = '2026-12-16';
+  for (const publicationVersion of [1, 2]) {
+    const options = { publicationVersion, includePrivateNotes: true };
+    assert.ok(serializePublicationExport(vault, options).includes(note));
+    const json = serializePublicationExport(vault, { ...options, redactPersonalIdentifiers: true });
+    assert.ok(!json.includes(reviewer.orcid));
+    assert.ok(!json.includes(reviewer.name));
+    if (publicationVersion === 2) assert.equal(JSON.parse(json).privacy.includePrivateNotes, false);
+  }
+  assert.ok(serializeBackup(vault).includes(note));
+});
 
 test('backup roundtrip retains all content and includes freshly computed validation', () => {
   const source = makeInitialVault();

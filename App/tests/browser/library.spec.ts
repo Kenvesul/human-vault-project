@@ -135,3 +135,68 @@ test('The reader lists international standards before the national source they p
   await expect(sources).toContainText('No claim cites them yet');
   await expect(sources).toContainText('Counterpart of: TM 9-243');
 });
+
+test('An exact link can load an archived ID into an empty workspace and follows revision history', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/#/node/EA000002/v1');
+  await expect(page.getByRole('status').filter({ hasText: 'This link opens' })).toContainText('EA000002 · v1');
+  await expect(page.locator('.node-card')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Load & open' }).click();
+  const reader = page.getByRole('region', { name: 'Node reader' });
+  await expect(reader).toContainText('EA000002 · v1');
+  await expect(page).toHaveURL(/#\/node\/EA000002\/v1$/);
+
+  await reader.getByRole('button', { name: 'View latest v2' }).click();
+  await expect(reader).toContainText('EA000002 · v2');
+  await expect(page).toHaveURL(/#\/node\/EA000002\/v2$/);
+  await reader.getByRole('button', { name: 'Copy link', exact: true }).click();
+  await expect(reader.getByRole('button', { name: 'Link copied' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+  await page.reload();
+  await expect(reader).toContainText('EA000002 · v2');
+  await reader.getByRole('button', { name: 'Read version 1' }).click();
+  await expect(page).toHaveURL(/#\/node\/EA000002\/v1$/);
+  await page.goBack();
+  await expect(reader).toContainText('EA000002 · v2');
+  await page.goForward();
+  await expect(reader).toContainText('EA000002 · v1');
+  await reader.getByLabel('Read revision').selectOption({ index: 0 });
+  await expect(page).toHaveURL(/#\/node\/EA000002\/v2$/);
+});
+
+test('Missing or malformed version links never substitute a different revision', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/#/node/PB000002/v99');
+  await expect(page.getByRole('alert')).toContainText('PB000002 · v99');
+  await expect(page.getByRole('button', { name: 'Load & open' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Dismiss link' }).click();
+  await page.getByRole('button', { name: 'Load reference knowledge database' }).click();
+  await expect(page.locator('.node-card')).toHaveCount(65);
+  await page.goto('/#/node/PB000002/v99');
+  await expect(page.getByRole('alert')).toContainText('PB000002 · v99');
+  await expect(page.getByRole('region', { name: 'Node reader' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Open latest v1' }).click();
+  await expect(page).toHaveURL(/#\/node\/PB000002$/);
+  await expect(page.getByRole('region', { name: 'Node reader' })).toContainText('PB000002 · v1');
+  await page.goto('/#/node/PB000002/v%GG');
+  await expect(page.getByRole('alert')).toContainText('Invalid record link');
+  await expect(page.getByRole('region', { name: 'Node reader' })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('Cancelling Back preserves both the address and the private edit', async ({ page }) => {
+  await page.goto('/#/node/SA000001');
+  await page.getByRole('button', { name: 'Load & open' }).click();
+  await page.locator('.node-card').filter({ hasText: 'PB000002' }).click();
+  await page.getByRole('button', { name: 'Edit latest revision' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('My pending correction');
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/node\/PB000002$/);
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('My pending correction');
+  page.once('dialog', dialog => dialog.accept());
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/node\/SA000001$/);
+  await expect(page.getByRole('region', { name: 'Node reader' })).toContainText('SA000001 · v1');
+});

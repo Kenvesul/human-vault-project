@@ -45,7 +45,9 @@ export function referencePack(demo: boolean) {
   }
 
   return {
-    index: latestNodes(vault).map(({ id, title, epoch, tags }) => ({ id, title, epoch, tags })),
+    index: latestNodes(vault).map(({ id, title, epoch, tags, version }) => ({ id, title, epoch, tags, version })),
+    // Old citations need a version range even when the archived ID is absent from search.
+    archived: latestNodes(vault, true).filter(node => node.archived).map(({ id, title, version }) => ({ id, title, version })),
     // Moved nodes, so that a link to an old ID can find the new record before the pack is loaded.
     aliases: (vault.legacyAliases ?? []).filter(alias => alias.kind === 'node').map(({ legacyId, canonicalId }) => ({ legacyId, canonicalId })),
     demoJson: demo ? serializeBackup(vault, { exportedAt }) : null,

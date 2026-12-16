@@ -60,4 +60,26 @@ test('A shared link to a demo record opens it, and held-back records are not ser
   // FA000002 is held back from the demo, so a link to it finds nothing.
   await page.goto('./#/node/FA000002');
   await expect(page.getByRole('alert')).toContainText('No record FA000002');
+  await page.goto('./#/node/EA000002/v1');
+  await expect(page.getByRole('alert')).toContainText('No record EA000002');
+  await expect(page.getByRole('button', { name: 'Load & open' })).toHaveCount(0);
+});
+
+test('The demo can share a fixed version while preserving the ordinary latest link', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('./#/node/PB000002');
+  await page.getByRole('button', { name: 'Load & open' }).click();
+  const reader = page.getByRole('region', { name: 'Node reader' });
+  await reader.getByRole('button', { name: 'Copy version link' }).click();
+  await expect(reader.getByRole('button', { name: 'Version link copied' })).toBeVisible();
+  const pinned = await page.evaluate(() => navigator.clipboard.readText());
+  expect(pinned).toBe(page.url() + '/v1');
+  await page.goto(pinned);
+  await expect(reader).toContainText('PB000002 · v1');
+  await reader.getByRole('button', { name: 'Copy link', exact: true }).click();
+  await expect(reader.getByRole('button', { name: 'Link copied' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(pinned);
+  await page.reload();
+  await expect(page).toHaveURL(pinned);
+  await expect(reader).toContainText('PB000002 · v1');
 });

@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Claim, SourceRecord } from '../model';
 import type { ReviewerProfile } from '../reviewerProfile';
-import { MIN_CHECK_NOTE, loadReviewerProfile } from '../reviewerProfile';
+import { MIN_CHECK_NOTE } from '../reviewerProfile';
 import { claimPathLabel } from '../claimLabels';
 import ReviewerProfileForm from './ReviewerProfileForm';
+import { useReviewerProfile } from './useReviewerProfile';
+import { ClaimSources } from './ClaimEditor';
 
 export interface PendingClaim {
   path: string;
@@ -18,6 +20,7 @@ interface Props {
   disabled: boolean;
   /** The public demo shows what awaits review but cannot record acceptance. */
   readOnly: boolean;
+  onDirtyChange: (dirty: boolean) => void;
   onAccept: (profile: ReviewerProfile, decisions: { path: string; label: string; note: string }[]) => Promise<boolean>;
 }
 
@@ -25,9 +28,13 @@ interface Props {
  * Acceptance is deliberate: nothing is preselected, each accepted claim needs a note
  * saying what was checked, and the reviewer comes from a stored profile.
  */
-export default function AiReviewPanel({ pending, sources, disabled, readOnly, onAccept }: Props) {
-  const [profile, setProfile] = useState<ReviewerProfile | null>(() => (readOnly ? null : loadReviewerProfile()));
+export default function AiReviewPanel({ pending, sources, disabled, readOnly, onAccept, onDirtyChange }: Props) {
+  const reviewer = useReviewerProfile(readOnly);
+  const profile = reviewer.active;
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const dirty = reviewer.dirty || Object.keys(notes).length > 0;
+  useEffect(() => { onDirtyChange(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
   const count = pending.length;
   const heading = `${count} AI-drafted claim${count === 1 ? '' : 's'} awaiting human review`;
 
@@ -61,7 +68,7 @@ export default function AiReviewPanel({ pending, sources, disabled, readOnly, on
       <p className="muted">
         Accept a claim only after checking it against its cited source. For each claim you accept, note what you checked, for example “Rye 1981, pp. 42–44: firing range matches”. Acceptance creates a new immutable revision and keeps the AI origin and model on record.
       </p>
-      <ReviewerProfileForm profile={profile} onChange={setProfile} />
+      <ReviewerProfileForm reviewer={reviewer} disabled={disabled} />
       <details>
         <summary>Review claims one at a time ({count})</summary>
         <div className="stack">
@@ -87,9 +94,9 @@ export default function AiReviewPanel({ pending, sources, disabled, readOnly, on
                   {item.stale && <span className="badge ai-pending">Edited since prior acceptance</span>}
                 </label>
                 <p className="preserve-lines">{item.claim.text}</p>
-                <small className="muted">
-                  Sources: {item.claim.sourceIds.map(id => sources.find(source => source.id === id)?.title ?? id).join('; ') || 'none'}
-                </small>
+                {item.claim.sourceIds.length
+                  ? <ClaimSources claim={item.claim} sources={sources} />
+                  : <small className="muted">No cited source for this claim.</small>}
                 {item.prior && (
                   <div className="notice">
                     <span>Previously accepted (v{item.prior.version} by {item.prior.acceptedBy}): “{item.prior.text ?? `Unknown — ${item.prior.unknownReason}`}”</span>
@@ -98,14 +105,16 @@ export default function AiReviewPanel({ pending, sources, disabled, readOnly, on
                 {checked && (
                   <label className="field">
                     What did you check? (required)
-                    <input
+                    <textarea
                       value={note}
+                      disabled={disabled}
                       onChange={event => setNotes(previous => ({ ...previous, [item.path]: event.target.value }))}
                       placeholder="Source, page or section, and what you compared"
                       aria-label={`What you checked for ${label}`}
+                      rows={3}
                       autoFocus
                     />
-                    {note.trim().length > 0 && note.trim().length < MIN_CHECK_NOTE && <small className="muted">Say which source and where, in a few words.</small>}
+                    {note.trim().length < MIN_CHECK_NOTE && <small className="muted">Write at least {MIN_CHECK_NOTE} characters.</small>}
                   </label>
                 )}
               </div>
@@ -113,7 +122,7 @@ export default function AiReviewPanel({ pending, sources, disabled, readOnly, on
           })}
         </div>
       </details>
-      <div className="row between">
+      <div className={`row between${chosen.length ? ' review-actions' : ''}`}>
         <span className="muted">{chosen.length ? `${chosen.length} claim${chosen.length === 1 ? '' : 's'} marked as checked` : 'No claims marked as checked'}</span>
         <button type="button" className="button primary compact" disabled={disabled || !ready} onClick={() => void submit()}>
           Record acceptance{chosen.length ? ` of ${chosen.length} claim${chosen.length === 1 ? '' : 's'}` : ''}
