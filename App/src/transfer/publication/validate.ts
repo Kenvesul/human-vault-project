@@ -1,5 +1,6 @@
 import type { Diagnostic, GlossaryEntry, ReviewRecord, SourceRecord, VaultNode } from '../../model.ts';
 import { SCHEMA_VERSION } from '../../model.ts';
+import { checkCounterparts } from '../../domain/validation/counterparts.ts';
 import { isObject } from '../encoding.ts';
 import { collectSourceIds } from '../citations.ts';
 import type { PublicationNodeManifest } from './types.ts';
@@ -71,6 +72,7 @@ export function validatePublicationPackage(value: unknown): Diagnostic[] {
   for (const sid of collectSourceIds(nodes, glossary)) {
     if (!sourceById.has(sid)) err('sources', `Cited source ${sid} is missing from publication sources.`);
   }
+  checkCounterparts(sources, err);
   for (let i = 0; i < reviews.length; i++) {
     if (!nodeByRev.has(reviews[i].revisionId)) err(`reviews[${i}].revisionId`, `Review target revision ${reviews[i].revisionId} is absent from publication nodes.`);
   }

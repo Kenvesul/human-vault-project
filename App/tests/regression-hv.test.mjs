@@ -699,6 +699,9 @@ test('09A / 09B / 09C · compatibility & schema: historical 20->65 and divergent
     const reconciled = prepareImport(currentKbText, dest, acceptAll(divErr.conflicts));
     assert.equal(reconciled.diagnostics.filter(d => d.severity === 'error').length, 0, name);
     assert.equal(reconciled.vault.sources.filter(s => s.id.endsWith('-import-1')).length, copies, name);
+    // A corrected national source is copied. Its international standards must follow the new citation.
+    const publication = JSON.parse(previewPublicationExport(reconciled.vault, { publicationVersion: 2 }).json);
+    assert.equal(publication.sources.filter(s => s.counterpartOf).length, 23, name);
     // Moved nodes: the old ID ends archived and points to the new one, so old links still resolve.
     assert.equal(latestNodes(reconciled.vault).length, 65, name);
     for (const [from, to] of [['EA000001', 'CB000003'], ['EA000002', 'FD000003']]) {

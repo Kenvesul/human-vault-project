@@ -1,6 +1,8 @@
-import type { GlossaryEntry, SourceRecord, TaxonomyProposal, Vault, VaultNode } from '../../model.ts';
+import type { GlossaryEntry, TaxonomyProposal, Vault, VaultNode } from '../../model.ts';
 import { sameRecord } from '../../repository.ts';
 import { remapNodeSources, remapGlossarySources } from './remapSources.ts';
+import { planSources } from './sources.ts';
+import type { ConflictResolutionMap } from './types.ts';
 
 export type VersionedRecord = VaultNode | GlossaryEntry | TaxonomyProposal;
 export type VersionedKind = 'node' | 'glossary' | 'taxonomy-proposal';
@@ -22,10 +24,6 @@ export interface VersionHistory<T> {
 
 function stripConflictNote(note: string): string {
   return note.replace(/\s*(?:·\s*)?\[(?:Adopted from import conflict on v\d+ as v\d+|Bound pinned dependency .*?)\]/g, '').trim();
-}
-
-function normalizedSourceMatch(existing: SourceRecord, incoming: SourceRecord): boolean {
-  return sameRecord({ ...existing, id: '' }, { ...incoming, id: '' });
 }
 
 function comparableContent(record: VersionedRecord) {
@@ -98,18 +96,11 @@ function compareHistory<T extends VersionedRecord>(
   return { localByVersion, latestById, incomingById, identicalByRev, collisionByRev };
 }
 
-export function compareVaults(current: Vault, incoming: Vault) {
-  const alreadyCopiedSources = new Map<string, string>();
-  const existingSources = new Map(current.sources.map(s => [s.id, s]));
-  for (const src of incoming.sources) {
-    const existing = existingSources.get(src.id);
-    if (!existing || sameRecord(existing, src)) continue;
-    const matchCopy = current.sources.find(c => c.id !== src.id && normalizedSourceMatch(c, src));
-    if (matchCopy) alreadyCopiedSources.set(src.id, matchCopy.id);
-  }
+export function compareVaults(current: Vault, incoming: Vault, resolutions: ConflictResolutionMap = {}) {
+  const sources = planSources(current.sources, incoming.sources, resolutions);
+  const { alreadyCopiedSources } = sources;
   return {
-    alreadyCopiedSources,
-    existingSources,
+    ...sources,
     existingReviews: new Map(current.reviews.map(review => [review.id, review])),
     nodeIdByRev: new Map([...incoming.nodes, ...current.nodes].map(node => [node.revisionId, node.id])),
     nodes: compareHistory('node', current.nodes, incoming.nodes, n => remapNodeSources(n, alreadyCopiedSources).record),

@@ -22,12 +22,16 @@ export function collectSourceIds(nodes: VaultNode[], glossary: GlossaryEntry[]):
 
 /**
  * Keep the international counterparts of the sources a package includes, trimmed to the sources it
- * includes. A counterpart is cited by no claim, so collectSourceIds alone would drop it.
+ * includes. Even when a claim cites a standard directly, its links cannot expose omitted sources.
  */
 export function withCounterparts(sources: SourceRecord[], included: Set<string>): SourceRecord[] {
   return sources.flatMap(source => {
-    if (included.has(source.id)) return [source];
-    const counterpartOf = source.counterpartOf?.filter(id => included.has(id)) ?? [];
-    return counterpartOf.length ? [{ ...source, counterpartOf }] : [];
+    if (!source.counterpartOf) return included.has(source.id) ? [source] : [];
+    const counterpartOf = source.counterpartOf.filter(id => included.has(id));
+    if (counterpartOf.length) return [{ ...source, counterpartOf }];
+    if (!included.has(source.id)) return [];
+    const copy = { ...source };
+    delete copy.counterpartOf;
+    return [copy];
   });
 }
