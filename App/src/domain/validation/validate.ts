@@ -5,6 +5,7 @@ import { indexContent, claimDiagnostics } from './content.ts';
 import { checkRevisionHistories, checkTaxonomyHistory } from './history.ts';
 import { checkNodeGraph } from './graph.ts';
 import { checkReviews } from './reviews.ts';
+import { checkCounterparts } from './counterparts.ts';
 import type { ProvenancePolicy } from './provenance.ts';
 
 export interface ValidationOptions {
@@ -61,16 +62,7 @@ function semanticDiagnostics(vault: Vault, staleSet: Set<string>, policy: Proven
       ids.add(item.id);
     });
   }
-  vault.sources.forEach((source, index) => {
-    const counterparts = source.counterpartOf ?? [];
-    counterparts.forEach((id, position) => {
-      const at = `sources[${index}].counterpartOf[${position}]`;
-      if (id === source.id) error(at, 'A source cannot be its own counterpart.');
-      else if (!vault.sources.some(other => other.id === id)) error(at, `Source ${id} does not exist.`);
-    });
-    if (new Set(counterparts).size !== counterparts.length)
-      error(`sources[${index}].counterpartOf`, 'Counterpart references must be unique.');
-  });
+  checkCounterparts(vault.sources, error);
   const content = indexContent(vault, policy);
   const { latestNodeMap, nodeRevisionMap } = checkNodeGraph(vault, content, diagnostics, staleSet);
   vault.glossary.forEach((entry, index) => {

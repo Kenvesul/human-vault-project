@@ -32,7 +32,7 @@ export function previewImportSession(
     current,
     incoming,
     sessionId,
-    comparison: compareVaults(current, incoming),
+    comparison: compareVaults(current, incoming, resolutions),
     resolvedMap: { ...resolutions },
     conflictByKey: new Map(),
     appliedResolutions: [],

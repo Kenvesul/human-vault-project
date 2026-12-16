@@ -1,6 +1,6 @@
 import type { SourceRecord } from '../../model.ts';
 import { sameRecord } from '../../repository.ts';
-import type { ImportConflict } from './types.ts';
+import type { ConflictResolutionMap, ImportConflict } from './types.ts';
 import { diffSources } from './diffs.ts';
 import type { MergeContext } from './resolutions.ts';
 
@@ -25,10 +25,73 @@ function incomingAddsVerification(existing: SourceRecord, incoming: SourceRecord
   return Boolean(incoming.verifiedBy?.trim()) && !existing.verifiedBy?.trim();
 }
 
-export function detectSourceConflicts({ incoming, comparison }: MergeContext): ImportConflict[] {
-  const { existingSources, alreadyCopiedSources } = comparison;
+function targetsFirst(incoming: SourceRecord[]): SourceRecord[] {
+  // Resolve targets before comparing a standard with an earlier copy. Otherwise a
+  // stale copy pointing to the uncorrected work can look identical by file order.
+  const referring = new Map<string, SourceRecord[]>();
+  const remaining = new Map<SourceRecord, number>();
+  const ordered: SourceRecord[] = [];
+  for (const source of incoming) {
+    if (source.counterpartOf) remaining.set(source, source.counterpartOf.length);
+    else ordered.push(source);
+    for (const id of source.counterpartOf ?? []) {
+      const links = referring.get(id) ?? [];
+      links.push(source);
+      referring.set(id, links);
+    }
+  }
+  for (const source of ordered) {
+    for (const linked of referring.get(source.id) ?? []) {
+      const count = remaining.get(linked)! - 1;
+      if (count > 0) remaining.set(linked, count);
+      else {
+        remaining.delete(linked);
+        ordered.push(linked);
+      }
+    }
+  }
+  // Reciprocal links have no topological order. Allocate all their IDs before rewriting links.
+  for (const source of remaining.keys()) ordered.push(source);
+  return ordered;
+}
+
+/** Resolve source IDs once for both the conflict preview and the merge, regardless of file order. */
+export function planSources(current: SourceRecord[], incoming: SourceRecord[], resolutions: ConflictResolutionMap) {
+  const existingSources = new Map(current.map(source => [source.id, source]));
+  const used = new Set([...existingSources.keys(), ...incoming.map(source => source.id)]);
+  const alreadyCopiedSources = new Map<string, string>();
+  const sourceIdRemap = new Map<string, string>();
+
+  function remapLinks(source: SourceRecord) {
+    if (!source.counterpartOf?.some(id => sourceIdRemap.has(id))) return source;
+    const targets = source.counterpartOf.map(id => sourceIdRemap.get(id) ?? id);
+    return { ...source, counterpartOf: [...new Set(targets)] };
+  }
+
+  for (const source of targetsFirst(incoming)) {
+    const existing = existingSources.get(source.id);
+    if (!existing) continue;
+    const src = remapLinks(source);
+    if (sameRecord(existing, src)) continue;
+    const previous = current.find(other => other.id !== src.id && sameRecord(other, { ...src, id: other.id }));
+    if (previous) {
+      alreadyCopiedSources.set(src.id, previous.id);
+      sourceIdRemap.set(src.id, previous.id);
+    } else if (resolutions[`source:${src.id}`] === 'import-as-copy' && !sourceDiffersOnlyInAccessDate(existing, src)) {
+      let counter = 1;
+      while (used.has(`${src.id}-import-${counter}`)) counter++;
+      const copyId = `${src.id}-import-${counter}`;
+      used.add(copyId);
+      sourceIdRemap.set(src.id, copyId);
+    }
+  }
+  return { existingSources, alreadyCopiedSources, sourceIdRemap, incomingSources: incoming.map(remapLinks) };
+}
+
+export function detectSourceConflicts({ comparison }: MergeContext): ImportConflict[] {
+  const { existingSources, alreadyCopiedSources, incomingSources } = comparison;
   const sourceConflicts: ImportConflict[] = [];
-  for (const src of incoming.sources) {
+  for (const src of incomingSources) {
     const existing = existingSources.get(src.id);
     if (!existing || sameRecord(existing, src) || alreadyCopiedSources.has(src.id)) continue;
     if (sourceDiffersOnlyInAccessDate(existing, src)) continue;
@@ -58,16 +121,13 @@ export function detectSourceConflicts({ incoming, comparison }: MergeContext): I
   return sourceConflicts;
 }
 
-/** Allocate copy IDs before rewriting citations, reusing any copy adopted on an earlier import. */
+/** Append planned copies without changing existing source records or their links. */
 export function mergeSources(context: MergeContext) {
-  const { current, incoming, resolvedMap, conflictByKey, appliedResolutions } = context;
-  const { existingSources, alreadyCopiedSources } = context.comparison;
-  const sourceIdRemap = new Map<string, string>(alreadyCopiedSources);
+  const { current, resolvedMap, conflictByKey, appliedResolutions } = context;
+  const { existingSources, alreadyCopiedSources, incomingSources, sourceIdRemap } = context.comparison;
   const keptCollidingSourceIds = new Map<string, { existing: SourceRecord; incoming: SourceRecord }>();
   const mergedSources: SourceRecord[] = [...current.sources];
-  const usedSourceIds = new Set([...current.sources.map(s => s.id), ...incoming.sources.map(s => s.id)]);
-
-  for (const src of incoming.sources) {
+  for (const src of incomingSources) {
     const existing = existingSources.get(src.id);
     if (!existing) {
       mergedSources.push(structuredClone(src));
@@ -82,15 +142,9 @@ export function mergeSources(context: MergeContext) {
       appliedResolutions.push({ conflict, action, resultingLabel: `Kept existing source "${src.id}"` });
       continue;
     }
-    let counter = 1;
-    let copyId = `${src.id}-import-${counter}`;
-    while (usedSourceIds.has(copyId)) {
-      counter += 1;
-      copyId = `${src.id}-import-${counter}`;
-    }
-    usedSourceIds.add(copyId);
+    const copyId = sourceIdRemap.get(src.id);
+    if (!copyId) throw new Error(`No copy ID allocated for source "${src.id}".`);
     mergedSources.push({ ...structuredClone(src), id: copyId });
-    sourceIdRemap.set(src.id, copyId);
     appliedResolutions.push({ conflict, action, resultingLabel: `Imported copy as "${copyId}"` });
   }
   return { mergedSources, sourceIdRemap, keptCollidingSourceIds };
