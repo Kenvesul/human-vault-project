@@ -336,7 +336,7 @@ export const TRANSPORT_MATERIALS_NODES = [
 
   makeNode({
     id: 'ME000002',
-    title: 'Precision Metrology: Vernier Calipers, Micrometers & Uncertainty (TM 9-243)',
+    title: 'Precision Metrology: Vernier Calipers, Micrometers & Measurement Uncertainty',
     epoch: 'Industrial',
     tags: ['Tools', 'Materials'],
     sources: ['src-army-tm9-243', 'src-nist-fips180-tn1297-loc'],

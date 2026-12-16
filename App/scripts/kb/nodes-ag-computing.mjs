@@ -334,7 +334,7 @@ export const AG_COMPUTING_NODES = [
 
   makeNode({
     id: 'SA000003',
-    title: 'Microcontroller Environmental Sensing & NIST Two-Point Calibration',
+    title: 'Microcontroller Environmental Sensing & Two-Point Calibration',
     epoch: 'Information',
     tags: ['Computing', 'Tools', 'Energy'],
     sources: ['src-nist-fips180-tn1297-loc', 'src-mit-ocw-6004-arrl', 'src-nasa-workmanship-solder'],

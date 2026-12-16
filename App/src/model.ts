@@ -33,6 +33,12 @@ export interface SourceRecord {
   verifiedBy?: string;
   /** Date of that human check (ISO date or timestamp). */
   verifiedAt?: string;
+  /**
+   * IDs of national sources (for example a US agency manual) that this international standard covers
+   * the same ground as. It points readers to the international text first; it does not say the standard
+   * supports any claim. Claims cite it only after a person has checked it.
+   */
+  counterpartOf?: string[];
 }
 export interface MediaRef {
   type: 'youtube' | 'self-hosted' | 'archive-org' | 'partner' | 'search-query';

@@ -29,7 +29,9 @@ test('The public index and the imported demo contain exactly the permitted refer
   const demoVault = JSON.parse(demo.demoJson).vault;
   assert.equal(demoVault.taxonomyProposals, undefined);
   const nodeCited = new Set(demoVault.nodes.flatMap(node => JSON.stringify(node).match(/"src-[^"]+"/g) ?? []).map(id => id.slice(1, -1)));
-  for (const source of demoVault.sources) if (!nodeCited.has(source.id)) assert.equal(source.notes, '', source.id);
+  // International standards keep their notes when they sit beside a visible record's source.
+  const besideVisible = source => source.counterpartOf?.some(id => nodeCited.has(id));
+  for (const source of demoVault.sources) if (!nodeCited.has(source.id) && !besideVisible(source)) assert.equal(source.notes, '', source.id);
   const { vault: fullVault } = JSON.parse(await readFile(new URL('../data/human-vault-knowledge-base.json', import.meta.url), 'utf8'));
   for (const node of fullVault.nodes.filter(item => hidden.has(item.id))) {
     assert.ok(!demo.demoJson.includes(node.title), `Held-back title leaked: ${node.title}`);

@@ -26,6 +26,7 @@ export default defineConfig(({ mode, command }) => {
     define: {
       'import.meta.env.HV_DEMO': demo,
       'import.meta.env.HV_REFERENCE_INDEX': JSON.stringify(pack.index),
+      'import.meta.env.HV_REFERENCE_ALIASES': JSON.stringify(pack.aliases),
     },
     plugins: [
       react(),

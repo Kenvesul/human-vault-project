@@ -376,6 +376,9 @@ export default function NodeWorkbench({
   const allShownClaims = collectNodeClaims(shown);
   const claimsForSources: Claim[] = allShownClaims.map(([, c]) => c);
   const citedSources = vault.sources.filter(source => claimsForSources.some(claim => claim.sourceIds.includes(source.id)));
+  const citedIds = new Set(citedSources.map(source => source.id));
+  // International standards for the same ground as a cited national source, listed first (FOUNDATION §3.9).
+  const counterparts = vault.sources.filter(source => !citedIds.has(source.id) && source.counterpartOf?.some(id => citedIds.has(id)));
   const reviews = vault.reviews.filter(review => review.revisionId === shown.revisionId);
   const isReadingLatest = shown.revisionId === node.revisionId;
 
@@ -995,16 +998,43 @@ export default function NodeWorkbench({
           </section>
           <MediaView media={shown.media} label="Node media" />
           <details>
-            <summary>Cited sources · {citedSources.length}</summary>
+            <summary>Cited sources · {citedSources.length}{counterparts.length ? ` · ${counterparts.length} international standard${counterparts.length === 1 ? '' : 's'}` : ''}</summary>
             <div className="stack">
+              {!!counterparts.length && (
+                <>
+                  <h4>International standards</h4>
+                  <p className="small muted">
+                    These cover the same ground as national sources the claims cite. No claim cites them yet, and they can set different limits: a reviewer must read them before relying on either.
+                  </p>
+                  {counterparts.map(source => {
+                    const href = safeHttpUrl(source.url);
+                    const parallels = citedSources.filter(cited => source.counterpartOf?.includes(cited.id));
+                    return (
+                      <article className="card" key={source.id}>
+                        <h5>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{source.title}</a> : source.title}</h5>
+                        <p>{source.authors} · {source.locator}</p>
+                        <p className="muted">Counterpart of: {parallels.map(cited => cited.title).join('; ')}</p>
+                        <p className="muted">Rights: {source.rights} · {source.license || 'License not recorded'}</p>
+                        <p className="preserve-lines">{source.notes}</p>
+                      </article>
+                    );
+                  })}
+                  {!!citedSources.length && <h4>Sources the claims cite</h4>}
+                </>
+              )}
               {citedSources.map(source => {
                 const href = safeHttpUrl(source.url);
+                const international = counterparts.filter(standard => standard.counterpartOf?.includes(source.id)).length;
+                const Heading = counterparts.length ? 'h5' : 'h4';
                 return (
                   <article className="card" key={source.id}>
-                    <h4>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{source.title}</a> : source.title}</h4>
+                    <Heading>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{source.title}</a> : source.title}</Heading>
                     <p>{source.authors} · {source.kind}</p>
                     <p className="muted">{source.locator} · {accessedLabel(source)}</p>
                     <div className="row"><SourceVerification source={source} /></div>
+                    {!!international && (
+                      <p className="muted">{international === 1 ? 'An international standard' : `${international} international standards`} listed above cover{international === 1 ? 's' : ''} the same ground.</p>
+                    )}
                     <p className="muted">Rights: {source.rights} · {source.license || 'License not recorded'}</p>
                     <p className="preserve-lines">{source.notes}</p>
                   </article>

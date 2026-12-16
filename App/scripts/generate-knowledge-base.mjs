@@ -4,18 +4,51 @@ import { validateVault } from '../src/domain.ts';
 import { serializeBackup } from '../src/transfer.ts';
 import { CONTRIBUTOR, detUuid, GENERATED_AT } from './kb/helpers.mjs';
 import { SOURCES } from './kb/sources.mjs';
+import { INTERNATIONAL_STANDARDS } from './kb/standards.mjs';
 import { GLOSSARY } from './kb/glossary.mjs';
 import { CORE_NODES } from './kb/nodes-core.mjs';
 import { HEALTH_POWER_NODES } from './kb/nodes-health-power.mjs';
 import { TRANSPORT_MATERIALS_NODES } from './kb/nodes-transport-materials.mjs';
 import { AG_COMPUTING_NODES } from './kb/nodes-ag-computing.mjs';
 
-const NODES = [
+const DRAFTED = [
   ...CORE_NODES,
   ...HEALTH_POWER_NODES,
   ...TRANSPORT_MATERIALS_NODES,
   ...AG_COMPUTING_NODES,
 ];
+
+// A node's branch is part of its permanent ID (FOUNDATION §3.8), so refiling a node never renames it.
+// The old ID gets an archived revision that points to the new one, the content is copied unchanged to
+// the new ID (steps and failures keep their IDs), and a legacy alias lets old links find the new record.
+const MOVED_AT = '2026-12-16T00:00:00.000Z';
+const MOVES = [
+  { from: 'EA000001', to: 'CB000003', why: 'Solar water disinfection is drinking-water treatment, so it belongs with the other water treatment nodes, not under Electronics.' },
+  { from: 'EA000002', to: 'FD000003', why: 'A solar water heater is a heat appliance, so it belongs under Fire & thermal engineering, not Electronics.' },
+];
+const movedNodes = MOVES.flatMap(({ from, to, why }) => {
+  const original = DRAFTED.find(node => node.id === from);
+  if (!original) throw new Error(`Cannot move unknown node ${from}`);
+  return [
+    {
+      ...structuredClone(original),
+      version: 2,
+      revisionId: detUuid(`node:${from}:v2`),
+      archived: true,
+      createdAt: MOVED_AT,
+      changeNote: `Moved to ${to}. ${why} This ID stays, archived, so earlier links and citations still resolve.`,
+    },
+    {
+      ...structuredClone(original),
+      id: to,
+      revisionId: detUuid(`node:${to}:v1`),
+      createdAt: MOVED_AT,
+      changeNote: `Moved from ${from} with its content unchanged. ${why} AI-inferred draft from reputable sources, awaiting human review and acceptance.`,
+    },
+  ];
+});
+const NODES = [...DRAFTED, ...movedNodes];
+const ACTIVE_NODES = NODES.filter(node => !node.archived && !MOVES.some(move => move.from === node.id));
 
 function computePositions(nodes) {
   const byId = new Map(nodes.map(n => [n.id, n]));
@@ -71,9 +104,10 @@ const vault = {
   updatedAt: GENERATED_AT,
   nodes: NODES,
   glossary: GLOSSARY,
-  sources: SOURCES,
+  sources: [...SOURCES, ...INTERNATIONAL_STANDARDS],
   reviews: [],
-  positions: computePositions(NODES),
+  positions: computePositions(ACTIVE_NODES),
+  legacyAliases: MOVES.map(({ from, to }) => ({ legacyId: from, canonicalId: to, kind: 'node', migratedAt: MOVED_AT })),
   taxonomyProposals: [
     {
       id: 'tax-ceramics-tag',
@@ -175,7 +209,7 @@ await mkdir(localDataDir, { recursive: true });
 await writeFile(new URL('human-vault-knowledge-base.json', localDataDir), serialized, 'utf8');
 
 console.log(`Generated validated Human Vault knowledge base:`);
-console.log(`  Nodes: ${vault.nodes.length} across branches ${[...new Set(vault.nodes.map(n => n.id[0]))].join(', ')}`);
+console.log(`  Nodes: ${ACTIVE_NODES.length} active (${vault.nodes.length} revisions, ${MOVES.length} moved) across branches ${[...new Set(ACTIVE_NODES.map(n => n.id[0]))].join(', ')}`);
 console.log(`  Glossary terms: ${vault.glossary.length}`);
 console.log(`  Primary sources: ${vault.sources.length}`);
 console.log(`  Taxonomy proposals: ${vault.taxonomyProposals.length}`);

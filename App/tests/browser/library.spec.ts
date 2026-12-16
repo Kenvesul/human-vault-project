@@ -102,3 +102,36 @@ test('First-time visitors get a dismissable introduction with links to start fro
   await expect(page.locator('.node-card')).toHaveCount(65);
   await expect(intro).toHaveCount(0);
 });
+
+test('A link to a moved record opens it at its new ID, while a versioned link keeps the old version', async ({ page }) => {
+  await page.goto('/#/node/EA000002');
+  await expect(page.getByRole('status').filter({ hasText: 'has moved to' })).toContainText('EA000002 has moved to FD000003');
+  await expect(page).toHaveURL(/#\/node\/FD000003$/);
+  await page.getByRole('button', { name: 'Load & open' }).click();
+  const reader = page.getByRole('region', { name: 'Node reader' });
+  await expect(reader.getByRole('heading', { name: /Thermosiphon/ })).toBeVisible();
+  await expect(reader).toContainText('FD000003');
+  await expect(page.locator('.node-card').filter({ hasText: 'EA000002' })).toHaveCount(0);
+
+  // A citation of an exact version of the old ID still opens that version.
+  await page.goto('/#/node/EA000002/v1');
+  await expect(reader).toContainText('EA000002 · v1');
+  await expect(reader).toContainText('viewing historical revision; latest is v2');
+});
+
+test('The reader lists international standards before the national source they parallel', async ({ page }) => {
+  await page.goto('/#/node/ME000002');
+  await page.getByRole('button', { name: 'Load & open' }).click();
+  const reader = page.getByRole('region', { name: 'Node reader' });
+  await expect(reader.getByRole('heading', { name: /Precision Metrology/ })).toBeVisible();
+  const sources = reader.locator('details').filter({ has: page.locator('summary', { hasText: 'Cited sources' }) });
+  await expect(sources.locator('summary')).toContainText('6 international standards');
+  await sources.locator('summary').click();
+  const headings = await sources.locator('h4, h5').allTextContents();
+  const iso = headings.findIndex(text => text.startsWith('ISO 3611:2023'));
+  const army = headings.findIndex(text => text.startsWith('TM 9-243'));
+  expect(iso).toBeGreaterThan(-1);
+  expect(army).toBeGreaterThan(iso);
+  await expect(sources).toContainText('No claim cites them yet');
+  await expect(sources).toContainText('Counterpart of: TM 9-243');
+});

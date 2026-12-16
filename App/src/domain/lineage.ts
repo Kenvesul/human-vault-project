@@ -1,7 +1,7 @@
 import type { Claim, Diagnostic, GlossaryEntry, Vault, VaultNode } from '../model.ts';
 import { sameRecord } from './equality.ts';
 import { historiesById } from './revisions.ts';
-import { modelTokens, claimMateriallyChanged, claimContextForEntry, lineageClaims } from './claims.ts';
+import { modelIdentity, modelTokens, claimMateriallyChanged, claimContextForEntry, lineageClaims } from './claims.ts';
 
 /** Later edits preserve AI origin and model history. Human acceptance is recorded separately. */
 export function aiLineageDiagnostics(
@@ -27,8 +27,9 @@ export function aiLineageDiagnostics(
       const inherited =
         byLocation.get(key) ?? (text && previous?.text?.trim() !== text ? byText.get(text) : undefined);
       const priorModels = byLocationModels.get(key);
-      const currentModels = new Set(modelTokens(claim.modelVersion));
-      const droppedModel = priorModels ? [...priorModels].some((m) => !currentModels.has(m)) : false;
+      // A later revision may drop or reword a model's parenthetical description, never the model itself.
+      const currentModels = new Set(modelTokens(claim.modelVersion).map(modelIdentity));
+      const droppedModel = priorModels ? [...priorModels].some((m) => !currentModels.has(modelIdentity(m))) : false;
       if (
         inherited &&
         (claim.origin !== 'ai-inferred' ||

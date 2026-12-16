@@ -24,6 +24,14 @@ export function appendModelVersion(priorModel: string, nextModel: string): strin
   return [...parts, next].join(' -> ');
 }
 
+/**
+ * The model a token names, without a trailing parenthetical description, so that
+ * "Gemini 4 Neon (Reputable-Source Distillation)" and "Gemini 4 Neon" name the same model.
+ */
+export function modelIdentity(token: string): string {
+  return token.replace(/\s*\([^()]*\)$/, '').trim();
+}
+
 export function modelTokens(modelVersion: string): string[] {
   return modelVersion
     .split(' -> ')

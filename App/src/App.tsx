@@ -35,7 +35,7 @@ import type { ConflictInspectTarget, PausedImportState } from './components/Back
 import { activateWaitingUpdate, getServiceWorkerSnapshot, subscribeServiceWorker } from './serviceWorkerStatus';
 import DemoBanner from './components/DemoBanner';
 import ReferenceLibrary from './components/ReferenceLibrary';
-import { IS_DEMO, PACK_NAME, REFERENCE_INDEX } from './demo';
+import { IS_DEMO, PACK_NAME, REFERENCE_ALIASES, REFERENCE_INDEX } from './demo';
 import IntroPanel from './components/IntroPanel';
 import { isHomeRoute, nodeRoute, parseNodeRoute } from './routes';
 
@@ -571,15 +571,29 @@ export default function App() {
         }
         return;
       }
-      const revisions = current.nodes.filter(node => node.id === route.id);
+      // A record that moved keeps its old ID, archived. A link to that ID opens the new record,
+      // unless it names a version: a citation of an exact version must keep showing that version.
+      let { id } = route;
+      const oldRevisions = current.nodes.filter(node => node.id === id);
+      const movedTo = [...(current.legacyAliases ?? []).filter(alias => alias.kind === 'node'), ...REFERENCE_ALIASES]
+        .find(alias => alias.legacyId === id)?.canonicalId;
+      const oldLatest = oldRevisions.reduce<VaultNode | undefined>((latest, node) => (!latest || node.version > latest.version ? node : latest), undefined);
+      if (movedTo && route.version === null && (!oldLatest || oldLatest.archived)) {
+        setNotice(`${id} has moved to ${movedTo}. Links to the old ID open the record at its new ID.`);
+        id = movedTo;
+        // Replace, not push, so Back does not return to the old ID and redirect again.
+        handledHash.current = nodeRoute(id);
+        history.replaceState(null, '', nodeRoute(id));
+      }
+      const revisions = current.nodes.filter(node => node.id === id);
       if (revisions.length) {
         setLinkedNodeId(null);
-        selectNode(route.id, revisions.some(node => node.version === route.version) ? route.version : null);
-      } else if (REFERENCE_INDEX.some(node => node.id === route.id)) {
-        setLinkedNodeId(route.id);
+        selectNode(id, revisions.some(node => node.version === route.version) ? route.version : null);
+      } else if (REFERENCE_INDEX.some(node => node.id === id)) {
+        setLinkedNodeId(id);
         if (page !== 'explore') navigate('explore');
       } else {
-        setError(`No record ${route.id} in this workspace or in the ${PACK_NAME.toLowerCase()}.`);
+        setError(`No record ${id} in this workspace or in the ${PACK_NAME.toLowerCase()}.`);
       }
     };
   });

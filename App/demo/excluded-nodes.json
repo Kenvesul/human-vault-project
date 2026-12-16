@@ -50,6 +50,8 @@
     { "id": "SA000002", "reason": "Radio transmission (licensing) and antennas near power lines" },
     { "id": "EA000002", "reason": "Pressure and steam: relief valves, scalding water above 100 °C, and a roof-mounted tank over 170 kg" },
     { "id": "EE000001", "reason": "Battery banks and fault currents (12–48 V DC bus, fusing)" },
-    { "id": "CD000001", "reason": "Caustic and acidic chemicals (lye, acids)" }
+    { "id": "CD000001", "reason": "Caustic and acidic chemicals (lye, acids)" },
+    { "id": "CB000003", "reason": "Drinking-water treatment (moved from EA000001)" },
+    { "id": "FD000003", "reason": "Pressure and steam: relief valves, scalding water above 100 °C, and a roof-mounted tank over 170 kg (moved from EA000002)" }
   ]
 }

@@ -61,6 +61,16 @@ function semanticDiagnostics(vault: Vault, staleSet: Set<string>, policy: Proven
       ids.add(item.id);
     });
   }
+  vault.sources.forEach((source, index) => {
+    const counterparts = source.counterpartOf ?? [];
+    counterparts.forEach((id, position) => {
+      const at = `sources[${index}].counterpartOf[${position}]`;
+      if (id === source.id) error(at, 'A source cannot be its own counterpart.');
+      else if (!vault.sources.some(other => other.id === id)) error(at, `Source ${id} does not exist.`);
+    });
+    if (new Set(counterparts).size !== counterparts.length)
+      error(`sources[${index}].counterpartOf`, 'Counterpart references must be unique.');
+  });
   const content = indexContent(vault, policy);
   const { latestNodeMap, nodeRevisionMap } = checkNodeGraph(vault, content, diagnostics, staleSet);
   vault.glossary.forEach((entry, index) => {

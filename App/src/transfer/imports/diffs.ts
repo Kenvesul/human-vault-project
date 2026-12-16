@@ -228,6 +228,7 @@ export function diffSources(existing: SourceRecord, incoming: SourceRecord): Con
   pushTextDiff(diffs, 'Accessed date', existing.accessedAt, incoming.accessedAt);
   pushTextDiff(diffs, 'Checked by', existing.verifiedBy ?? '', incoming.verifiedBy ?? '');
   pushTextDiff(diffs, 'Checked on', existing.verifiedAt ?? '', incoming.verifiedAt ?? '');
+  pushTextDiff(diffs, 'International counterpart of', (existing.counterpartOf ?? []).join(', '), (incoming.counterpartOf ?? []).join(', '));
   pushTextDiff(diffs, 'Notes', existing.notes, incoming.notes);
   return ensureFallbackDiff(diffs, existing, incoming);
 }

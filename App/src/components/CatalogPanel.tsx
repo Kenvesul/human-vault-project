@@ -675,6 +675,8 @@ function SourceCatalog({ vault, busy, onSaveSource, initialSearch, onDirtyChange
           {sources.map(source => {
             const href = safeHttpUrl(source.url);
             const refs = citationCounts.get(source.id) ?? 0;
+            const titleOf = (id: string) => vault.sources.find(other => other.id === id)?.title ?? id;
+            const internationalCounterparts = vault.sources.filter(other => other.counterpartOf?.includes(source.id));
             return (
               <article className="card stack" key={source.id}>
                 <h3>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{source.title}</a> : source.title}</h3>
@@ -687,6 +689,8 @@ function SourceCatalog({ vault, busy, onSaveSource, initialSearch, onDirtyChange
                 <p><strong>Locator:</strong> {source.locator || 'Not recorded'}</p>
                 <p className="muted">License: {source.license || 'Not recorded'} · {accessedLabel(source)}</p>
                 <div className="row"><SourceVerification source={source} /></div>
+                {!!source.counterpartOf?.length && <p><strong>International counterpart of:</strong> {source.counterpartOf.map(titleOf).join('; ')}</p>}
+                {!!internationalCounterparts.length && <p><strong>International standards for the same ground:</strong> {internationalCounterparts.map(other => other.title).join('; ')}</p>}
                 {source.notes && <p className="preserve-lines">{source.notes}</p>}
                 <small className="muted">{source.id}</small>
               </article>
