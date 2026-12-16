@@ -54,6 +54,8 @@ export interface ImportConflict {
   incomingMeta: ConflictRecordMeta;
   diffs: ConflictFieldDiff[];
   allowedResolutions: ConflictResolutionAction[];
+  /** The choice "accept all" should make when the generic one would be wrong, e.g. keeping a source that differs only in record-keeping fields. */
+  recommendedResolution?: ConflictResolutionAction;
 }
 
 export type ConflictResolutionMap = Record<string, ConflictResolutionAction>;

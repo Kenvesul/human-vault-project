@@ -41,7 +41,7 @@ export default function ReferenceLibrary({ busy, loading, onLoad, onGuide }: Pro
   return (
     <div className="library">
       <header className="library-cover">
-        <img src={watermill} alt="" fetchPriority="high" />
+        <img src={watermill} alt="" width={1000} height={500} fetchPriority="high" decoding="async" />
         <div className="cover-copy">
           <span className="eyebrow">{PACK_NAME}</span>
           <h1>Build on what we know.</h1>

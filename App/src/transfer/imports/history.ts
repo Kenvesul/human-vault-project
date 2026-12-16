@@ -36,7 +36,9 @@ function comparableContent(record: VersionedRecord) {
 }
 
 function isAdoptionCandidate(candidate: VersionedRecord, incoming: VersionedRecord, local: VersionedRecord) {
-  if (local.id === incoming.id) return candidate.version > local.version;
+  // The same version counts too: a new record whose citations were redirected to an
+  // adopted source copy was written at its own version under a fresh revision ID.
+  if (local.id === incoming.id) return candidate.version >= local.version;
 
   // A reused revision ID can belong to another history. Its version gives no lower bound here.
   const note = 'changeNote' in candidate ? candidate.changeNote : candidate.reviewNote;

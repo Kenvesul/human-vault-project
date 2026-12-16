@@ -5,6 +5,12 @@ import { indexContent, claimDiagnostics } from './content.ts';
 import { checkRevisionHistories, checkTaxonomyHistory } from './history.ts';
 import { checkNodeGraph } from './graph.ts';
 import { checkReviews } from './reviews.ts';
+import type { ProvenancePolicy } from './provenance.ts';
+
+export interface ValidationOptions {
+  /** `reference` turns the AI provenance rules into errors for release data. Defaults to `workspace`. */
+  policy?: ProvenancePolicy;
+}
 
 function checkAliases(vault: Vault, diagnostics: Diagnostic[]) {
   const error = (path: string, message: string) => diagnostics.push({ severity: 'error', path, message });
@@ -40,7 +46,7 @@ function checkAliases(vault: Vault, diagnostics: Diagnostic[]) {
   }
 }
 
-function semanticDiagnostics(vault: Vault, staleSet: Set<string>): Diagnostic[] {
+function semanticDiagnostics(vault: Vault, staleSet: Set<string>, policy: ProvenancePolicy): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const error = (path: string, message: string) => diagnostics.push({ severity: 'error', path, message });
   const warning = (path: string, message: string) => diagnostics.push({ severity: 'warning', path, message });
@@ -55,7 +61,7 @@ function semanticDiagnostics(vault: Vault, staleSet: Set<string>): Diagnostic[] 
       ids.add(item.id);
     });
   }
-  const content = indexContent(vault);
+  const content = indexContent(vault, policy);
   const { latestNodeMap, nodeRevisionMap } = checkNodeGraph(vault, content, diagnostics, staleSet);
   vault.glossary.forEach((entry, index) => {
     for (const [path, claim] of claimsOf(entry)) {
@@ -75,11 +81,16 @@ function semanticDiagnostics(vault: Vault, staleSet: Set<string>): Diagnostic[] 
 }
 
 /** Keep the lineage analysis for callers computing evidence from the same snapshot. */
-export function inspectVault(value: unknown): { diagnostics: Diagnostic[]; staleSet: Set<string> } {
+export function inspectVault(
+  value: unknown,
+  options: ValidationOptions = {},
+): { diagnostics: Diagnostic[]; staleSet: Set<string> } {
   const staleSet = new Set<string>();
   try {
     const structural = shapeDiagnostics(value);
-    const diagnostics = structural.length ? structural : semanticDiagnostics(value as Vault, staleSet);
+    const diagnostics = structural.length
+      ? structural
+      : semanticDiagnostics(value as Vault, staleSet, options.policy ?? 'workspace');
     return { diagnostics, staleSet };
   } catch {
     return {
@@ -89,8 +100,8 @@ export function inspectVault(value: unknown): { diagnostics: Diagnostic[]; stale
   }
 }
 
-export function validateVault(value: unknown): Diagnostic[] {
-  return inspectVault(value).diagnostics;
+export function validateVault(value: unknown, options: ValidationOptions = {}): Diagnostic[] {
+  return inspectVault(value, options).diagnostics;
 }
 
 export function validateNode(node: VaultNode, vault: Vault): Diagnostic[] {

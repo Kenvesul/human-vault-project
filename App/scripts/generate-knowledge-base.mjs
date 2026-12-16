@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { SCHEMA_VERSION } from '../src/model.ts';
+import { REFERENCE_WORKSPACE_ID, SCHEMA_VERSION } from '../src/model.ts';
 import { validateVault } from '../src/domain.ts';
 import { serializeBackup } from '../src/transfer.ts';
 import { CONTRIBUTOR, detUuid, GENERATED_AT } from './kb/helpers.mjs';
@@ -66,7 +66,7 @@ function computePositions(nodes) {
 
 const vault = {
   schemaVersion: SCHEMA_VERSION,
-  workspaceId: detUuid('workspace:reputable-knowledge-base'),
+  workspaceId: REFERENCE_WORKSPACE_ID,
   revision: 1,
   updatedAt: GENERATED_AT,
   nodes: NODES,
@@ -156,7 +156,9 @@ const vault = {
   ],
 };
 
-const diagnostics = validateVault(vault);
+// Release data is held to the strict provenance policy: AI claims labelled human,
+// or unaccepted AI claims above low confidence, fail generation.
+const diagnostics = validateVault(vault, { policy: 'reference' });
 const errors = diagnostics.filter(d => d.severity === 'error');
 const warnings = diagnostics.filter(d => d.severity === 'warning');
 
@@ -167,11 +169,9 @@ if (errors.length) {
 }
 
 const serialized = serializeBackup(vault, { exportedAt: process.env.HV_EXPORTED_AT || '2026-11-28T20:05:33.863Z' });
-const publicDataDir = new URL('../public/data/', import.meta.url);
+// The single committed copy. Vite serves it at data/knowledge-base.json (see scripts/served-files.ts).
 const localDataDir = new URL('../data/', import.meta.url);
-await mkdir(publicDataDir, { recursive: true });
 await mkdir(localDataDir, { recursive: true });
-await writeFile(new URL('knowledge-base.json', publicDataDir), serialized, 'utf8');
 await writeFile(new URL('human-vault-knowledge-base.json', localDataDir), serialized, 'utf8');
 
 console.log(`Generated validated Human Vault knowledge base:`);

@@ -17,6 +17,12 @@ import type { Diagnostic, GlossaryEntry, ReviewRecord, SourceRecord, TaxonomyPro
 import { exportBibTeX } from '../transfer';
 import ClaimEditor, { ClaimView } from './ClaimEditor';
 import { safeHttpUrl } from './workbenchUrls';
+import SourceVerification from './SourceVerification';
+import ReviewerProfileForm from './ReviewerProfileForm';
+import { IS_DEMO } from '../demo';
+import type { ReviewerProfile } from '../reviewerProfile';
+import { MIN_CHECK_NOTE, acceptanceChangeNote, loadReviewerProfile } from '../reviewerProfile';
+import { accessedLabel } from '../sourceStatus';
 import { useUnsavedChanges } from './useUnsavedChanges';
 
 export interface CurationQueueViewState {
@@ -126,7 +132,8 @@ function GlossaryCatalog({
   const [message, setMessage] = useState('');
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const [saving, setSaving] = useState(false);
-  const [reviewerByTerm, setReviewerByTerm] = useState<Record<string, string>>({});
+  const [checkNotes, setCheckNotes] = useState<Record<string, string>>({});
+  const [reviewer, setReviewer] = useState<ReviewerProfile | null>(() => (IS_DEMO ? null : loadReviewerProfile()));
 
   useUnsavedChanges(!!draft || !!taxDraft, onDirtyChange);
 
@@ -205,19 +212,24 @@ function GlossaryCatalog({
     }
   }
 
-  async function acceptGlossaryClaims(entry: GlossaryEntry, claimPaths?: string[]) {
-    const reviewer = (reviewerByTerm[entry.id] ?? '').trim();
-    if (!reviewer) {
-      setMessage('Enter your name as human reviewer before accepting glossary AI claims.');
+  async function acceptGlossaryClaim(entry: GlossaryEntry, path: string, label: string) {
+    const key = `${entry.id}:${path}`;
+    const note = (checkNotes[key] ?? '').trim();
+    if (IS_DEMO || !reviewer || note.length < MIN_CHECK_NOTE) {
+      setMessage('Set up your reviewer profile and say what you checked before accepting a glossary claim.');
       return;
     }
     setSaving(true);
     setMessage('');
     try {
-      const next = acceptAiClaimsInGlossary(entry, reviewer, claimPaths, undefined, staleSet);
+      const next = acceptAiClaimsInGlossary(entry, reviewer.name, [path], acceptanceChangeNote(reviewer, [{ label, note }]), staleSet);
       await onSaveGlossary(next);
-      setReviewerByTerm(prev => ({ ...prev, [entry.id]: '' }));
-      setMessage(`Accepted AI-inferred glossary claim(s) for ${entry.name} as v${next.version}.`);
+      setCheckNotes(prev => {
+        const rest = { ...prev };
+        delete rest[key];
+        return rest;
+      });
+      setMessage(`Accepted the ${label} of ${entry.name} as v${next.version}.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not accept glossary AI claims.');
     } finally {
@@ -466,41 +478,37 @@ function GlossaryCatalog({
                 {entry.substitutions.map((claim, index) => (
                   <ClaimView key={index} label={`Substitution ${index + 1}`} claim={claim} sources={vault.sources} staleAcceptance={staleSet.has(`${entry.revisionId}:substitutions[${index}]`)} />
                 ))}
-                {pendingPaths.length > 0 && (
+                {pendingPaths.length > 0 && (IS_DEMO ? (
+                  <p className="muted small">Accepting claims is turned off in the public demo.</p>
+                ) : (
                   <div className="card stack" style={{ padding: '12px' }}>
-                    <p className="muted">Accepting AI-inferred definition or substitutions records human review of those claims separately from the term&apos;s proposal state ({entry.state}).</p>
-                    <div className="row">
-                      <input
-                        className="inline-input"
-                        aria-label={`Human reviewer for ${entry.id}`}
-                        value={reviewerByTerm[entry.id] ?? ''}
-                        onChange={e => setReviewerByTerm(prev => ({ ...prev, [entry.id]: e.target.value }))}
-                        placeholder="Human reviewer name"
-                      />
-                      {pendingPaths.map(item => (
-                        <button
-                          key={item.path}
-                          type="button"
-                          className="button secondary compact"
-                          disabled={disabled || !(reviewerByTerm[entry.id] ?? '').trim()}
-                          onClick={() => void acceptGlossaryClaims(entry, [item.path])}
-                        >
-                          Accept {item.label}
-                        </button>
-                      ))}
-                      {pendingPaths.length > 1 && (
-                        <button
-                          type="button"
-                          className="button primary compact"
-                          disabled={disabled || !(reviewerByTerm[entry.id] ?? '').trim()}
-                          onClick={() => void acceptGlossaryClaims(entry)}
-                        >
-                          Accept all AI claims ({pendingPaths.length})
-                        </button>
-                      )}
-                    </div>
+                    <p className="muted">Accept a definition or substitution only after checking it against its cited source, and say what you checked. This records human review of the claim, separately from the term&apos;s proposal state ({entry.state}).</p>
+                    <ReviewerProfileForm profile={reviewer} onChange={setReviewer} />
+                    {pendingPaths.map(item => {
+                      const key = `${entry.id}:${item.path}`;
+                      const note = checkNotes[key] ?? '';
+                      return (
+                        <div className="row" key={item.path}>
+                          <input
+                            className="inline-input"
+                            aria-label={`What you checked for the ${item.label} of ${entry.id}`}
+                            value={note}
+                            onChange={e => setCheckNotes(prev => ({ ...prev, [key]: e.target.value }))}
+                            placeholder={`What you checked for the ${item.label}`}
+                          />
+                          <button
+                            type="button"
+                            className="button secondary compact"
+                            disabled={disabled || !reviewer || note.trim().length < MIN_CHECK_NOTE}
+                            onClick={() => void acceptGlossaryClaim(entry, item.path, item.label)}
+                          >
+                            Accept {item.label}
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
-                )}
+                ))}
                 <button
                   type="button"
                   className="button secondary"
@@ -631,6 +639,10 @@ function SourceCatalog({ vault, busy, onSaveSource, initialSearch, onDirtyChange
               <label className="field">Reuse status<select value={draft.rights} onChange={event => patch({ rights: event.target.value as SourceRecord['rights'] })}><option value="unknown">Unknown</option><option value="reference-only">Reference only</option><option value="reuse-permitted">Reuse permitted</option></select></label>
               <label className="field">License / permission<input value={draft.license} onChange={event => patch({ license: event.target.value })} placeholder="License name or permission reference" /></label>
             </div>
+            <div className="field-grid">
+              <label className="field">Checked by (optional)<input value={draft.verifiedBy ?? ''} onChange={event => patch({ verifiedBy: event.target.value, verifiedAt: event.target.value.trim() ? draft.verifiedAt || new Date().toISOString().slice(0, 10) : '' })} placeholder="Your name, if you opened the source and confirmed this record" /></label>
+              <label className="field">Checked on<input type="date" value={(draft.verifiedAt ?? '').slice(0, 10)} disabled={!draft.verifiedBy?.trim()} onChange={event => patch({ verifiedAt: event.target.value })} /></label>
+            </div>
             <label className="field">Source notes<textarea rows={4} value={draft.notes} onChange={event => patch({ notes: event.target.value })} placeholder="Scope, limitations, edition, source quality, or corrections to another source record" /></label>
             <p className="muted">Saving a citation does not validate its claims. Source records are immutable; add a corrected record and revise claim links when needed.</p>
           </fieldset>
@@ -673,7 +685,8 @@ function SourceCatalog({ vault, busy, onSaveSource, initialSearch, onDirtyChange
                   <span>{source.authors}</span>
                 </div>
                 <p><strong>Locator:</strong> {source.locator || 'Not recorded'}</p>
-                <p className="muted">License: {source.license || 'Not recorded'} · Accessed {source.accessedAt.slice(0, 10) || 'unknown'}</p>
+                <p className="muted">License: {source.license || 'Not recorded'} · {accessedLabel(source)}</p>
+                <div className="row"><SourceVerification source={source} /></div>
                 {source.notes && <p className="preserve-lines">{source.notes}</p>}
                 <small className="muted">{source.id}</small>
               </article>

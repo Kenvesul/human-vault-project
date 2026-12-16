@@ -78,6 +78,7 @@ export function sanitizeGlossaryForPublication(term: GlossaryEntry, options: Pub
 export function sanitizeSourceForPublication(source: SourceRecord, options: PublicationOptions): SourceRecord {
   const copy = structuredClone(source);
   if (!options.includePrivateNotes) copy.notes = '';
+  if (options.redactPersonalIdentifiers && copy.verifiedBy?.trim()) copy.verifiedBy = '[Redacted verifier]';
   return copy;
 }
 

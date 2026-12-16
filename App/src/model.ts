@@ -1,5 +1,7 @@
 /** Versioned local data contract. Content revisions are append-only. */
 export const SCHEMA_VERSION = 2 as const;
+/** Workspace identifier stamped on every release of the bundled reference collection (full and demo). */
+export const REFERENCE_WORKSPACE_ID = '54a4dab6-4e1b-4dd4-a8ab-ccdfbc18e295';
 export const MAJORS = { P: 'Primitive technology', A: 'Agriculture', F: 'Fire & thermal engineering', M: 'Mechanics & metallurgy', C: 'Chemistry', E: 'Electronics', S: 'Computing' } as const;
 export const EPOCHS = ['Paleolithic', 'Neolithic', 'Bronze Age', 'Iron Age', 'Industrial', 'Information'] as const;
 export const TAGS = ['Materials', 'Tools', 'Survival', 'Agriculture', 'Energy', 'Metallurgy', 'Infrastructure', 'Computing', 'Chemical'] as const;
@@ -27,6 +29,10 @@ export interface SourceRecord {
   rights: 'unknown' | 'reference-only' | 'reuse-permitted';
   accessedAt: string;
   notes: string;
+  /** Named human who opened the source and confirmed it exists and matches this record. Separate from accessedAt. */
+  verifiedBy?: string;
+  /** Date of that human check (ISO date or timestamp). */
+  verifiedAt?: string;
 }
 export interface MediaRef {
   type: 'youtube' | 'self-hosted' | 'archive-org' | 'partner' | 'search-query';

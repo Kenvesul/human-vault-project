@@ -265,7 +265,8 @@ test('02A / 02B / 02C · browser: Evidence binds to displayed v1, pinned link la
   await expect(page.getByRole('region', { name: 'Node reader' }).getByRole('heading', { name: 'Alpha', exact: true })).toBeVisible();
 
   // Missing target after reload requires explicit selection instead of defaulting to first node.
-  await page.reload();
+  // Load the plain address: reloading #/node/PA000001/v1 would reopen that record.
+  await page.goto('/');
   await page.getByRole('button', { name: /^Evidence/ }).click();
   await page.getByRole('button', { name: 'Record attestation', exact: true }).click();
   await expect(page.getByText(/No node revision is currently selected/)).toBeVisible();
@@ -455,11 +456,17 @@ test('07A / 11A (reference pack) / 11C · browser: 65-node baseline queue counts
   await page.getByRole('button', { name: /^PA000001/ }).first().click();
   const reader = page.getByRole('region', { name: 'Node reader' });
   await expect(reader).toBeVisible();
-  await reader.locator('summary').filter({ hasText: /Select individual claims/ }).click();
-  await reader.getByRole('button', { name: 'Select none' }).click();
-  await reader.getByRole('checkbox', { name: 'summary', exact: true }).check();
-  await reader.getByLabel('Human reviewer name for AI acceptance').fill('Selective Curator');
-  await reader.getByRole('button', { name: 'Accept AI claims as reviewed' }).click();
+  const review = reader.getByRole('region', { name: 'Human review' });
+  // Nothing is preselected and nothing can be recorded without a reviewer profile and a note.
+  await expect(review.getByRole('button', { name: /^Record acceptance/ })).toBeDisabled();
+  await review.getByLabel('Reviewer name').fill('Selective Curator');
+  await review.getByRole('button', { name: 'Save reviewer profile' }).click();
+  await review.locator('summary').filter({ hasText: /Review claims one at a time/ }).click();
+  await expect(review.getByRole('checkbox', { checked: true })).toHaveCount(0);
+  await review.getByRole('checkbox', { name: 'Summary', exact: true }).check();
+  await expect(review.getByRole('button', { name: 'Record acceptance of 1 claim' })).toBeDisabled();
+  await review.getByLabel('What you checked for Summary').fill('Whittaker 1994, ch. 2: summary matches');
+  await review.getByRole('button', { name: 'Record acceptance of 1 claim' }).click();
   await expect(reader.getByLabel('Read revision').locator('option')).toHaveCount(2);
   await expect(page.locator('.node-card.selected')).toContainText('Unreviewed AI claims');
 
@@ -626,7 +633,7 @@ test('12D · browser and release: two-build SW waiting phase preserves edits and
     await ctx.setOffline(true);
     await tab1.reload();
     await expect(tab1.locator('.node-card')).toHaveCount(2);
-    await expect(tab1.getByText('Survives SW Update')).toBeVisible();
+    await expect(tab1.locator('.node-card').filter({ hasText: 'Survives SW Update' })).toBeVisible();
     await ctx.setOffline(false);
   } finally {
     await ctx.close();

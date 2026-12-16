@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Archive,
   BookOpen,
   Check,
+  ChevronDown,
   ChevronRight,
   Database,
   Download,
@@ -29,16 +30,24 @@ import {
   serializeMultipartBackup,
   type ConflictResolutionMap,
 } from './transfer';
-import Explorer from './components/Explorer';
-import NodeWorkbench from './components/NodeWorkbench';
-import CatalogPanel, { type CurationQueueViewState } from './components/CatalogPanel';
-import BackupDialog, { type ConflictInspectTarget, type PausedImportState } from './components/BackupDialog';
+import type { CurationQueueViewState } from './components/CatalogPanel';
+import type { ConflictInspectTarget, PausedImportState } from './components/BackupDialog';
 import { activateWaitingUpdate, getServiceWorkerSnapshot, subscribeServiceWorker } from './serviceWorkerStatus';
 import DemoBanner from './components/DemoBanner';
 import ReferenceLibrary from './components/ReferenceLibrary';
-import { IS_DEMO, PACK_NAME } from './demo';
+import { IS_DEMO, PACK_NAME, REFERENCE_INDEX } from './demo';
+import IntroPanel from './components/IntroPanel';
+import { isHomeRoute, nodeRoute, parseNodeRoute } from './routes';
 
 type Page = 'explore' | 'glossary' | 'sources' | 'reviews' | 'guide';
+// The first screen is the library. Load the graph, the record editor, the catalogue and the
+// backup dialog only when they are needed, so a phone downloads less before it can show anything.
+const Explorer = lazy(() => import('./components/Explorer'));
+const NodeWorkbench = lazy(() => import('./components/NodeWorkbench'));
+const CatalogPanel = lazy(() => import('./components/CatalogPanel'));
+const BackupDialog = lazy(() => import('./components/BackupDialog'));
+const loadingPanel = <div className="lazy-loading" role="status"><LoaderCircle size={16} className="spin" aria-hidden="true" /> Loading…</div>;
+
 const DATABASE_NAME = IS_DEMO ? 'human-vault-demo' : 'human-vault';
 const NAV = [
   { id: 'explore', label: 'Explore', icon: GitBranch },
@@ -100,6 +109,8 @@ export default function App() {
   const [offline, setOffline] = useState(!navigator.onLine);
   const [page, setPage] = useState<Page>('explore');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // A shared link named a reference node that this workspace has not loaded yet.
+  const [linkedNodeId, setLinkedNodeId] = useState<string | null>(null);
   const [selectedVersion, setSelectedVersion] = useState<number | null>(null);
   const [displayedRevisionId, setDisplayedRevisionId] = useState<string | null>(null);
   const [draft, setDraft] = useState<VaultNode | null>(null);
@@ -543,6 +554,65 @@ export default function App() {
     return latestSelected.revisionId;
   }, [vault, draft, restoredDraft, latestSelected, displayedRevisionId, selectedVersion]);
 
+  // Shareable links: #/node/PA000002 opens a record, #/node/PA000002/v3 one version of it.
+  const routeReady = useRef(false);
+  const handledHash = useRef<string | null>(null);
+  const followRoute = useRef<(hash: string) => void>(() => {});
+  useEffect(() => {
+    followRoute.current = (hash: string) => {
+      const current = vaultRef.current;
+      if (!current || hash === handledHash.current) return;
+      handledHash.current = hash;
+      const route = parseNodeRoute(hash);
+      if (!route) {
+        if (isHomeRoute(hash)) {
+          setLinkedNodeId(null);
+          if (selectedId && !draft && !restoredDraft) closeNode();
+        }
+        return;
+      }
+      const revisions = current.nodes.filter(node => node.id === route.id);
+      if (revisions.length) {
+        setLinkedNodeId(null);
+        selectNode(route.id, revisions.some(node => node.version === route.version) ? route.version : null);
+      } else if (REFERENCE_INDEX.some(node => node.id === route.id)) {
+        setLinkedNodeId(route.id);
+        if (page !== 'explore') navigate('explore');
+      } else {
+        setError(`No record ${route.id} in this workspace or in the ${PACK_NAME.toLowerCase()}.`);
+      }
+    };
+  });
+  useEffect(() => {
+    // Keep the address bar in step with the open record, so it can be copied and shared.
+    if (!vault || !routeReady.current) return;
+    const target = page === 'explore' && selectedId && !draft && !restoredDraft ? nodeRoute(selectedId, selectedVersion) : '';
+    const hash = window.location.hash;
+    if (target ? hash === target : !parseNodeRoute(hash) || linkedNodeId) return;
+    handledHash.current = target;
+    history.pushState(null, '', target || `${window.location.pathname}${window.location.search}`);
+  }, [vault, page, selectedId, selectedVersion, draft, restoredDraft, linkedNodeId]);
+  useEffect(() => {
+    if (!vault || routeReady.current) return;
+    routeReady.current = true;
+    followRoute.current(window.location.hash);
+  }, [vault]);
+  useEffect(() => {
+    const onChange = () => followRoute.current(window.location.hash);
+    window.addEventListener('hashchange', onChange);
+    window.addEventListener('popstate', onChange);
+    return () => {
+      window.removeEventListener('hashchange', onChange);
+      window.removeEventListener('popstate', onChange);
+    };
+  }, []);
+
+  function openReferenceNode(id: string) {
+    if (vaultRef.current?.nodes.some(node => node.id === id)) selectNode(id);
+    else void loadReferenceKnowledgeBase(id);
+  }
+  const linkedTitle = linkedNodeId ? REFERENCE_INDEX.find(node => node.id === linkedNodeId)?.title : undefined;
+
   const consistent = vault ? nodes.filter(n => tiers.get(n.revisionId) !== 'Draft').length : 0;
 
   const stalePrivateBase = useMemo(() => {
@@ -650,15 +720,46 @@ export default function App() {
               {busy ? <LoaderCircle size={14} className="spin" /> : offline ? <WifiOff size={14} /> : <Check size={14} />}
               {busy ? 'Saving…' : dirty ? 'Unsaved changes' : offline ? 'Offline · saved locally' : 'Saved locally'}
             </span>
-            <button className="button secondary compact" onClick={() => { cancelPackRequest(); setBackup(true); }}>
-              <Download size={15} /><span>Back up / import</span>
-            </button>
-            <button className="button primary compact" disabled={busy} onClick={newNode}>
-              <Plus size={16} /><span>New node</span>
-            </button>
+            {IS_DEMO ? (
+              // Authoring tools stay available in the demo, but out of a first-time reader's way.
+              <details className="topbar-menu">
+                <summary className="button secondary compact">Workspace <ChevronDown size={14} aria-hidden="true" /></summary>
+                <div className="topbar-menu-items">
+                  <button className="button secondary compact" onClick={() => { cancelPackRequest(); setBackup(true); }}>
+                    <Download size={15} /><span>Back up / import</span>
+                  </button>
+                  <button className="button secondary compact" disabled={busy} onClick={newNode}>
+                    <Plus size={16} /><span>New node</span>
+                  </button>
+                </div>
+              </details>
+            ) : (
+              <>
+                <button className="button secondary compact" onClick={() => { cancelPackRequest(); setBackup(true); }}>
+                  <Download size={15} /><span>Back up / import</span>
+                </button>
+                <button className="button primary compact" disabled={busy} onClick={newNode}>
+                  <Plus size={16} /><span>New node</span>
+                </button>
+              </>
+            )}
           </div>
         </header>
         <DemoBanner />
+
+        {linkedNodeId && (
+          <div role="status" className="banner warning">
+            <span>
+              This link opens <strong>{linkedTitle ?? linkedNodeId}</strong> ({linkedNodeId}) from the {PACK_NAME.toLowerCase()}, which is not loaded in this browser yet.
+            </span>
+            <div className="row">
+              <button type="button" className="button secondary compact" disabled={busy || loadingPack} onClick={() => { const id = linkedNodeId; setLinkedNodeId(null); void loadReferenceKnowledgeBase(id); }}>
+                Load &amp; open
+              </button>
+              <button type="button" className="button secondary compact" onClick={() => setLinkedNodeId(null)}>Not now</button>
+            </div>
+          </div>
+        )}
 
         {swSnapshot.status === 'update-waiting' && (
           <div role="status" className="banner warning">
@@ -760,6 +861,8 @@ export default function App() {
         {notice && <div role="status" className="banner success"><span><Check size={15} />{notice}</span><button className="icon-button" aria-label="Dismiss notification" onClick={() => setNotice('')}><X size={16} /></button></div>}
 
         <main id="main-content" className="page-content">
+          {page === 'explore' && !latestSelected && <IntroPanel onOpen={openReferenceNode} />}
+          <Suspense fallback={loadingPanel}>
           {page === 'explore' && !latestSelected && !allNodes.length ? (
             <ReferenceLibrary
               busy={busy}
@@ -873,6 +976,7 @@ export default function App() {
               />
             </>
           )}
+          </Suspense>
         </main>
 
         <footer className="app-footer">
@@ -885,6 +989,7 @@ export default function App() {
       </div>
 
       {backup && (
+        <Suspense fallback={loadingPanel}>
         <BackupDialog
           vault={vault}
           busy={busy}
@@ -899,6 +1004,7 @@ export default function App() {
             setNotice('Archive imported successfully.');
           }}
         />
+        </Suspense>
       )}
     </div>
   );

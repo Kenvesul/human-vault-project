@@ -1,16 +1,18 @@
 import type { Claim, Diagnostic, SourceRecord, Vault, VaultNode } from '../../model.ts';
 import { latestGlossary } from '../revisions.ts';
 import { claimsOf } from '../claims.ts';
+import type { ProvenancePolicy } from './provenance.ts';
+import { provenanceDiagnostics } from './provenance.ts';
 
 /** Reuse the same lookups for every claim in a validation or evidence pass. */
-export function indexContent(vault: Vault) {
+export function indexContent(vault: Vault, policy: ProvenancePolicy = 'workspace') {
   const sources = new Map<string, SourceRecord>();
   for (const source of vault.sources) {
     // The first record is used for diagnostics even if another check finds duplicate IDs.
     if (!sources.has(source.id)) sources.set(source.id, source);
   }
   const glossary = new Map(latestGlossary(vault, true).map((entry) => [entry.id, entry]));
-  return { sources, glossary };
+  return { sources, glossary, policy };
 }
 
 export type ContentIndex = ReturnType<typeof indexContent>;
@@ -29,6 +31,7 @@ export function claimDiagnostics(
       diagnostics.push({ severity: 'error', path: `${path}.sourceIds`, message: `Source ${id} does not exist.` });
   if (new Set(claim.sourceIds).size !== claim.sourceIds.length)
     diagnostics.push({ severity: 'error', path: `${path}.sourceIds`, message: 'Source references must be unique.' });
+  diagnostics.push(...provenanceDiagnostics(claim, path, index.policy, staleAccepted));
   if (!claim.text?.trim()) {
     if (reportUnknown) warn(`Unknown: ${claim.unknownReason || 'No content provided'}.`);
     return diagnostics;

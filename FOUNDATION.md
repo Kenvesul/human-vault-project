@@ -281,15 +281,17 @@ These need answers before Phase 0 closes. Each has a recommendation that is not 
 
 ## 13. Immediate Next Steps
 
-In order. The first three are small and remove the issues every outside reviewer flagged first.
+In order. The first four are small and remove the issues every outside reviewer flagged first.
 
 1. **Publish licence and entry files.** Completed 2026-12-15 with `LICENSE` (MIT, code), `LICENSE-CONTENT` (CC BY 4.0), the [README](README.md) with a screenshot and demo link, and CONTRIBUTING with the sign-off rule.
-2. **Make the AI drafts honest.** Cap unaccepted AI claims at low/unknown confidence, replace boilerplate rationales, label AI-produced unknowns as ai-inferred, record the exact model ID, and ship the 65 nodes as opt-in sample data behind a banner. Hide safety-critical drafts (tourniquets, water chlorination, batteries, biogas and similar) from the maker view until expert-reviewed.
-3. **Repository hygiene.** The [transfer modules](App/docs/ARCHITECTURE.md#transfer-and-migration-contract) now separate backups, import previews, publication and BibTeX behind the existing public API. CI runs the browser suite on Node 24. Remaining work includes consolidating generated files, checking regeneration for unexpected changes and aligning the status, roadmap and changelog.
-4. **Start the reviewed pilot.** Name a reviewer for each of R01–R10; split their steps into atomic steps; accept or correct every claim with a written rationale; complete one physical replication.
-5. **Maintain the [static demo](https://kenvesul.github.io/human-vault-project/).** GitHub Pages serves the filtered collection. The deployment workflow verifies the public pack before upload. CI tests the title index and offline loading.
-6. **Settle §11** as each becomes blocking: hosting before the first release, entity and funding before the first grant, final name before registration.
-7. Keep the backup discipline: run a fresh-profile restore from the [local setup and backup guide](App/README.md) before relying on the browser workspace.
+2. **Make the AI drafts honest.** Mostly done in the data on 2026-12-16, not only in the rule. All 1,422 claims in the reference collection are `ai-inferred`: 1,385 at `low` confidence and 37 explicit unknowns at `unknown`, with no AI-written confidence rationales. The validator enforces §3.3: in release data (the generator, the demo build and the tests) an unaccepted AI claim above `low`, or a `human` claim with an AI contributor, is an error; in personal workspaces it is a warning, so old backups still load. Acceptance is one claim at a time with a written note and a stored reviewer profile. The demo hides 39 of the 65 drafts under a written checklist in [`excluded-nodes.json`](App/demo/excluded-nodes.json). **Still open:** `modelVersion` holds a descriptive label, not an exact model identifier, and no prompt or pipeline version or source passage is recorded yet.
+3. **Check every cited source.** `npm run check:sources` compares each DOI and ISBN with Crossref and Open Library and writes [`SOURCE_CHECK.md`](App/docs/SOURCE_CHECK.md). Seven records were corrected on 2026-12-16: four wrong DOIs, one paper with the wrong title and authors, one wrong ISBN and one standard's title. A registry match only shows that the work exists. A person must still open each source, confirm it supports the claims that cite it, and record `verifiedBy` and `verifiedAt` on the source; the app shows "not yet checked by a person" until then, and CI warns while any DOI or ISBN source is unchecked. Do this before the pilot and before outreach.
+4. **Repository hygiene.** The [transfer modules](App/docs/ARCHITECTURE.md#transfer-and-migration-contract) now separate backups, import previews, publication and BibTeX behind the existing public API. CI runs the browser suite on Node 24, pinned in `App/.nvmrc` and `engines`. Done on 2026-12-16: the knowledge base and both schemas have one committed copy each (`App/data`, `App/schema`) that the build serves; the import regression test reads compressed fixture packs instead of `git show`; CI cross-checks the built-in JSON Schema validator against Ajv, rejects schema keywords it does not enforce, and fails if validation warnings of any type rise above the budget in `App/scripts/warning-budget.json`. Remaining: align the status, roadmap and changelog.
+5. **Start the reviewed pilot.** Name a reviewer for each of R01–R10; split their steps into atomic steps; accept or correct every claim with a written rationale; complete one physical replication.
+6. **Maintain the [static demo](https://kenvesul.github.io/human-vault-project/).** GitHub Pages serves the filtered collection. The deployment workflow verifies the public pack before upload. CI tests the title index and offline loading. The demo's review panel is read-only: visitors can read the acceptance workflow but cannot accept claims. Records have shareable links (`#/node/PA000002`) for outreach and citation.
+7. **One European partner early.** Bring one partner of §10 Phase 5 forward: approach one content partner (experimental archaeology) and one research-data librarian at the same time, once steps 2 and 3 are done. Many titles and sources cite US-only standards (NMAC, USCG, OSHA, USDA, NIST, US Army manuals); adding the EN or ISO equivalent and taking standards out of titles is a content task for the pilot. Archive the cleaned release on Zenodo and add its DOI to `CITATION.cff`.
+8. **Settle §11** as each becomes blocking: hosting before the first release, entity and funding before the first grant, final name before registration.
+9. Keep the backup discipline: run a fresh-profile restore from the [local setup and backup guide](App/README.md) before relying on the browser workspace.
 
 ---
 
@@ -298,7 +300,7 @@ In order. The first three are small and remove the issues every outside reviewer
 Three independent reviews of the public repository (15 December 2026) were assessed against this document. Their verifiable claims were checked against the repository: the bundled knowledge base holds 1,422 claims, 1,385 AI-inferred and none human-accepted, with 541 AI claims self-rated `high`; there is no LICENSE, CONTRIBUTING or `.github` folder; the setup guide contains a personal Windows path; the knowledge base and schema are each committed twice.
 
 **Accepted (now in §3.3, §4, §5, §6, §8, §10, §13):**
-- The AI-drafted knowledge base contradicted the human-only Genesis rule. Resolved by changing the rule (§4) and adding enforceable provenance rules (§3.3), not by deleting the drafts.
+- The AI-drafted knowledge base contradicted the human-only Genesis rule. Resolved by changing the rule (§4) and adding enforceable provenance rules (§3.3), not by deleting the drafts. The data was brought in line with the rules on 2026-12-16 (see the next review below).
 - Missing licence files; separate content and code licences.
 - Credibility first: a small reviewed pilot before expanding content.
 - Atomic steps with their own cues and failure modes.
@@ -318,6 +320,23 @@ Three independent reviews of the public repository (15 December 2026) were asses
 - *Add cycle detection and build-order generation.* The application [checks prerequisite cycles](App/src/domain/validation/graph.ts) and [orders prerequisite chains](App/src/domain/dependencies.ts).
 - *Add an interactive graph view.* A graph view exists; Build Mode (Phase 3) is the missing maker experience, not another visualization.
 - *Bridge the Vault to a personal local-AI assistant as a priority.* Out of scope until the dataset has reviewed content; a JSON-LD export (Phase 5) serves any such tool later.
+
+### Demo and code review, 16 December 2026
+
+A fourth review tested the live demo and the code. It found that the data had not yet followed the rule change above, and several problems the earlier reviews missed. Its verifiable claims were checked and were correct.
+
+**Accepted and done (§13 steps 2–4 and 6):**
+- Wrong source metadata. Four DOIs were wrong: one did not exist, one led to an unrelated paper, and two came with the wrong authors or journal. One paper had the wrong title and authors, one ISBN was wrong, and one standard's title was wrong. Corrected against Crossref and Open Library; sources gained `verifiedBy` and `verifiedAt` for the human check that a registry cannot do.
+- AI confidence and labels in the data: 541 `high` and 841 `medium` self-ratings, boilerplate rationales and 37 AI unknowns labelled `human`. Fixed in the generator and enforced by the validator.
+- One-click bulk acceptance, open to any demo visitor. Replaced by one-claim-at-a-time acceptance with a required note and a reviewer profile; read-only in the demo; the review panel sits below the record so readers see the content first.
+- Demo safety-screen gaps: the rule written down as a checklist and applied to every visible draft, which hid ten more (the review's seven for drinking water, boats, open flame, lead solder and radio transmission, plus three it did not list: a pressurised solar water heater, a battery-bank power supply and a titration using lye), and hidden-node text removed from taxonomy proposals and glossary-cited source notes.
+- A test that read old packs from git history, duplicate data and schema files, a JSON Schema validator that silently skipped keywords, and an unbudgeted warning count.
+- Quick wins: an introduction with three "start here" records, shareable record links, a cover image cut from 474 kB to 79 kB, a lazily loaded graph, editor and catalogue (script loaded by the first screen down from 489 kB to 349 kB, 142 kB to 110 kB gzipped), and an accessibility pass (no axe violations on the main screens).
+
+**Not yet done:**
+- *Move the thermosiphon water heater (EA000002) out of Electronics.* The branch is part of the permanent node ID, so moving it means a new ID and an archived EA000002 that points to it. That is a maintainer's decision about identity, not a quick fix. The node is now hidden from the demo under the checklist, so the misfiled record no longer shows there.
+- *EN and ISO equivalents for US standards* — a content task for the pilot (§13 step 7).
+- *Record the exact model ID* used for the drafts (§13 step 2).
 
 ---
 

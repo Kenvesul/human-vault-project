@@ -158,6 +158,14 @@ export function shapeDiagnostics(value: unknown): Diagnostic[] {
     );
     enumeration(source.rights, ['unknown', 'reference-only', 'reuse-permitted'], `${at}.rights`);
     if (source.accessedAt !== '') date(source.accessedAt, `${at}.accessedAt`);
+    const verifiedBy = source.verifiedBy === undefined ? '' : source.verifiedBy;
+    const verifiedAt = source.verifiedAt === undefined ? '' : source.verifiedAt;
+    if (string(verifiedBy, `${at}.verifiedBy`) && string(verifiedAt, `${at}.verifiedAt`)) {
+      if (verifiedAt !== '' && (!ISO_DATE_OR_TIMESTAMP.test(verifiedAt) || !Number.isFinite(Date.parse(verifiedAt))))
+        error(`${at}.verifiedAt`, 'Expected an ISO date (YYYY-MM-DD) or ISO 8601 timestamp.');
+      if (Boolean(verifiedBy.trim()) !== Boolean(verifiedAt.trim()))
+        error(`${at}.verifiedBy`, 'Record both the human who verified this source and the date of the check.');
+    }
   });
   array(value.reviews, 'reviews', (review, at) => {
     if (!object(review, at)) return;

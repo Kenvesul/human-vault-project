@@ -24,6 +24,27 @@ test('The public index and the imported demo contain exactly the permitted refer
     ...node.tools, ...[...node.inputs, ...node.outputs].map(item => item.glossaryId),
   ]));
   assert.deepEqual(new Set(vault.glossary.map(term => term.id)), termIds);
+
+  // Nothing written about held-back nodes reaches the demo through proposals or source notes.
+  const demoVault = JSON.parse(demo.demoJson).vault;
+  assert.equal(demoVault.taxonomyProposals, undefined);
+  const nodeCited = new Set(demoVault.nodes.flatMap(node => JSON.stringify(node).match(/"src-[^"]+"/g) ?? []).map(id => id.slice(1, -1)));
+  for (const source of demoVault.sources) if (!nodeCited.has(source.id)) assert.equal(source.notes, '', source.id);
+  const { vault: fullVault } = JSON.parse(await readFile(new URL('../data/human-vault-knowledge-base.json', import.meta.url), 'utf8'));
+  for (const node of fullVault.nodes.filter(item => hidden.has(item.id))) {
+    assert.ok(!demo.demoJson.includes(node.title), `Held-back title leaked: ${node.title}`);
+    assert.ok(!demo.demoJson.includes(node.summary.text), `Held-back summary leaked: ${node.id}`);
+  }
+});
+
+test('Every demo exclusion names a reason, and the safety checklist is written down', async () => {
+  const { checklist, excluded } = JSON.parse(await readFile(new URL('../demo/excluded-nodes.json', import.meta.url), 'utf8'));
+  assert.ok(Array.isArray(checklist) && checklist.length >= 5);
+  assert.equal(new Set(excluded.map(entry => entry.id)).size, excluded.length);
+  for (const entry of excluded) assert.ok(entry.reason.trim(), entry.id);
+  // Drinking water, open flame, boats, radio transmission and toxic metals (December 2026 review).
+  for (const id of ['AC000002', 'MD000003', 'FA000002', 'FB000001', 'MC000002', 'SA000002', 'EE000002'])
+    assert.ok(excluded.some(entry => entry.id === id), id);
 });
 
 test('Search supports mixed fields in any order without changing the collection order', () => {

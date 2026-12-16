@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react';
 import type { Claim, SourceRecord } from '../model';
 import { appendModelVersion, claimMateriallyChanged } from '../domain';
 import { safeHttpUrl } from './workbenchUrls';
+import { isSourceVerified } from '../sourceStatus';
 
 interface ClaimEditorProps {
   label: string;
@@ -181,14 +182,11 @@ export default function ClaimEditor({ label, claim, onChange, sources, baselineC
                   <input value={claim.modelVersion} onChange={event => update({ modelVersion: event.target.value })} />
                 </label>
               )}
-              <label className="field">
-                Accepted by
-                <input
-                  value={claim.acceptedBy}
-                  onChange={event => update({ acceptedBy: event.target.value })}
-                  placeholder="Named human reviewer; leave empty until reviewed"
-                />
-              </label>
+              <p className="muted small">
+                {claim.acceptedBy.trim()
+                  ? `Accepted by ${claim.acceptedBy}. Editing this claim clears the acceptance.`
+                  : 'Not yet accepted. Accept AI claims from the Human review panel at the end of the record, with a note on what you checked.'}
+              </p>
             </>
           )}
           {claim.origin !== 'ai-inferred' && claim.acceptedBy && <p className="muted">Acceptance recorded by: {claim.acceptedBy}</p>}
@@ -198,12 +196,13 @@ export default function ClaimEditor({ label, claim, onChange, sources, baselineC
   );
 }
 
-export function ClaimView({ label, claim, sources, staleAcceptance }: Omit<ClaimEditorProps, 'onChange' | 'baselineClaim'> & { staleAcceptance?: boolean }) {
+export function ClaimView({ label, claim, sources, staleAcceptance, headingLevel = 4 }: Omit<ClaimEditorProps, 'onChange' | 'baselineClaim'> & { staleAcceptance?: boolean; headingLevel?: 3 | 4 }) {
+  const Heading = headingLevel === 3 ? 'h3' : 'h4';
   const aiPending = claim.origin === 'ai-inferred' && Boolean(claim.text?.trim()) && (!claim.acceptedBy.trim() || Boolean(staleAcceptance));
   return (
     <div className="claim-view stack">
       <div className="row between">
-        <h4>{label}</h4>
+        <Heading>{label}</Heading>
         <span className={`badge ${aiPending ? 'ai-pending' : ''}`}>
           {claim.origin}
           {staleAcceptance ? ' · edited since acceptance (re-review required)' : aiPending ? ' · awaiting human review' : ''}
@@ -219,10 +218,12 @@ export function ClaimView({ label, claim, sources, staleAcceptance }: Omit<Claim
         {claim.acceptedBy && !staleAcceptance && <span>Accepted by {claim.acceptedBy}</span>}
         {claim.acceptedBy && staleAcceptance && <span className="muted">Prior acceptance ({claim.acceptedBy}) superseded by edit</span>}
       </div>
-      {aiPending && (
+      {aiPending && (claim.confidence === 'medium' || claim.confidence === 'high') && (
         <details>
-          <summary>Original AI confidence estimate</summary>
-          <p className="small muted">The draft records {claim.confidence} confidence. No human reviewer has confirmed this estimate.</p>
+          <summary>Confidence set by the AI in an older draft</summary>
+          <p className="small muted">
+            This revision stores {claim.confidence} confidence chosen by the AI that drafted it. Unaccepted AI drafts are capped at low confidence, so this value carries no weight. Load the current reference collection to get the corrected revision.
+          </p>
           {claim.confidenceRationale && <p className="small muted">{claim.confidenceRationale}</p>}
         </details>
       )}
@@ -236,6 +237,7 @@ export function ClaimView({ label, claim, sources, staleAcceptance }: Omit<Claim
               <li key={sourceId}>
                 {url ? <a href={url} target="_blank" rel="noopener noreferrer">{source?.title}</a> : source?.title ?? `Missing source: ${sourceId}`}
                 {source?.locator && <span className="muted"> · {source.locator}</span>}
+                {source && !isSourceVerified(source) && <span className="muted"> · citation not yet checked by a person</span>}
               </li>
             );
           })}

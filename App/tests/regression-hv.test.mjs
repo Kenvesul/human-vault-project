@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import {
   acceptAiClaimsInGlossary,
@@ -270,11 +270,11 @@ test('03B · transfer: exact UTF-8 20 MiB boundary (20,971,519 / 20,971,520 / 20
   assert.equal(restored.vault.nodes.length, 1);
 });
 
-test('03C · transfer & storage: 65x14 (910 revisions, >21 MiB) multipart roundtrip and corruption/reorder/missing-part handling', async () => {
+test('03C · transfer & storage: 65x17 (1,105 revisions, >21 MiB) multipart roundtrip and corruption/reorder/missing-part handling', async () => {
   const kbEnvelope = JSON.parse(await readFile(new URL('../data/human-vault-knowledge-base.json', import.meta.url), 'utf8'));
   const bigVault = structuredClone(kbEnvelope.vault);
   for (const orig of kbEnvelope.vault.nodes) {
-    for (let v = 2; v <= 14; v += 1) {
+    for (let v = 2; v <= 17; v += 1) {
       bigVault.nodes.push({
         ...structuredClone(orig),
         revisionId: `${orig.revisionId}-${v}`,
@@ -284,7 +284,7 @@ test('03C · transfer & storage: 65x14 (910 revisions, >21 MiB) multipart roundt
       });
     }
   }
-  assert.equal(bigVault.nodes.length, 910);
+  assert.equal(bigVault.nodes.length, 1105);
   const serialized = serializeBackup(bigVault);
   assert.ok(Buffer.byteLength(serialized, 'utf8') > MAX_IMPORT_BYTES);
 
@@ -295,7 +295,7 @@ test('03C · transfer & storage: 65x14 (910 revisions, >21 MiB) multipart roundt
   // Reordered parts succeed and match source record-for-record.
   const reversed = [bundle.parts[bundle.parts.length - 1].json, ...bundle.parts.slice(0, -1).map(p => p.json).reverse(), bundle.manifestJson];
   const restored = prepareLargeArchiveImport(reversed, makeInitialVault());
-  assert.equal(restored.vault.nodes.length, 910);
+  assert.equal(restored.vault.nodes.length, 1105);
   // Compare indexed by revisionId (mergeVersionedCollection orders by logical id then version).
   const byRev = list => new Map(list.map(item => [item.revisionId, item]));
   const restNodes = byRev(restored.vault.nodes);
@@ -659,33 +659,48 @@ test('09A / 09B / 09C · compatibility & schema: historical 20->65 and divergent
   const currentKbText = await readFile(new URL('../data/human-vault-knowledge-base.json', import.meta.url), 'utf8');
   const schema = JSON.parse(await readFile(new URL('../schema/human-vault-v2.schema.json', import.meta.url), 'utf8'));
 
-  // 09A: Upgrade from historical Git packs (0b5b0f2 and c44c06c).
-  const pack20Text = execFileSync('git', ['show', '0b5b0f2:App/data/human-vault-knowledge-base.json'], { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 });
-  const pack65OldText = execFileSync('git', ['show', 'c44c06c:App/data/human-vault-knowledge-base.json'], { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 });
+  // 09A: Upgrade from historical packs, stored as fixtures so the test needs no Git history.
+  const pack = async (name) => gunzipSync(await readFile(new URL(`./fixtures/packs/${name}`, import.meta.url))).toString('utf8');
+  // Mirrors BackupDialog "Accept all proposed".
+  const acceptAll = (conflicts) => Object.fromEntries(conflicts.map(c => [
+    c.key,
+    c.recommendedResolution ?? ['accept-as-new-version', 'import-as-copy', 'rebind-to-existing', 'accept-incoming'].find(a => c.allowedResolutions.includes(a)) ?? c.allowedResolutions[0],
+  ]));
+  const conflictsOf = (text, dest) => {
+    try { prepareImport(text, dest); } catch (e) { if (e instanceof ImportConflictError) return e; throw e; }
+    assert.fail('Expected the corrected reference pack to conflict with an earlier release.');
+  };
+  const countBy = (conflicts) => conflicts.reduce((acc, c) => ({ ...acc, [c.entityType]: (acc[c.entityType] ?? 0) + 1 }), {});
 
-  const dest20 = prepareImport(pack20Text, makeInitialVault()).vault;
-  const upgrade20 = prepareImport(currentKbText, dest20);
-  assert.equal(upgrade20.additionCounts?.nodes, 45);
-  assert.equal(upgrade20.additionCounts?.glossary, 91);
-  assert.equal(upgrade20.additionCounts?.sources, 33);
+  // The first 20-node pack: 45 nodes are new; the 20 shared nodes and 46 terms were corrected since.
+  const dest20 = prepareImport(await pack('pack-0b5b0f2-20-nodes.json.gz'), makeInitialVault()).vault;
+  const err20 = conflictsOf(currentKbText, dest20);
+  assert.deepEqual(countBy(err20.conflicts), { node: 20, glossary: 46, source: 6 });
+  assert.ok(err20.knownPackDivergence);
+  const upgrade20 = prepareImport(currentKbText, dest20, acceptAll(err20.conflicts));
+  assert.equal(upgrade20.additionCounts?.nodes, 65);
+  assert.equal(upgrade20.additionCounts?.glossary, 137);
+  assert.equal(upgrade20.additionCounts?.sources, 39); // 33 new + 6 corrected copies
   assert.equal(upgrade20.additionCounts?.reviews, 0);
+  assert.equal(upgrade20.diagnostics.filter(d => d.severity === 'error').length, 0);
+  assert.equal(prepareImport(currentKbText, upgrade20.vault).noChanges, true);
 
-  const dest65Old = prepareImport(pack65OldText, makeInitialVault()).vault;
-  let divErr;
-  try { prepareImport(currentKbText, dest65Old); } catch (e) { divErr = e; }
-  assert.ok(divErr instanceof ImportConflictError);
-  assert.equal(divErr.conflicts.length, 32);
-  assert.ok(divErr.knownPackDivergence);
-
-  // Adopting all 32 conflicts reconciles cleanly, and retrying currentKbText is idempotent (0 conflicts, no-op!).
-  const adoptChoices = {};
-  for (const c of divErr.conflicts) {
-    adoptChoices[c.key] = c.allowedResolutions.includes('accept-as-new-version') ? 'accept-as-new-version' : 'import-as-copy';
+  // The 65-node packs: every node and term changed. Sources whose only difference is the
+  // generated access date are kept silently; corrected sources arrive as copies.
+  for (const [name, expected, copies] of [
+    ['pack-c44c06c-65-nodes.json.gz', { node: 65, glossary: 136, source: 11, 'taxonomy-proposal': 1 }, 11],
+    ['pack-4965f3a-65-nodes.json.gz', { node: 65, glossary: 137, source: 7 }, 7],
+  ]) {
+    const dest = prepareImport(await pack(name), makeInitialVault()).vault;
+    const divErr = conflictsOf(currentKbText, dest);
+    assert.deepEqual(countBy(divErr.conflicts), expected, name);
+    assert.match(divErr.knownPackDivergence?.title ?? '', /Newer release of the reference collection/);
+    const reconciled = prepareImport(currentKbText, dest, acceptAll(divErr.conflicts));
+    assert.equal(reconciled.diagnostics.filter(d => d.severity === 'error').length, 0, name);
+    assert.equal(reconciled.vault.sources.filter(s => s.id.endsWith('-import-1')).length, copies, name);
+    // Retrying is idempotent: no conflicts, no changes.
+    assert.equal(prepareImport(currentKbText, reconciled.vault).noChanges, true, name);
   }
-  const reconciled = prepareImport(currentKbText, dest65Old, adoptChoices);
-  assert.equal(reconciled.diagnostics.filter(d => d.severity === 'error').length, 0);
-  const retry = prepareImport(currentKbText, reconciled.vault);
-  assert.equal(retry.noChanges, true);
 
   // 09B: Schema & runtime parity mutations.
   const base = buildRichVault();

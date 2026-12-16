@@ -1,42 +1,49 @@
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
+import Ajv2020 from 'ajv/dist/2020.js';
 import { validateVault, latestGlossary, latestTaxonomyProposals } from '../src/domain.ts';
 import { validateAgainstJsonSchema, validateMetaSchemaShape } from '../src/schemaValidator.ts';
 import { serializePublicationExport, validatePublicationPackage } from '../src/transfer.ts';
+import { isSourceVerified } from '../src/sourceStatus.ts';
 
 function sha256(buf) {
   return createHash('sha256').update(buf).digest('hex').toUpperCase();
 }
 
-const [
-  dataKbBuf,
-  publicKbBuf,
-  v2SchemaBuf,
-  publicV2SchemaBuf,
-  pubSchemaBuf,
-  publicPubSchemaBuf,
-] = await Promise.all([
+// Each served file has one committed source (scripts/served-files.ts), so there are no copies to compare.
+const [dataKbBuf, v2SchemaBuf, pubSchemaBuf, budgetBuf] = await Promise.all([
   readFile(new URL('../data/human-vault-knowledge-base.json', import.meta.url)),
-  readFile(new URL('../public/data/knowledge-base.json', import.meta.url)),
   readFile(new URL('../schema/human-vault-v2.schema.json', import.meta.url)),
-  readFile(new URL('../public/schema/human-vault-v2.schema.json', import.meta.url)),
   readFile(new URL('../schema/human-vault-publication-v2.schema.json', import.meta.url)),
-  readFile(new URL('../public/schema/human-vault-publication-v2.schema.json', import.meta.url)),
+  readFile(new URL('./warning-budget.json', import.meta.url)),
 ]);
-
-assert.equal(sha256(dataKbBuf), sha256(publicKbBuf), 'data/human-vault-knowledge-base.json and public/data/knowledge-base.json must match byte-for-byte');
-assert.equal(sha256(v2SchemaBuf), sha256(publicV2SchemaBuf), 'schema/human-vault-v2.schema.json and public/schema/human-vault-v2.schema.json must match byte-for-byte');
-assert.equal(sha256(pubSchemaBuf), sha256(publicPubSchemaBuf), 'schema/human-vault-publication-v2.schema.json and public/schema/human-vault-publication-v2.schema.json must match byte-for-byte');
 
 const v2Schema = JSON.parse(v2SchemaBuf.toString('utf8'));
 const pubSchema = JSON.parse(pubSchemaBuf.toString('utf8'));
 assert.deepEqual(validateMetaSchemaShape(v2Schema), [], 'v2 schema meta-shape invalid');
 assert.deepEqual(validateMetaSchemaShape(pubSchema), [], 'publication schema meta-shape invalid');
 
+// Cross-check the built-in validator against Ajv, a full Draft 2020-12 implementation, so a
+// schema keyword the built-in one ignores cannot pass unnoticed.
+const ajv = new Ajv2020({ allErrors: true, strict: true, strictRequired: false, validateFormats: false });
+const ajvV2 = ajv.compile(v2Schema);
+const ajvPub = ajv.compile(pubSchema);
+function bothValidators(label, instance, schema, ajvValidate, shouldPass = true) {
+  const builtIn = validateAgainstJsonSchema(instance, schema);
+  const ajvOk = ajvValidate(instance);
+  if (shouldPass) {
+    assert.deepEqual(builtIn, [], `${label} failed JSON Schema validation (built-in)`);
+    assert.ok(ajvOk, `${label} failed JSON Schema validation (Ajv): ${ajv.errorsText(ajvValidate.errors)}`);
+  } else {
+    assert.notEqual(builtIn.length, 0, `${label} must not validate (built-in)`);
+    assert.equal(ajvOk, false, `${label} must not validate (Ajv)`);
+  }
+}
+
 const kbEnvelope = JSON.parse(dataKbBuf.toString('utf8'));
-assert.deepEqual(validateAgainstJsonSchema(kbEnvelope, v2Schema), [], 'KB backup envelope failed JSON Schema v2 validation');
-assert.deepEqual(validateAgainstJsonSchema(kbEnvelope.vault, v2Schema), [], 'KB raw vault failed JSON Schema v2 validation');
+bothValidators('KB backup envelope', kbEnvelope, v2Schema, ajvV2);
+bothValidators('KB raw vault', kbEnvelope.vault, v2Schema, ajvV2);
 
 const diagnostics = validateVault(kbEnvelope.vault);
 const errors = diagnostics.filter(d => d.severity === 'error');
@@ -48,11 +55,36 @@ assert.equal(kbEnvelope.vault.glossary.length, 137, 'KB must have 137 glossary r
 assert.equal(kbEnvelope.vault.sources.length, 55, 'KB must have 55 sources');
 assert.equal(kbEnvelope.vault.reviews.length, 0, 'KB must have 0 reviews');
 assert.equal(latestTaxonomyProposals(kbEnvelope.vault).length, 6, 'KB must have 6 taxonomy proposals');
-assert.equal(warnings.length, 1926, 'KB warning count must match 1,926 baseline');
+
+// Warnings are honest review debt, not failures, but the count must never grow unnoticed.
+// Lower the budget in scripts/warning-budget.json when review work brings a group down.
+const budget = JSON.parse(budgetBuf.toString('utf8'));
+const warningGroup = message =>
+  message.startsWith('AI-inferred content needs') ? 'ai-claim-awaiting-acceptance'
+  : /^Glossary term \S+ is awaiting review/.test(message) ? 'glossary-term-awaiting-review'
+  : message.startsWith('Unknown:') ? 'documented-unknown'
+  : 'other';
+const groups = { 'ai-claim-awaiting-acceptance': 0, 'glossary-term-awaiting-review': 0, 'documented-unknown': 0, other: 0 };
+for (const warning of warnings) groups[warningGroup(warning.message)] += 1;
+console.log('KB warnings by type:');
+for (const [group, count] of Object.entries(groups)) {
+  const allowed = budget.warnings[group] ?? 0;
+  console.log(`  ${group}: ${count} (budget ${allowed})`);
+  assert.ok(count <= allowed, `KB warnings of type "${group}" rose to ${count}, above the budget of ${allowed}. Fix the new warnings, or raise the budget in scripts/warning-budget.json with a reason in the commit message.`);
+  if (count < allowed) console.log(`  ::notice title=Warning budget::"${group}" fell to ${count}; lower its budget in scripts/warning-budget.json to lock in the progress.`);
+}
+
+// A DOI or ISBN looks authoritative even when no person has opened it. Say so in CI.
+const bibliographic = kbEnvelope.vault.sources.filter(source => /\b10\.\d{4,9}\/|ISBN/i.test(`${source.url} ${source.locator}`));
+const unchecked = bibliographic.filter(source => !isSourceVerified(source));
+if (unchecked.length) {
+  console.log(`::warning title=Unverified citations::${unchecked.length} of ${bibliographic.length} sources with a DOI or ISBN have no named human check (verifiedBy). Run npm run check:sources and see docs/SOURCE_CHECK.md.`);
+  console.log(`  Unchecked: ${unchecked.map(source => source.id).join(', ')}`);
+}
 
 const pubObj = JSON.parse(serializePublicationExport(kbEnvelope.vault, { publicationVersion: 2, packageMode: 'self-contained' }));
-assert.deepEqual(validateAgainstJsonSchema(pubObj, pubSchema), [], 'Publication export failed publication JSON Schema validation');
+bothValidators('Publication export', pubObj, pubSchema, ajvPub);
 assert.deepEqual(validatePublicationPackage(pubObj), [], 'Publication export failed internal package consistency check');
-assert.notEqual(validateAgainstJsonSchema(pubObj, v2Schema).length, 0, 'Publication package must not validate as a raw workspace backup');
+bothValidators('Publication package read as a workspace backup', pubObj, v2Schema, ajvV2, false);
 
-console.log(`Artifacts verified: KB SHA-256 ${sha256(dataKbBuf)} · 65 nodes · 136/137 glossary · 55 sources · 0 errors · ${warnings.length} warnings · schemas aligned.`);
+console.log(`Artifacts verified: KB SHA-256 ${sha256(dataKbBuf)} · 65 nodes · 136/137 glossary · 55 sources · 0 errors · ${warnings.length} warnings within budget · built-in and Ajv schema validation agree.`);

@@ -75,7 +75,9 @@ The reader resolves exact pinned dependency targets (`resolveNodeRevision`), dis
 
 ## Validation and evidence tiers
 
-`validateVault` checks the shape of the data before following references. Each diagnostic includes a severity, path and message. Errors block storage and export. Warnings identify gaps that a contributor can address later. The [artifact verifier](../scripts/verify-artifacts.mjs) also checks release data against the published JSON schemas.
+`validateVault` checks the shape of the data before following references. Each diagnostic includes a severity, path and message. Errors block storage and export. Warnings identify gaps that a contributor can address later. The [artifact verifier](../scripts/verify-artifacts.mjs) also checks release data against the published JSON schemas, with both the built-in validator and Ajv, and holds each type of warning to a budget.
+
+The [AI provenance rules](../src/domain/validation/provenance.ts) take a policy. Under `{ policy: 'reference' }`, used by the knowledge-base generator, the demo pack builder and the tests, an unaccepted AI claim above `low` confidence, or a claim labelled `human` whose contributor or model names an AI pipeline, is an error. Under the default `workspace` policy the same findings are warnings, because revisions are immutable and a workspace imported from an older pack must still load and save. Sources may carry `verifiedBy` and `verifiedAt`, set only when a named person has opened the source and confirmed the record; both or neither must be present.
 
 The domain modules import each other directly. Storage and evidence checks share [record comparison](../src/domain/equality.ts) so that a change of property order cannot invalidate a review. The domain has no dependency on the repository.
 
