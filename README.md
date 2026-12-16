@@ -25,7 +25,7 @@ Both editions are single-user apps. Records stay in IndexedDB in the current bro
 
 Version 0.2.0 uses workspace schema 2. All 1,422 claims in the full collection are AI drafts marked `ai-inferred`: 1,385 at `low` confidence and 37 explicit unknowns. **No claim has been accepted by a named human reviewer yet.** Acceptance is one claim at a time, with a note on what the reviewer checked.
 
-The 9 cited DOIs match their Crossref records, after seven source records were corrected in December 2026. **No source has yet been opened and checked by a person.** The app marks each one "Citation not yet checked by a person" until someone records that check. See the [source check report](App/docs/SOURCE_CHECK.md), the [review policy](FOUNDATION.md) and the [ten-topic pilot](App/docs/CONTENT_PILOT.md).
+Twelve DOIs and three of four ISBNs match their Crossref and Open Library records, after seven source records were corrected in December 2026; the fourth ISBN's year disagrees with the catalogue. **No source has yet been opened and checked by a person.** International standards (ISO, IEC, EN) are listed first, beside the US sources they parallel; no claim cites them until a reviewer has read them. The app marks each one "Citation not yet checked by a person" until someone records that check. See the [source check report](App/docs/SOURCE_CHECK.md), the [review policy](FOUNDATION.md) and the [ten-topic pilot](App/docs/CONTENT_PILOT.md).
 
 ## Quick start
 

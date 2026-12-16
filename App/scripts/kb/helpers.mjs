@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto';
 
 export const GENERATED_AT = '2026-11-28T18:00:00.000Z';
-export const MODEL_VERSION = 'Gemini 4 Neon (Reputable-Source Distillation)';
+// The model that drafted the collection, as confirmed by the maintainer on 2026-12-16. Packs released
+// before then recorded it as "Gemini 4 Neon (Reputable-Source Distillation)"; the suffix described the
+// pipeline, which CONTRIBUTOR already names.
+export const MODEL_VERSION = 'Gemini 4 Neon';
 export const CONTRIBUTOR = 'AI Research Distillation (reputable primary sources)';
 
 export function detUuid(seed) {

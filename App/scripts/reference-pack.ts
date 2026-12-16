@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { latestNodes, validateVault } from '../src/domain.ts';
-import { collectSourceIds, serializeBackup } from '../src/transfer.ts';
+import { collectSourceIds, serializeBackup, withCounterparts } from '../src/transfer.ts';
 import type { Vault } from '../src/model.ts';
 
 const readJson = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
@@ -26,13 +26,19 @@ export function referencePack(demo: boolean) {
     for (const id of drop) delete vault.positions[id];
     vault.glossary = vault.glossary.filter(term => terms.has(term.id));
     const sources = collectSourceIds(vault.nodes, vault.glossary);
-    vault.sources = vault.sources.filter(source => sources.has(source.id));
+    // Also keep the international standards listed as counterparts of the sources that remain.
+    vault.sources = withCounterparts(vault.sources, sources);
     // A visible glossary term can cite a source that otherwise only held-back nodes use. Keep the
     // citation, so provenance stays true, but drop the AI-written description of the source.
     const citedByNodes = collectSourceIds(vault.nodes, []);
-    vault.sources = vault.sources.map(source => (citedByNodes.has(source.id) ? source : { ...source, notes: '' }));
+    vault.sources = vault.sources.map(source =>
+      citedByNodes.has(source.id) || source.counterpartOf?.some(id => citedByNodes.has(id)) ? source : { ...source, notes: '' },
+    );
     // Taxonomy proposals describe the whole collection, held-back topics included.
     delete vault.taxonomyProposals;
+    // An alias would name a held-back node's ID.
+    vault.legacyAliases = vault.legacyAliases?.filter(alias => !drop.has(alias.legacyId) && !drop.has(alias.canonicalId));
+    if (!vault.legacyAliases?.length) delete vault.legacyAliases;
 
     const errors = validateVault(vault, { policy: 'reference' }).filter(d => d.severity === 'error');
     assert.deepEqual(errors, [], 'Invalid demo knowledge base');
@@ -40,6 +46,8 @@ export function referencePack(demo: boolean) {
 
   return {
     index: latestNodes(vault).map(({ id, title, epoch, tags }) => ({ id, title, epoch, tags })),
+    // Moved nodes, so that a link to an old ID can find the new record before the pack is loaded.
+    aliases: (vault.legacyAliases ?? []).filter(alias => alias.kind === 'node').map(({ legacyId, canonicalId }) => ({ legacyId, canonicalId })),
     demoJson: demo ? serializeBackup(vault, { exportedAt }) : null,
   };
 }

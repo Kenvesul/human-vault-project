@@ -3,7 +3,7 @@ import { SCHEMA_VERSION } from '../../model.ts';
 import { formatCitation, validateVault } from '../../domain.ts';
 import { VaultValidationError } from '../../repository.ts';
 import { measureUtf8Bytes } from '../encoding.ts';
-import { collectSourceIds } from '../citations.ts';
+import { collectSourceIds, withCounterparts } from '../citations.ts';
 import type { PublicationOptions, PublicationNodeManifest, PublicationPreview } from './types.ts';
 import {
   hasUnacceptedAiClaim,
@@ -70,7 +70,7 @@ export function previewPublicationExport(vault: Vault, options: PublicationOptio
   const rawIncludedGlossary = [...includedGlossaryMap.values()].sort((a, b) => a.id.localeCompare(b.id) || a.version - b.version);
 
   const includedSourceIds = collectSourceIds(rawIncludedNodes, rawIncludedGlossary);
-  const rawIncludedSources = vault.sources.filter(s => includedSourceIds.has(s.id));
+  const rawIncludedSources = withCounterparts(vault.sources, includedSourceIds);
   const rawIncludedReviews = vault.reviews.filter(r => includedNodeRevs.has(r.revisionId));
 
   const emittedNodes = rawIncludedNodes.map(n => sanitizeNodeForPublication(n, options));

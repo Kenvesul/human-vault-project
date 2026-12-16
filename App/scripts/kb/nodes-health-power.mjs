@@ -4,7 +4,7 @@ export const HEALTH_POWER_NODES = [
   // First Aid & Emergency Hygiene (4 nodes)
   makeNode({
     id: 'CA000002',
-    title: 'WHO Reduced-Osmolarity Oral Rehydration Solution (ORS)',
+    title: 'Reduced-Osmolarity Oral Rehydration Solution (ORS)',
     epoch: 'Information',
     tags: ['Chemical', 'Survival'],
     sources: ['src-who-unicef-ors', 'src-who-hwts-2011'],
@@ -343,7 +343,7 @@ export const HEALTH_POWER_NODES = [
 
   makeNode({
     id: 'ED000001',
-    title: 'AC Power Transformation, Transformers & OSHA Earth-Fault Safety',
+    title: 'AC Power Transformation, Transformers & Earth-Fault Safety',
     epoch: 'Industrial',
     tags: ['Energy', 'Infrastructure'],
     sources: ['src-openstax-em-induction', 'src-osha-electrical'],

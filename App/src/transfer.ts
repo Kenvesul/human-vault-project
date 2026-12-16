@@ -1,7 +1,7 @@
 /** Public transfer API shared by the app, local scripts and Node tests. */
 export { EPOCHS, MAJORS, SENSES, TAGS } from './model.ts';
 export { measureUtf8Bytes, sha256Hex } from './transfer/encoding.ts';
-export { collectSourceIds } from './transfer/citations.ts';
+export { collectSourceIds, withCounterparts } from './transfer/citations.ts';
 
 export { MAX_IMPORT_BYTES, serializeBackup, inspectBackupSize, createImportSession } from './transfer/backup.ts';
 export {

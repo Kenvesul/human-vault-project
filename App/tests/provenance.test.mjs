@@ -26,7 +26,8 @@ const aiClaim = (overrides = {}) => ({
 });
 
 test('every claim in the bundled collection is labelled ai-inferred with the model recorded', () => {
-  assert.equal(allClaims.length, 1422);
+  // 1,422 drafted claims, plus the claims of the two moved nodes repeated in their new and archived revisions.
+  assert.equal(allClaims.length, 1504);
   const mislabelled = allClaims.filter(({ claim }) => claim.origin !== 'ai-inferred' || claim.modelVersion !== MODEL_VERSION || claim.contributor !== CONTRIBUTOR);
   assert.deepEqual(mislabelled.map(({ id, path }) => `${id}.${path}`), []);
 });
@@ -88,4 +89,21 @@ test('a workspace holding the pre-correction pack still loads and saves, and upg
     .filter(isProvenance)
     .filter((d) => latestIndexes.has(Number(/^nodes\[(\d+)\]/.exec(d.path)?.[1] ?? -1)));
   assert.deepEqual(onLatest, [], 'The latest revision of every node meets the provenance rules after upgrading');
+});
+
+test('a later revision may drop a model description, but never the model itself', () => {
+  const lineageErrors = (modelVersion) => {
+    const vault = structuredClone(kb);
+    const first = vault.nodes.find((node) => node.id === 'PB000002');
+    first.summary.modelVersion = 'Gemini 4 Neon (Reputable-Source Distillation)';
+    const next = structuredClone(first);
+    Object.assign(next, { version: 2, revisionId: '00000000-0000-4000-8000-0000000000b2', createdAt: '2026-12-16T00:00:00.000Z', changeNote: 'Relabel model' });
+    next.summary.modelVersion = modelVersion;
+    vault.nodes.push(next);
+    return validateVault(vault).filter((d) => d.severity === 'error' && /prior model attribution/.test(d.message));
+  };
+  assert.deepEqual(lineageErrors('Gemini 4 Neon'), [], 'dropping the pipeline description keeps the model');
+  assert.deepEqual(lineageErrors('Gemini 4 Neon (another description)'), []);
+  assert.equal(lineageErrors('Some Other Model').length, 1, 'replacing the model is still refused');
+  assert.deepEqual(lineageErrors('Gemini 4 Neon (Reputable-Source Distillation) -> Some Other Model'), [], 'appending a replacement model is allowed');
 });

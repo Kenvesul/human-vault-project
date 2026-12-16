@@ -166,6 +166,11 @@ export function shapeDiagnostics(value: unknown): Diagnostic[] {
       if (Boolean(verifiedBy.trim()) !== Boolean(verifiedAt.trim()))
         error(`${at}.verifiedBy`, 'Record both the human who verified this source and the date of the check.');
     }
+    if (source.counterpartOf !== undefined) {
+      strings(source.counterpartOf, `${at}.counterpartOf`);
+      if (Array.isArray(source.counterpartOf) && !source.counterpartOf.length)
+        error(`${at}.counterpartOf`, 'List at least one source, or leave the field out.');
+    }
   });
   array(value.reviews, 'reviews', (review, at) => {
     if (!object(review, at)) return;

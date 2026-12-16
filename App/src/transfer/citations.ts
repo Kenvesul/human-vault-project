@@ -1,4 +1,4 @@
-import type { GlossaryEntry, VaultNode } from '../model.ts';
+import type { GlossaryEntry, SourceRecord, VaultNode } from '../model.ts';
 
 export function collectSourceIds(nodes: VaultNode[], glossary: GlossaryEntry[]): Set<string> {
   const ids = new Set<string>();
@@ -18,4 +18,16 @@ export function collectSourceIds(nodes: VaultNode[], glossary: GlossaryEntry[]):
     for (const sub of term.substitutions) addClaim(sub);
   }
   return ids;
+}
+
+/**
+ * Keep the international counterparts of the sources a package includes, trimmed to the sources it
+ * includes. A counterpart is cited by no claim, so collectSourceIds alone would drop it.
+ */
+export function withCounterparts(sources: SourceRecord[], included: Set<string>): SourceRecord[] {
+  return sources.flatMap(source => {
+    if (included.has(source.id)) return [source];
+    const counterpartOf = source.counterpartOf?.filter(id => included.has(id)) ?? [];
+    return counterpartOf.length ? [{ ...source, counterpartOf }] : [];
+  });
 }

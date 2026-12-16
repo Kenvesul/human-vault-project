@@ -88,6 +88,7 @@ The author and maintainer should complete this against a particular saved revisi
 - [ ] A named human wrote each Genesis assertion and procedure from inspected evidence; origin labels match the actual history.
 - [ ] Each assertion has a claim location, source ID/locator, responsible contributor, and an evidence-specific confidence rationale in the ledger.
 - [ ] Unknowns have substantive reasons. Placeholder text, guessed values, invented measurements, and unsupported generalizations have not been promoted into facts.
+- [ ] Where an international standard (ISO, IEC, EN) covers the same ground as a national source, the reviewer read it first; claims cite it only where it supports them, and differences in limits between the two are written down (FOUNDATION §3.9).
 - [ ] Quotations and paraphrases are distinguished in supporting notes; attribution, source rights and permission records have been reviewed separately.
 - [ ] Inputs, outputs, tool classifications, glossary definitions, aliases and substitutions reflect inspected evidence; proposed glossary entries receive a recorded human decision.
 - [ ] Safety, failure modes, sensory claims, success criteria and output specifications were assessed by appropriate humans, with limitations preserved. A documentation check is not a safety clearance.
