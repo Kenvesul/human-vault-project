@@ -11,3 +11,17 @@ version: "0.2.0"
 repository-code: "https://github.com/Kenvesul/human-vault-project"
 url: "https://github.com/Kenvesul/human-vault-project"
 license: MIT
+abstract: >-
+  Human Vault is a local-first, open archive of practical know-how. Each record is an
+  append-only, versioned procedure whose claims cite their sources, with AI-drafted content
+  marked as such until a named person accepts it. The bundled reference collection is an
+  AI-drafted sample awaiting expert review.
+keywords:
+  - knowledge preservation
+  - provenance
+  - local-first software
+  - FAIR data
+  - open hardware documentation
+# Zenodo reads this file when its GitHub integration archives a release. After the first
+# archived release, add the concept DOI here, for example:
+# doi: 10.5281/zenodo.NNNNNNN

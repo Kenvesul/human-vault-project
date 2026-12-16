@@ -22,6 +22,9 @@ export {
 export { findStaleAcceptedClaims, getClaimAcceptanceHistory } from './domain/lineage.ts';
 export type { ClaimDecisionHistoryItem } from './domain/lineage.ts';
 export { validateVault, validateNode } from './domain/validation/validate.ts';
+export type { ValidationOptions } from './domain/validation/validate.ts';
+export { provenanceDiagnostics, namesAiPipeline } from './domain/validation/provenance.ts';
+export type { ProvenancePolicy } from './domain/validation/provenance.ts';
 export { getTierFromDiagnostics, getTier, getRecordedTiers } from './domain/evidence.ts';
 export { getPrerequisiteChain, getDependents, getChainBillOfMaterials } from './domain/dependencies.ts';
 export type { PrerequisiteChainItem, DependentRelation, BillOfMaterialsItem } from './domain/dependencies.ts';

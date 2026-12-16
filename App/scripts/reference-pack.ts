@@ -9,7 +9,7 @@ const readJson = (path: string) => JSON.parse(readFileSync(new URL(path, import.
 // Filter before generating either the searchable title index or the downloadable pack.
 // Never include a held-back node's title in the demo's JS bundle.
 export function referencePack(demo: boolean) {
-  const { vault, exportedAt }: { vault: Vault; exportedAt: string } = readJson('../public/data/knowledge-base.json');
+  const { vault, exportedAt }: { vault: Vault; exportedAt: string } = readJson('../data/human-vault-knowledge-base.json');
   if (demo) {
     const { excluded }: { excluded: { id: string }[] } = readJson('../demo/excluded-nodes.json');
     const drop = new Set(excluded.map(entry => entry.id));
@@ -27,8 +27,14 @@ export function referencePack(demo: boolean) {
     vault.glossary = vault.glossary.filter(term => terms.has(term.id));
     const sources = collectSourceIds(vault.nodes, vault.glossary);
     vault.sources = vault.sources.filter(source => sources.has(source.id));
+    // A visible glossary term can cite a source that otherwise only held-back nodes use. Keep the
+    // citation, so provenance stays true, but drop the AI-written description of the source.
+    const citedByNodes = collectSourceIds(vault.nodes, []);
+    vault.sources = vault.sources.map(source => (citedByNodes.has(source.id) ? source : { ...source, notes: '' }));
+    // Taxonomy proposals describe the whole collection, held-back topics included.
+    delete vault.taxonomyProposals;
 
-    const errors = validateVault(vault).filter(d => d.severity === 'error');
+    const errors = validateVault(vault, { policy: 'reference' }).filter(d => d.severity === 'error');
     assert.deepEqual(errors, [], 'Invalid demo knowledge base');
   }
 

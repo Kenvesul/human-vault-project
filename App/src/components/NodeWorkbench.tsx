@@ -24,6 +24,13 @@ import type { Claim, Dependency, Diagnostic, EvidenceTier, ProcedureStep, Resour
 import ClaimEditor, { ClaimView } from './ClaimEditor';
 import { MediaEditor, MediaView } from './WorkbenchMedia';
 import { safeHttpUrl } from './workbenchUrls';
+import SourceVerification from './SourceVerification';
+import AiReviewPanel from './AiReviewPanel';
+import { IS_DEMO } from '../demo';
+import type { ReviewerProfile } from '../reviewerProfile';
+import { acceptanceChangeNote } from '../reviewerProfile';
+import { accessedLabel } from '../sourceStatus';
+import { nodeLink } from '../routes';
 import { useUnsavedChanges } from './useUnsavedChanges';
 
 interface NodeWorkbenchProps {
@@ -128,10 +135,8 @@ export default function NodeWorkbench({
   });
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
-  const [reviewerName, setReviewerName] = useState('');
-  const [acceptanceNote, setAcceptanceNote] = useState('');
-  const [selectedAiPaths, setSelectedAiPaths] = useState<string[] | null>(null);
   const [copiedCitation, setCopiedCitation] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [findingsFilter, setFindingsFilter] = useState<'all' | 'errors' | 'warnings'>('all');
   const [showAllFindings, setShowAllFindings] = useState(false);
 
@@ -213,7 +218,7 @@ export default function NodeWorkbench({
   });
   const disabled = busy || saving;
 
-  async function save(nextRaw: VaultNode) {
+  async function save(nextRaw: VaultNode): Promise<boolean> {
     const next = editing ? reconcileNodeAiAcceptance(creating ? undefined : (baselineNode ?? node!), nextRaw) : nextRaw;
     setSaving(true);
     setMessage('');
@@ -223,10 +228,11 @@ export default function NodeWorkbench({
       onDraftChange?.(null);
       setEditing(false);
       setViewRevision(next.revisionId);
-      setSelectedAiPaths(null);
+      return true;
     } catch (error) {
       onDirtyChange?.(dirty);
       setMessage(error instanceof Error ? error.message : 'The revision could not be saved.');
+      return false;
     } finally {
       setSaving(false);
     }
@@ -384,21 +390,26 @@ export default function NodeWorkbench({
         }))
     : [];
 
-  const activeSelectedPaths = selectedAiPaths === null
-    ? pendingAiClaims.map(p => p.path)
-    : selectedAiPaths.filter(p => pendingAiClaims.some(item => item.path === p));
-
-  async function acceptAiClaims(paths?: string[]) {
+  async function acceptAiClaims(profile: ReviewerProfile, decisions: { path: string; label: string; note: string }[]): Promise<boolean> {
+    if (IS_DEMO) return false;
     try {
-      const targetPaths = paths ?? activeSelectedPaths;
-      const next = acceptAiClaimsInNode(node!, reviewerName, targetPaths.length ? targetPaths : undefined, acceptanceNote, staleSet);
-      await save(next);
-      setReviewerName('');
-      setAcceptanceNote('');
-      setSelectedAiPaths(null);
+      const next = acceptAiClaimsInNode(node!, profile.name, decisions.map(d => d.path), acceptanceChangeNote(profile, decisions), staleSet);
+      return await save(next);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not record human acceptance.');
+      return false;
     }
+  }
+
+  function copyLink() {
+    // Link to the version on screen when it is not the latest, so a shared link keeps pointing at it.
+    const link = nodeLink(shown!.id, isReadingLatest ? null : shown!.version);
+    void navigator.clipboard?.writeText(link).then(() => {
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    }, () => {
+      setMessage(`Link: ${link}`);
+    });
   }
 
   function copyCitation() {
@@ -427,6 +438,11 @@ export default function NodeWorkbench({
           </p>
         </div>
         <div className="row">
+          {!editing && !creating && (
+            <button className="button secondary compact" type="button" onClick={copyLink}>
+              {copiedLink ? 'Link copied' : 'Copy link'}
+            </button>
+          )}
           {!editing && (
             <button className="button secondary compact" type="button" onClick={copyCitation}>
               {copiedCitation ? 'Citation copied' : 'Copy citation'}
@@ -783,77 +799,8 @@ export default function NodeWorkbench({
             </div>
           )}
           <p className="notice">Review and replication records are local, unauthenticated attestations. They do not certify safety or universal validity.</p>
-          {pendingAiClaims.length > 0 && (
-            <div className="card stack">
-              <div className="row between">
-                <span className="badge ai-pending">{pendingAiClaims.length} AI-inferred claim{pendingAiClaims.length === 1 ? '' : 's'} awaiting human review</span>
-                <span className="muted">{activeSelectedPaths.length} of {pendingAiClaims.length} selected</span>
-              </div>
-              <p className="muted">Inspect cited sources and any prior accepted wording before recording human acceptance. Acceptance creates a new immutable revision while retaining AI origin and model provenance.</p>
-              <details>
-                <summary>Select individual claims &amp; compare prior accepted wording ({pendingAiClaims.length})</summary>
-                <div className="stack">
-                  <div className="row">
-                    <button type="button" className="button secondary compact" onClick={() => setSelectedAiPaths(pendingAiClaims.map(p => p.path))}>Select all</button>
-                    <button type="button" className="button secondary compact" onClick={() => setSelectedAiPaths([])}>Select none</button>
-                  </div>
-                  {pendingAiClaims.map(item => {
-                    const checked = activeSelectedPaths.includes(item.path);
-                    const prior = item.history[item.history.length - 1];
-                    return (
-                      <div key={item.path} className="card stack" style={{ padding: '12px' }}>
-                        <label className="row">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={e => {
-                              const current = activeSelectedPaths;
-                              setSelectedAiPaths(e.target.checked ? [...current, item.path] : current.filter(p => p !== item.path));
-                            }}
-                          />
-                          <strong>{item.path}</strong>
-                          {item.stale && <span className="badge ai-pending">Edited since prior acceptance</span>}
-                        </label>
-                        <p className="preserve-lines">{item.claim.text}</p>
-                        {item.claim.modelVersion && <small className="muted">Model: {item.claim.modelVersion} · Sources: {item.claim.sourceIds.join(', ') || 'none'}</small>}
-                        {prior && (
-                          <div className="notice" style={{ padding: '8px 10px' }}>
-                            <span>Prior accepted (v{prior.version} by {prior.acceptedBy}): “{prior.text ?? `Unknown — ${prior.unknownReason}`}”</span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </details>
-              <div className="row">
-                <input
-                  aria-label="Human reviewer name for AI acceptance"
-                  value={reviewerName}
-                  onChange={e => setReviewerName(e.target.value)}
-                  placeholder="Your name as human reviewer"
-                  className="inline-input"
-                />
-                <input
-                  aria-label="Acceptance note (optional)"
-                  value={acceptanceNote}
-                  onChange={e => setAcceptanceNote(e.target.value)}
-                  placeholder="Optional review note"
-                  className="inline-input"
-                />
-                <button
-                  type="button"
-                  className="button primary compact"
-                  disabled={disabled || !reviewerName.trim() || activeSelectedPaths.length === 0}
-                  onClick={() => void acceptAiClaims()}
-                >
-                  Accept AI claims as reviewed
-                </button>
-              </div>
-            </div>
-          )}
           <div className="row">{shown.tags.map(tag => <span className="chip" key={tag}>{tag}</span>)}</div>
-          <ClaimView label="Summary" claim={shown.summary} sources={vault.sources} staleAcceptance={staleSet.has(`${shown.revisionId}:summary`)} />
+          <ClaimView label="Summary" headingLevel={3} claim={shown.summary} sources={vault.sources} staleAcceptance={staleSet.has(`${shown.revisionId}:summary`)} />
           <div className="row">
             <button className="button primary" type="button" disabled={disabled} onClick={startEditing}>Edit latest revision</button>
             <button
@@ -1056,7 +1003,8 @@ export default function NodeWorkbench({
                   <article className="card" key={source.id}>
                     <h4>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{source.title}</a> : source.title}</h4>
                     <p>{source.authors} · {source.kind}</p>
-                    <p className="muted">{source.locator} · Accessed {source.accessedAt.slice(0, 10)}</p>
+                    <p className="muted">{source.locator} · {accessedLabel(source)}</p>
+                    <div className="row"><SourceVerification source={source} /></div>
                     <p className="muted">Rights: {source.rights} · {source.license || 'License not recorded'}</p>
                     <p className="preserve-lines">{source.notes}</p>
                   </article>
@@ -1106,6 +1054,19 @@ export default function NodeWorkbench({
                 )}
               </div>
             </details>
+          )}
+          {pendingAiClaims.length > 0 && (
+            <AiReviewPanel
+              key={shown.revisionId}
+              pending={pendingAiClaims.map(item => {
+                const prior = item.history[item.history.length - 1];
+                return { path: item.path, claim: item.claim, stale: item.stale, prior };
+              })}
+              sources={vault.sources}
+              disabled={disabled || !isReadingLatest}
+              readOnly={IS_DEMO}
+              onAccept={acceptAiClaims}
+            />
           )}
         </div>
       )}

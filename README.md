@@ -6,24 +6,26 @@ Human Vault maps how people make things, from cordage and ceramics to modern eng
 
 > The bundled collection consists of unreviewed AI drafts. Explore the data and its sources. Do not follow the procedures.
 
-[![Human Vault demo showing the searchable collection and its seven branches](App/docs/demo.webp)](https://kenvesul.github.io/human-vault-project/)
+[![Human Vault demo: a short introduction with three records to start from, above the collection's front page](App/docs/demo.webp)](https://kenvesul.github.io/human-vault-project/)
 
 ## Public demo
 
-Browse a branch or press `/` to search titles, tags and identifiers before importing anything. **Load & open** adds the full demo collection to your browser and opens the selected node. Use **Graph** to follow dependencies. **Back up / import** lets you save a copy of your work.
+Browse a branch or press `/` to search titles, tags and identifiers before importing anything. **Load & open** adds the full demo collection to your browser and opens the selected node. Use **Graph** to follow dependencies. Each record has its own link, such as [`#/node/PB000002`](https://kenvesul.github.io/human-vault-project/#/node/PB000002), and **Copy link** in the reader copies it. The **Workspace** menu holds **Back up / import** and **New node**. The demo's review panel is read-only.
 
 | Edition | Bundled nodes | Glossary terms | Sources |
 | --- | ---: | ---: | ---: |
-| [GitHub Pages demo](https://kenvesul.github.io/human-vault-project/) | 36 | 70 | 37 |
+| [GitHub Pages demo](https://kenvesul.github.io/human-vault-project/) | 26 | 51 | 31 |
 | Local app | 65 | 136 | 55 |
 
-The demo omits [29 safety-critical nodes](App/demo/excluded-nodes.json) and includes only the terms and sources used by the remaining nodes. The [Pages workflow](.github/workflows/pages.yml) verifies the filtered data before deploying each push to `main`. [CI](.github/workflows/ci.yml) checks both editions in Chromium.
+The demo omits [39 safety-critical nodes](App/demo/excluded-nodes.json), chosen with the written checklist in that file, and includes only the terms and sources used by the remaining nodes. The [Pages workflow](.github/workflows/pages.yml) verifies the filtered data before deploying each push to `main`. [CI](.github/workflows/ci.yml) checks both editions in Chromium.
 
 Both editions are single-user apps. Records stay in IndexedDB in the current browser profile. The demo and the PC app have separate workspaces. Use a JSON backup to transfer records between them.
 
 ## Status
 
-Version 0.2.0 uses workspace schema 2. Of the 1,422 claims in the full collection, 1,385 are marked `ai-inferred`. **No claim has been accepted by a named human reviewer yet.** See the [review policy](FOUNDATION.md) and the [ten-topic pilot](App/docs/CONTENT_PILOT.md).
+Version 0.2.0 uses workspace schema 2. All 1,422 claims in the full collection are AI drafts marked `ai-inferred`: 1,385 at `low` confidence and 37 explicit unknowns. **No claim has been accepted by a named human reviewer yet.** Acceptance is one claim at a time, with a note on what the reviewer checked.
+
+The 9 cited DOIs match their Crossref records, after seven source records were corrected in December 2026. **No source has yet been opened and checked by a person.** The app marks each one "Citation not yet checked by a person" until someone records that check. See the [source check report](App/docs/SOURCE_CHECK.md), the [review policy](FOUNDATION.md) and the [ten-topic pilot](App/docs/CONTENT_PILOT.md).
 
 ## Quick start
 

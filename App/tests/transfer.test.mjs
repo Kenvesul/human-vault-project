@@ -252,7 +252,7 @@ test('publication export includes FAIR license metadata, manifests, and tier fil
 });
 
 test('bundled reputable-source knowledge base validates with zero errors and imports cleanly', async () => {
-  const kbText = await readFile(new URL('../public/data/knowledge-base.json', import.meta.url), 'utf8');
+  const kbText = await readFile(new URL('../data/human-vault-knowledge-base.json', import.meta.url), 'utf8');
   const preview = prepareImport(kbText, emptyVault());
   assert.equal(preview.migrated, false);
   assert.equal(preview.diagnostics.filter(d => d.severity === 'error').length, 0);

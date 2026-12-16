@@ -17,8 +17,8 @@ export const CORE_NODES = [
         'Examine cobbles from alluvial beds or outcrops for dense, smooth, waxy-to-glassy luster and absence of visible mineral grain boundaries, chalky seams, or parallel cleavage planes.',
         ['src-whittaker-flintknapping', 'src-andrefsky-lithics'],
         {
-          visual: aiClaim('Freshly exposed interior appears homogeneous and matte-waxy to glassy rather than sugary or layered.', ['src-andrefsky-lithics'], 'high'),
-          tactile: aiClaim('Smooth, dense feel on fresh surfaces with sharp edge feel compared to gritty coarse sandstone.', ['src-whittaker-flintknapping'], 'medium'),
+          visual: aiClaim('Freshly exposed interior appears homogeneous and matte-waxy to glassy rather than sugary or layered.', ['src-andrefsky-lithics']),
+          tactile: aiClaim('Smooth, dense feel on fresh surfaces with sharp edge feel compared to gritty coarse sandstone.', ['src-whittaker-flintknapping']),
         },
         [makeFailure('PA000001-f1', 'Medium', 'Selecting coarse sedimentary or heavily weathered cobbles that crumble on impact.', 'High porosity, coarse grain boundaries, or deep chemical weathering prevent smooth Hertzian crack propagation.', 'Discard crumbling cobbles and sample fresher exposures or sub-surface nodules.', ['src-whittaker-flintknapping', 'src-andrefsky-lithics'])]
       ),
@@ -26,8 +26,8 @@ export const CORE_NODES = [
         'Strike an existing natural acute edge (<90°) lightly with a hard hammerstone to remove a small test flake and expose the interior rock quality beneath the outer cortex.',
         ['src-whittaker-flintknapping', 'src-conchoidal-framework'],
         {
-          auditory: aiClaim('Sound, unfractured nodules produce a crisp, high-pitched ringing clink when tapped; internally cracked stone sounds dull or flat.', ['src-whittaker-flintknapping'], 'medium'),
-          visual: aiClaim('Clean ripple marks and a smooth curved bulb of percussion appear on the detached flake face.', ['src-conchoidal-framework'], 'high'),
+          auditory: aiClaim('Sound, unfractured nodules produce a crisp, high-pitched ringing clink when tapped; internally cracked stone sounds dull or flat.', ['src-whittaker-flintknapping']),
+          visual: aiClaim('Clean ripple marks and a smooth curved bulb of percussion appear on the detached flake face.', ['src-conchoidal-framework']),
           olfactory: unknownClaim('No reliable olfactory cue is documented for distinguishing workable chert or obsidian.'),
         },
         [makeFailure('PA000001-f2', 'High', 'Core shatters into blocky angular chunks along hidden internal seams.', 'Freeze-thaw stress cracks or tectonic micro-fissures deflect the shock wave unpredictably.', 'Reject blocky shattered cores or salvage only intact interior fragments large enough for smaller tools.', ['src-whittaker-flintknapping'])]
@@ -55,8 +55,8 @@ export const CORE_NODES = [
         'Identify or establish an exterior platform angle strictly less than 90° (typically ~65–80°) and lightly scrub the platform edge with a coarse abrader stone so the percussor bites cleanly instead of crushing weak overhangs.',
         ['src-whittaker-flintknapping', 'src-dibble-lithic-mechanics'],
         {
-          tactile: aiClaim('Abraded platform margin feels slightly dulled and sturdy rather than paper-thin and crumbly.', ['src-whittaker-flintknapping'], 'high'),
-          visual: aiClaim('Target ridge runs down the core face below the striking point to guide flake length.', ['src-dibble-lithic-mechanics'], 'high'),
+          tactile: aiClaim('Abraded platform margin feels slightly dulled and sturdy rather than paper-thin and crumbly.', ['src-whittaker-flintknapping']),
+          visual: aiClaim('Target ridge runs down the core face below the striking point to guide flake length.', ['src-dibble-lithic-mechanics']),
         },
         [makeFailure('PA000002-f1', 'Medium', 'Platform crushes into powder without detaching a flake.', 'Exterior platform angle is ≥90° or edge was left too thin without abrasion.', 'Re-establish an acute bevel from the opposite face and abrade firmly before striking again.', ['src-whittaker-flintknapping', 'src-dibble-lithic-mechanics'])]
       ),
@@ -64,8 +64,8 @@ export const CORE_NODES = [
         'Support the core firmly against a padded thigh or leather guard and strike inward and downward with a hammerstone or soft billet at a controlled distance back from the platform edge.',
         ['src-whittaker-flintknapping', 'src-conchoidal-framework'],
         {
-          kinesthetic: aiClaim('Clean detachment feels crisp with minimal rebound shock into the supporting hand.', ['src-whittaker-flintknapping'], 'medium'),
-          visual: aiClaim('Flake terminates cleanly in a razor-thin feathered edge rather than rolling abruptly outward.', ['src-andrefsky-lithics'], 'high'),
+          kinesthetic: aiClaim('Clean detachment feels crisp with minimal rebound shock into the supporting hand.', ['src-whittaker-flintknapping']),
+          visual: aiClaim('Flake terminates cleanly in a razor-thin feathered edge rather than rolling abruptly outward.', ['src-andrefsky-lithics']),
         },
         [makeFailure('PA000002-f2', 'High', 'Hinge or step termination leaves an abrupt wall on the core face blocking subsequent thinning.', 'Insufficient striking force, overly obtuse angle, or poor follow-through caused fracture energy to stall.', 'Approach from the opposite edge or an adjacent ridge to undercut and remove the step/hinge mass.', ['src-whittaker-flintknapping', 'src-andrefsky-lithics'])]
       ),
@@ -73,7 +73,7 @@ export const CORE_NODES = [
         'Press a pointed antler or hardwood flaker inward and downward against a supported, abraded edge to pop off small shaping flakes and restore dull cutting edges.',
         ['src-whittaker-flintknapping'],
         {
-          auditory: aiClaim('Sharp, quiet snap confirms clean pressure-flake detachment.', ['src-whittaker-flintknapping'], 'medium'),
+          auditory: aiClaim('Sharp, quiet snap confirms clean pressure-flake detachment.', ['src-whittaker-flintknapping']),
           tactile: unknownClaim('Quantitative force thresholds vary widely by raw stone toughness and flaker tip geometry; exact Newton values are not universally standardized in cited texts.'),
         },
         [makeFailure('PA000002-f3', 'Medium', 'Tool snaps transversely (end shock / bending break) during thinning.', 'Inadequate support beneath the mid-section allowed bending stress to exceed tensile strength.', 'Support the entire length of the blade firmly on a leather pad during both percussion and pressure work.', ['src-whittaker-flintknapping'])]
@@ -104,8 +104,8 @@ export const CORE_NODES = [
         'Collect mature, unrotted fibrous stalks near the end of the growing season when bast cell walls are well developed, and strip off leaves and side shoots.',
         ['src-bergfjord-nettle-2012', 'src-bodros-nettle-tensile'],
         {
-          visual: aiClaim('Mature stems show firm fibrous outer bark rather than soft watery green shoots.', ['src-bergfjord-nettle-2012'], 'medium'),
-          tactile: aiClaim('Outer bark peels in long continuous ribbons when scored rather than snapping short.', ['src-bodros-nettle-tensile'], 'medium'),
+          visual: aiClaim('Mature stems show firm fibrous outer bark rather than soft watery green shoots.', ['src-bergfjord-nettle-2012']),
+          tactile: aiClaim('Outer bark peels in long continuous ribbons when scored rather than snapping short.', ['src-bodros-nettle-tensile']),
         },
         [makeFailure('PB000001-f1', 'Medium', 'Harvested fibers snap easily with low tensile strength.', 'Stems were harvested too young (underdeveloped cellulose walls) or already field-rotted by fungi.', 'Harvest mature standing stems before prolonged winter decay and dry promptly if not retting immediately.', ['src-bodros-nettle-tensile'])]
       ),
@@ -113,8 +113,8 @@ export const CORE_NODES = [
         'Either split and peel the outer fibrous bark directly from crushed stalks, or subject stalks to monitored dew/water retting to loosen pectin binders, then dry, break, and comb away the brittle inner woody core (hurd).',
         ['src-bergfjord-bast-microscopy', 'src-bergfjord-nettle-2012'],
         {
-          tactile: aiClaim('Properly retted bast slips cleanly off the inner woody core without turning mushy.', ['src-bergfjord-nettle-2012'], 'medium'),
-          olfactory: aiClaim('Water retting produces a noticeable organic fermentation odor; pungent putrefaction indicates over-retting risk.', ['src-bergfjord-nettle-2012'], 'low'),
+          tactile: aiClaim('Properly retted bast slips cleanly off the inner woody core without turning mushy.', ['src-bergfjord-nettle-2012']),
+          olfactory: aiClaim('Water retting produces a noticeable organic fermentation odor; pungent putrefaction indicates over-retting risk.', ['src-bergfjord-nettle-2012']),
         },
         [makeFailure('PB000001-f2', 'High', 'Over-retted fibers weaken and turn brittle or slimy.', 'Microbial breakdown progressed past pectin into the structural cellulose microfibrils.', 'Inspect retted stalks daily; stop retting immediately once bark separates cleanly from the core, rinse, and air-dry.', ['src-bergfjord-nettle-2012', 'src-bodros-nettle-tensile'])]
       ),
@@ -141,8 +141,8 @@ export const CORE_NODES = [
         'Fold an unequal bundle of fibers off-center so splice points will be staggered, twist the upper ply tightly away from you (e.g., S-twist), then cross it over the lower ply toward you (opposite Z-ply direction) so internal torque locks the cord.',
         ['src-bergfjord-nettle-2012', 'src-bergfjord-bast-microscopy'],
         {
-          tactile: aiClaim('Cord feels firm, springy, and balanced—neither loose and fuzzy nor kinking back on itself excessively.', ['src-bergfjord-nettle-2012'], 'medium'),
-          visual: aiClaim('Uniform helical lay angle (~30–45°) along the cord with consistent diameter.', ['src-bergfjord-nettle-2012'], 'medium'),
+          tactile: aiClaim('Cord feels firm, springy, and balanced—neither loose and fuzzy nor kinking back on itself excessively.', ['src-bergfjord-nettle-2012']),
+          visual: aiClaim('Uniform helical lay angle (~30–45°) along the cord with consistent diameter.', ['src-bergfjord-nettle-2012']),
         },
         [makeFailure('PB000002-f1', 'Medium', 'Cord unravels immediately when released.', 'Strands and plies were twisted in the same rotational direction rather than opposite directions.', 'Ensure individual strands twist opposite to the direction in which the two plies wrap around one another.', ['src-bergfjord-nettle-2012'])]
       ),
@@ -150,7 +150,7 @@ export const CORE_NODES = [
         'Before a ply thins below half its target thickness, lay a fresh tapered fiber bundle alongside it and twist both together for several turns; stagger splices between the two plies so weak points never coincide.',
         ['src-bergfjord-nettle-2012', 'src-bodros-nettle-tensile'],
         {
-          visual: aiClaim('Diameter stays even across splices with only short tapered fiber tails protruding.', ['src-bergfjord-nettle-2012'], 'medium'),
+          visual: aiClaim('Diameter stays even across splices with only short tapered fiber tails protruding.', ['src-bergfjord-nettle-2012']),
           auditory: unknownClaim('No diagnostic auditory cue is documented for manual cordage twisting.'),
         },
         [makeFailure('PB000002-f2', 'High', 'Cord pulls apart under moderate load by fiber slippage at a splice.', 'Insufficient overlap length or both plies spliced at the same point allowed inter-fibrillar slippage.', 'Overlap new fibers by at least 5–8 cm with tight ply twist and stagger splices by at least 10 cm between plies.', ['src-bodros-nettle-tensile'])]
@@ -181,8 +181,8 @@ export const CORE_NODES = [
         'Select structural poles with straight longitudinal grain (parallel to load axis), orient natural sweep upward on horizontal beams, and strip bark to reduce insect/fungal decay during seasoning.',
         ['src-usda-wood-handbook'],
         {
-          visual: aiClaim('Bark-stripped wood shows continuous straight grain lines without large dead knots near mid-span tension faces.', ['src-usda-wood-handbook'], 'high'),
-          tactile: aiClaim('Seasoned wood feels noticeably lighter and drier than green timber, which shrinks tangentially and radially as it dries below fiber saturation (~30% MC).', ['src-usda-wood-handbook'], 'high'),
+          visual: aiClaim('Bark-stripped wood shows continuous straight grain lines without large dead knots near mid-span tension faces.', ['src-usda-wood-handbook']),
+          tactile: aiClaim('Seasoned wood feels noticeably lighter and drier than green timber, which shrinks tangentially and radially as it dries below fiber saturation (~30% MC).', ['src-usda-wood-handbook']),
         },
         [makeFailure('PC000001-f1', 'High', 'Horizontal beam splits or breaks suddenly under load.', 'Large knot or severe cross-grain located on the lower (tension) side of a bending member greatly reduces modulus of rupture.', 'Keep knot-free straight grain on the tension face, increase pole diameter, or reduce unsupported span.', ['src-usda-wood-handbook'])]
       ),
@@ -190,7 +190,7 @@ export const CORE_NODES = [
         'Cut shallow seating notches (≤1/4 pole depth to avoid weakening the beam) so vertical loads bear directly wood-on-wood, then bind joints with square or diagonal lashings tightened with perpendicular frapping turns.',
         ['src-usda-wood-handbook'],
         {
-          kinesthetic: aiClaim('Completed joint shows zero play or rotation when racked by hand.', ['src-usda-wood-handbook'], 'medium'),
+          kinesthetic: aiClaim('Completed joint shows zero play or rotation when racked by hand.', ['src-usda-wood-handbook']),
           auditory: unknownClaim('No reliable universal auditory cue is established for joint tightness; inspect mechanically by hand loading.'),
         },
         [makeFailure('PC000001-f2', 'Medium', 'Lashings loosen days or weeks after construction.', 'Green poles shrink radially/tangentially during drying below 30% moisture content and wet cordage stretches.', 'Use seasoned poles where possible, pre-stretch cordage, rely on wood-on-wood bearing notches, and re-tension lashings after drying.', ['src-usda-wood-handbook'])]
@@ -228,8 +228,8 @@ export const CORE_NODES = [
         'Wet a small sample to workable consistency, roll a pencil-thick coil and bend it around a finger to test plasticity, and dry a measured 100 mm test bar to measure linear shrinkage percentage.',
         ['src-rye-pottery-smithsonian', 'src-usgs-mcs-clays-lime'],
         {
-          tactile: aiClaim('Workable plastic clay bends into a tight loop without tearing; overly sticky "fat" smectite-rich clay clings heavily to fingers and shrinks excessively.', ['src-rye-pottery-smithsonian', 'src-usgs-mcs-clays-lime'], 'high'),
-          visual: aiClaim('Excessive drying cracks or >10–12% bar shrinkage indicates high-shrink clay requiring non-plastic temper.', ['src-rye-pottery-smithsonian'], 'high'),
+          tactile: aiClaim('Workable plastic clay bends into a tight loop without tearing; overly sticky "fat" smectite-rich clay clings heavily to fingers and shrinks excessively.', ['src-rye-pottery-smithsonian', 'src-usgs-mcs-clays-lime']),
+          visual: aiClaim('Excessive drying cracks or >10–12% bar shrinkage indicates high-shrink clay requiring non-plastic temper.', ['src-rye-pottery-smithsonian']),
         },
         [makeFailure('PD000001-f1', 'High', 'Pure untempered clay cracks apart while drying.', 'High clay-mineral surface area (especially smectite/montmorillonite) causes steep moisture-gradient shrinkage stresses.', 'Blend 15–30% inert temper (sand or crushed grog) thoroughly into the clay and re-test shrinkage bars.', ['src-rye-pottery-smithsonian', 'src-usgs-mcs-clays-lime'])]
       ),
@@ -237,8 +237,8 @@ export const CORE_NODES = [
         'Dry, crush, and sieve raw clay (or levigate in water) to remove limestone pebbles (>1 mm), fold in measured non-plastic temper, and knead/wedge repeatedly to equalize moisture and expel trapped air pockets.',
         ['src-rye-pottery-smithsonian'],
         {
-          visual: aiClaim('Cross-section sliced with a cord shows uniform temper dispersion with zero air voids or dry streaks.', ['src-rye-pottery-smithsonian'], 'high'),
-          olfactory: aiClaim('Damp natural clay has a characteristic earthy geosmin scent; sour sulfurous odor indicates anaerobic bacterial aging (often improving plasticity if free of debris).', ['src-rye-pottery-smithsonian'], 'low'),
+          visual: aiClaim('Cross-section sliced with a cord shows uniform temper dispersion with zero air voids or dry streaks.', ['src-rye-pottery-smithsonian']),
+          olfactory: aiClaim('Damp natural clay has a characteristic earthy geosmin scent; sour sulfurous odor indicates anaerobic bacterial aging (often improving plasticity if free of debris).', ['src-rye-pottery-smithsonian']),
         },
         [makeFailure('PD000001-f2', 'High', 'Lime popping (spalling craters) blows out vessel walls days after firing.', 'Unremoved calcium carbonate (limestone) chunks calcined to CaO during firing and later expanded explosively by absorbing ambient humidity.', 'Sieve dry clay finely or levigate to remove all carbonate pebbles prior to tempering.', ['src-rye-pottery-smithsonian'])]
       ),
@@ -265,8 +265,8 @@ export const CORE_NODES = [
         'Form a slightly rounded flat base, stack uniform coils slightly overlapping, and smear clay firmly downward across every interior and exterior join while supporting the opposite wall to maintain even thickness (typically 6–10 mm).',
         ['src-rye-pottery-smithsonian'],
         {
-          tactile: aiClaim('Wall thickness feels uniform between thumb and fingers from base to rim with no thin pinched rings or heavy thick lumps.', ['src-rye-pottery-smithsonian'], 'high'),
-          visual: aiClaim('Surface shows smooth joined contours without horizontal seam grooves.', ['src-rye-pottery-smithsonian'], 'high'),
+          tactile: aiClaim('Wall thickness feels uniform between thumb and fingers from base to rim with no thin pinched rings or heavy thick lumps.', ['src-rye-pottery-smithsonian']),
+          visual: aiClaim('Surface shows smooth joined contours without horizontal seam grooves.', ['src-rye-pottery-smithsonian']),
         },
         [makeFailure('PD000002-f1', 'High', 'Horizontal cracking along coil seams during drying or firing.', 'Incomplete mechanical bonding or overly dry coils prevented clay platelets from interlocking across the join.', 'Score and lightly moisten joins, smear clay firmly across seams on both faces, and avoid joining clay at mismatched moisture states.', ['src-rye-pottery-smithsonian'])]
       ),
@@ -274,8 +274,8 @@ export const CORE_NODES = [
         'Dry vessels slowly out of direct sun and wind (covered loosely at first so rim and base dry at matching rates) until leather-hard for optional smoothing/burnishing, then continue drying until fully bone-dry.',
         ['src-rye-pottery-smithsonian'],
         {
-          tactile: aiClaim('Bone-dry greenware feels at room temperature against the cheek or wrist rather than cool and damp.', ['src-rye-pottery-smithsonian'], 'high'),
-          visual: aiClaim('Clay color lightens uniformly across the entire base and rim with no dark damp patches remaining.', ['src-rye-pottery-smithsonian'], 'high'),
+          tactile: aiClaim('Bone-dry greenware feels at room temperature against the cheek or wrist rather than cool and damp.', ['src-rye-pottery-smithsonian']),
+          visual: aiClaim('Clay color lightens uniformly across the entire base and rim with no dark damp patches remaining.', ['src-rye-pottery-smithsonian']),
         },
         [makeFailure('PD000002-f2', 'Medium', 'Vertical rim cracks or warped base during drying.', 'Uneven evaporation caused the thin rim to shrink faster than the thicker damp base.', 'Keep wall thickness uniform, set vessels on porous boards, invert once leather-hard, and dry slowly under loose cloth or shade.', ['src-rye-pottery-smithsonian'])]
       ),
@@ -302,8 +302,8 @@ export const CORE_NODES = [
         'Split logs larger than ~8–10 cm diameter to expose porous end-grain and radial surfaces, then stack off damp soil under top cover with open sides so air circulates freely through the pile.',
         ['src-usda-wood-handbook', 'src-fao-charcoal-41'],
         {
-          visual: aiClaim('Radial end-grain checking (small radial cracks) develops as wood dries below fiber saturation (~30% MC).', ['src-usda-wood-handbook'], 'high'),
-          tactile: aiClaim('Seasoned fuel feels noticeably lighter and warmer to the touch than heavy, cool green wood.', ['src-usda-wood-handbook'], 'medium'),
+          visual: aiClaim('Radial end-grain checking (small radial cracks) develops as wood dries below fiber saturation (~30% MC).', ['src-usda-wood-handbook']),
+          tactile: aiClaim('Seasoned fuel feels noticeably lighter and warmer to the touch than heavy, cool green wood.', ['src-usda-wood-handbook']),
         },
         [makeFailure('FA000001-f1', 'Medium', 'Stacked wood develops fungal rot or remains too wet (>30% MC) after months.', 'Direct ground contact or airtight plastic wrapping trapped moisture and prevented evaporation.', 'Elevate stacks on skids, leave sides open to prevailing wind, and cover only the top from rain.', ['src-usda-wood-handbook', 'src-fao-charcoal-41'])]
       ),
@@ -311,7 +311,7 @@ export const CORE_NODES = [
         'Knock two split billets together and inspect freshly split interior faces (or measure oven-dry weight loss / moisture meter reading) to confirm moisture is below ~20% before firing kilns or hearths.',
         ['src-usda-wood-handbook', 'src-fao-charcoal-41'],
         {
-          auditory: aiClaim('Dry seasoned wood billets produce a sharp, hollow resonant clack when struck together; wet wood produces a dull thud.', ['src-usda-wood-handbook'], 'medium'),
+          auditory: aiClaim('Dry seasoned wood billets produce a sharp, hollow resonant clack when struck together; wet wood produces a dull thud.', ['src-usda-wood-handbook']),
           olfactory: unknownClaim('Aromatic volatile loss varies strongly by tree species and is not a reliable quantitative moisture indicator.'),
         },
         [makeFailure('FA000001-f2', 'Medium', 'Fire smokes heavily, hisses, and fails to reach high hearth temperatures.', 'Excess water consumes substantial latent heat of vaporization (~2.26 MJ/kg water) before wood reaches pyrolysis temperature.', 'Replace wet logs with split seasoned fuel below 20% MC; reserve damp wood only for slow pre-drying away from the core.', ['src-usda-wood-handbook', 'src-fao-charcoal-41'])]
@@ -342,8 +342,8 @@ export const CORE_NODES = [
         'Shape a dry spindle and flat hearth board from compatible soft-to-medium wood, burn a shallow mating socket, then carve a ~45° V-shaped notch stopping just short of socket center to collect fine char dust.',
         ['src-usda-wood-handbook'],
         {
-          visual: aiClaim('Socket shows a clean dark scorched ring and notch apex reaches near the socket center.', ['src-usda-wood-handbook'], 'medium'),
-          tactile: aiClaim('Notched wood feels completely dry and dents slightly with a thumbnail (neither rock-hard nor punky rotten).', ['src-usda-wood-handbook'], 'medium'),
+          visual: aiClaim('Socket shows a clean dark scorched ring and notch apex reaches near the socket center.', ['src-usda-wood-handbook']),
+          tactile: aiClaim('Notched wood feels completely dry and dents slightly with a thumbnail (neither rock-hard nor punky rotten).', ['src-usda-wood-handbook']),
         },
         [makeFailure('FA000002-f1', 'Medium', 'Socket polishes glossy and squeaks without producing dark dust.', 'Excessive resin, overly dense wood, or insufficient downward pressure glazed the interface instead of abrading dust.', 'Roughen the socket with a pinch of dry sand or switch to a less resinous, lower-density wood species.', ['src-usda-wood-handbook'])]
       ),
@@ -351,9 +351,9 @@ export const CORE_NODES = [
         'Operate smooth full-length bow strokes with steady downward pressure until coarse brown dust shifts to fine black char and dense smoke rises from the notch pile itself; pause, verify self-sustaining glowing ember, transfer to dry tinder nest, and supply gentle steady airflow until flame erupts.',
         ['src-usda-wood-handbook', 'src-fao-charcoal-41'],
         {
-          visual: aiClaim('Char dust transitions from tan to fine dark brown/black and emits a persistent thin plume of smoke after drilling stops.', ['src-usda-wood-handbook'], 'high'),
-          olfactory: aiClaim('Sharp acrid wood-pyrolysis scent intensifies just as the char pile approaches self-ignition.', ['src-usda-wood-handbook'], 'medium'),
-          auditory: aiClaim('Smooth, quiet rhythmic grinding rather than high-pitched squeaking indicates active char production.', ['src-usda-wood-handbook'], 'medium'),
+          visual: aiClaim('Char dust transitions from tan to fine dark brown/black and emits a persistent thin plume of smoke after drilling stops.', ['src-usda-wood-handbook']),
+          olfactory: aiClaim('Sharp acrid wood-pyrolysis scent intensifies just as the char pile approaches self-ignition.', ['src-usda-wood-handbook']),
+          auditory: aiClaim('Smooth, quiet rhythmic grinding rather than high-pitched squeaking indicates active char production.', ['src-usda-wood-handbook']),
         },
         [makeFailure('FA000002-f2', 'Medium', 'Dust pile smokes while drilling but cools immediately when stopping.', 'Moisture in the wood absorbed thermal energy via evaporation or drilling stopped before the char mass exceeded ~400°C.', 'Pre-dry components, fill the notch completely with fine black dust, and apply a final 10-second burst of higher speed and downward pressure.', ['src-usda-wood-handbook'])]
       ),
@@ -390,8 +390,8 @@ export const CORE_NODES = [
         'Position vessels near a small warming fire and rotate periodically for 1–2 hours so residual atmospheric moisture escapes gently below 100–200°C before vessels touch direct embers.',
         ['src-rye-pottery-smithsonian'],
         {
-          tactile: aiClaim('Vessels become too hot to hold comfortably (~60–90°C) evenly all around before entering the main fuel bed.', ['src-rye-pottery-smithsonian'], 'high'),
-          auditory: aiClaim('Absence of popping or ticking sounds indicates moisture is escaping without internal steam pressure buildup.', ['src-rye-pottery-smithsonian'], 'high'),
+          tactile: aiClaim('Vessels become too hot to hold comfortably (~60–90°C) evenly all around before entering the main fuel bed.', ['src-rye-pottery-smithsonian']),
+          auditory: aiClaim('Absence of popping or ticking sounds indicates moisture is escaping without internal steam pressure buildup.', ['src-rye-pottery-smithsonian']),
         },
         [makeFailure('FB000001-f1', 'High', 'Explosive spalling (dunting flakes pop off vessel walls) early in firing.', 'Rapid heating above 100°C flashed residual pore water into steam faster than clay permeability could vent it.', 'Ensure vessels are truly bone-dry and extend gentle water-smoking preheat before direct flame contact.', ['src-rye-pottery-smithsonian'])]
       ),
@@ -399,8 +399,8 @@ export const CORE_NODES = [
         'Build dry fuel evenly around and over preheated vessels, raising heat steadily through clay dehydroxylation (~500–650°C) and quartz inversion (573°C) to dull-to-cherry red glow (~700–850°C), then allow ash blanket to insulate slow cooling to ambient temperature.',
         ['src-rye-pottery-smithsonian', 'src-usgs-mcs-clays-lime'],
         {
-          visual: aiClaim('Vessels glow dull red (~650–750°C) to bright cherry red (~800–900°C) inside the ember bed.', ['src-rye-pottery-smithsonian'], 'high'),
-          auditory: aiClaim('Once completely cool, properly fired earthenware emits a clear metallic-like ring when tapped lightly with a knuckle, whereas underfired clay sounds dull.', ['src-rye-pottery-smithsonian'], 'high'),
+          visual: aiClaim('Vessels glow dull red (~650–750°C) to bright cherry red (~800–900°C) inside the ember bed.', ['src-rye-pottery-smithsonian']),
+          auditory: aiClaim('Once completely cool, properly fired earthenware emits a clear metallic-like ring when tapped lightly with a knuckle, whereas underfired clay sounds dull.', ['src-rye-pottery-smithsonian']),
         },
         [makeFailure('FB000001-f2', 'High', 'Sharp clean dunting cracks form during rapid heating or sudden cold-air exposure.', 'Steep thermal gradient across the 573°C alpha-beta quartz volume change (~1% expansion/contraction) fractured the vessel.', 'Avoid adding cold fuel drafts directly onto glowing pots and keep vessels buried in warm ash until cool enough to handle.', ['src-rye-pottery-smithsonian'])]
       ),
@@ -433,8 +433,8 @@ export const CORE_NODES = [
         'Arrange seasoned logs densely around a central kindling chimney to minimize void spaces, cover with a layer of green brush/leaves and then damp sandy soil (10–20 cm thick), leaving small base air inlets and a top flue.',
         ['src-fao-charcoal-41'],
         {
-          visual: aiClaim('Earth cover is continuous and compacted without open cracks that could admit uncontrolled air.', ['src-fao-charcoal-41'], 'high'),
-          tactile: aiClaim('Cover soil is slightly damp and sandy-loam enough to seal without baking into wide shrinkage fissures.', ['src-fao-charcoal-41'], 'medium'),
+          visual: aiClaim('Earth cover is continuous and compacted without open cracks that could admit uncontrolled air.', ['src-fao-charcoal-41']),
+          tactile: aiClaim('Cover soil is slightly damp and sandy-loam enough to seal without baking into wide shrinkage fissures.', ['src-fao-charcoal-41']),
         },
         [makeFailure('FC000001-f1', 'High', 'Air leaks develop in the soil mantle, burning wood completely to white ash.', 'Dry clayey cover cracked under heat or rapid settling collapsed part of the stack.', 'Patrol the mound continuously and immediately patch any glowing cracks or settling depressions with fresh damp earth.', ['src-fao-charcoal-41'])]
       ),
@@ -442,8 +442,8 @@ export const CORE_NODES = [
         'Ignite the central flue, allow moisture to vent as thick white steam-smoke, then progressively throttle base air inlets once heavy yellowish-grey acrid pyrolysis smoke emerges, watching until vent smoke turns thin, crisp, and pale blue.',
         ['src-fao-charcoal-41'],
         {
-          visual: aiClaim('Smoke progresses from dense white water vapor → heavy yellow-grey pyrolysis smoke → thin translucent blue haze signaling carbonization completion.', ['src-fao-charcoal-41'], 'high'),
-          olfactory: aiClaim('Acrid wood-vinegar and tar smell peaks during active pyrolysis and subsides noticeably as carbonization finishes.', ['src-fao-charcoal-41'], 'medium'),
+          visual: aiClaim('Smoke progresses from dense white water vapor → heavy yellow-grey pyrolysis smoke → thin translucent blue haze signaling carbonization completion.', ['src-fao-charcoal-41']),
+          olfactory: aiClaim('Acrid wood-vinegar and tar smell peaks during active pyrolysis and subsides noticeably as carbonization finishes.', ['src-fao-charcoal-41']),
         },
         [makeFailure('FC000001-f2', 'Medium', 'Yield contains large amounts of uncarbonized brown "brands".', 'Kiln vents were sealed too early or wet logs prevented heat propagation to outer edges.', 'Use uniformly dried wood and wait until thin blue smoke appears across perimeter vents before final sealing.', ['src-fao-charcoal-41'])]
       ),
@@ -451,8 +451,8 @@ export const CORE_NODES = [
         'Plug all inlet and exhaust vents tightly with damp soil and allow the mound to cool completely (often 24–72+ hours depending on size) before uncovering and sorting lump charcoal.',
         ['src-fao-charcoal-41'],
         {
-          tactile: aiClaim('Soil mantle feels cool to the back of the hand across the entire mound prior to opening.', ['src-fao-charcoal-41'], 'high'),
-          auditory: aiClaim('Well-carbonized lump charcoal fractures cleanly with a crisp metallic clink when pieces are tapped together.', ['src-fao-charcoal-41'], 'high'),
+          tactile: aiClaim('Soil mantle feels cool to the back of the hand across the entire mound prior to opening.', ['src-fao-charcoal-41']),
+          auditory: aiClaim('Well-carbonized lump charcoal fractures cleanly with a crisp metallic clink when pieces are tapped together.', ['src-fao-charcoal-41']),
         },
         [makeFailure('FC000001-f3', 'High', 'Hot charcoal spontaneously re-ignites upon exposure to air when opened prematurely.', 'Residual core temperatures above ~80–100°C rapidly oxidize fresh atmospheric oxygen.', 'Never open a warm kiln; keep water or dry earth ready when raking out and spread charcoal in a thin layer to monitor for hotspots.', ['src-fao-charcoal-41'])]
       ),
@@ -492,8 +492,8 @@ export const CORE_NODES = [
         'Load uniform limestone lumps into a stone or clay kiln with fuel and maintain ~900–1000°C until thermal decomposition drives off CO2 (CaCO3 → CaO + CO2), then cool dry.',
         ['src-usgs-mcs-clays-lime'],
         {
-          visual: aiClaim('Fully calcined quicklime lumps appear bright matte white/chalky and slightly shrunken compared to raw grey limestone.', ['src-usgs-mcs-clays-lime'], 'high'),
-          tactile: aiClaim('Properly burnt quicklime feels dramatically lighter (~40–44% mass loss) than unburnt limestone of the same size.', ['src-usgs-mcs-clays-lime'], 'high'),
+          visual: aiClaim('Fully calcined quicklime lumps appear bright matte white/chalky and slightly shrunken compared to raw grey limestone.', ['src-usgs-mcs-clays-lime']),
+          tactile: aiClaim('Properly burnt quicklime feels dramatically lighter (~40–44% mass loss) than unburnt limestone of the same size.', ['src-usgs-mcs-clays-lime']),
         },
         [makeFailure('CA000001-f1', 'Medium', 'Lumps remain dense, heavy, and fail to react with water ("underburnt core").', 'Kiln temperature remained below ~850–900°C or soak time was too short for core calcination.', 'Screen out unslaked core stones after slaking; use smaller, more uniform limestone chunks and maintain >900°C longer.', ['src-usgs-mcs-clays-lime'])]
       ),
@@ -501,8 +501,8 @@ export const CORE_NODES = [
         'Add cooled quicklime gradually into a large heat-resistant vessel of clean water while stirring from arm’s length; allow violent exothermic boiling/steaming (CaO + H2O → Ca(OH)2) to subside, then sieve and mature under a thin water seal.',
         ['src-usgs-mcs-clays-lime'],
         {
-          auditory: aiClaim('Vigorous hissing, crackling, and bubbling confirms active exothermic hydration of reactive CaO.', ['src-usgs-mcs-clays-lime'], 'high'),
-          visual: aiClaim('Solid white lumps swell, fracture into fine powder, and form a smooth creamy white suspension.', ['src-usgs-mcs-clays-lime'], 'high'),
+          auditory: aiClaim('Vigorous hissing, crackling, and bubbling confirms active exothermic hydration of reactive CaO.', ['src-usgs-mcs-clays-lime']),
+          visual: aiClaim('Solid white lumps swell, fracture into fine powder, and form a smooth creamy white suspension.', ['src-usgs-mcs-clays-lime']),
         },
         [makeFailure('CA000001-f2', 'High', 'Violent steam eruption and caustic splatter ("drowning" or "burning" the lime).', 'Too little water caused localized overheating above 100°C, or quicklime was dumped in all at once.', 'Always add quicklime incrementally into excess water with continuous stirring and full chemical splash PPE.', ['src-usgs-mcs-clays-lime'])]
       ),
@@ -538,8 +538,8 @@ export const CORE_NODES = [
         'For a lever, place a solid non-crushing fulcrum close to the load so input lever arm (l_i) greatly exceeds output arm (l_o) (IMA = l_i / l_o). For pulleys, count supporting rope segments attached to the moving load block to determine ideal mechanical advantage.',
         ['src-openstax-simple-machines'],
         {
-          visual: aiClaim('Fulcrum sits squarely on firm ground without tipping; pulley anchor point sits directly above the load center of gravity.', ['src-openstax-simple-machines'], 'high'),
-          kinesthetic: aiClaim('Input force drops in proportion to longer pull distance, minus sheave axle friction.', ['src-openstax-simple-machines'], 'high'),
+          visual: aiClaim('Fulcrum sits squarely on firm ground without tipping; pulley anchor point sits directly above the load center of gravity.', ['src-openstax-simple-machines']),
+          kinesthetic: aiClaim('Input force drops in proportion to longer pull distance, minus sheave axle friction.', ['src-openstax-simple-machines']),
         },
         [makeFailure('MA000001-f1', 'High', 'Fulcrum kicks out sideways or lever slips off load under tension.', 'Rounded unstable fulcrum or angled load contact generated a lateral thrust component.', 'Use a flat-bedded broad fulcrum block, keep force perpendicular to the lever, and crib/chock the load incrementally as it rises.', ['src-openstax-simple-machines'])]
       ),
@@ -547,7 +547,7 @@ export const CORE_NODES = [
         'Lubricate wooden axles or use smooth sheaves to minimize friction loss (actual MA < ideal MA), haul smoothly without shock-loading, and slide solid wooden cribbing blocks beneath lifted loads at every step.',
         ['src-openstax-simple-machines', 'src-usda-wood-handbook'],
         {
-          auditory: aiClaim('Creaking wood fibers or sharp rope-fiber popping warns of approaching overload—stop immediately and lower onto cribbing.', ['src-usda-wood-handbook'], 'high'),
+          auditory: aiClaim('Creaking wood fibers or sharp rope-fiber popping warns of approaching overload—stop immediately and lower onto cribbing.', ['src-usda-wood-handbook']),
           olfactory: unknownClaim('No olfactory cue applies unless extreme dry-wood axle friction causes scorching.'),
         },
         [makeFailure('MA000001-f2', 'High', 'Rope parts or beam fractures under dynamic shock load.', 'Jerking a suspended mass multiplies peak tension well above static weight; knots also reduce rope breaking strength.', 'Apply smooth steady pull, inspect rope for abrasion, keep everyone clear of snap-back zones, and never stand under suspended loads.', ['src-openstax-simple-machines', 'src-usda-wood-handbook'])]
@@ -584,8 +584,8 @@ export const CORE_NODES = [
         'Pre-warm the tempered ceramic crucible slowly near the hearth to prevent thermal shock, then load alternating layers of crushed malachite and fine charcoal powder covered with a thick glowing charcoal cap to maintain a CO-rich reducing zone.',
         ['src-copper-chalcolithic-tp', 'src-rye-pottery-smithsonian'],
         {
-          visual: aiClaim('Crucible reaches uniform dull-red preheat glow before intense air blast is applied.', ['src-copper-chalcolithic-tp'], 'high'),
-          auditory: aiClaim('Absence of sharp cracking confirms crucible survived thermal ramp intact.', ['src-rye-pottery-smithsonian'], 'high'),
+          visual: aiClaim('Crucible reaches uniform dull-red preheat glow before intense air blast is applied.', ['src-copper-chalcolithic-tp']),
+          auditory: aiClaim('Absence of sharp cracking confirms crucible survived thermal ramp intact.', ['src-rye-pottery-smithsonian']),
         },
         [makeFailure('MB000001-f1', 'High', 'Crucible cracks from thermal shock and leaks molten metal into hearth ash.', 'Cold or damp crucible was plunged directly into an intense bellows blast.', 'Dry crucibles thoroughly, use heavily tempered open-textured refractory clay, and ramp heat gradually over 20–30 minutes.', ['src-copper-chalcolithic-tp', 'src-rye-pottery-smithsonian'])]
       ),
@@ -593,7 +593,7 @@ export const CORE_NODES = [
         'Direct steady air from bellows through a clay tuyere into the charcoal bed above/around the crucible to sustain >1100°C for 20–40 minutes; malachite decomposes to CuO, CO reduces CuO → Cu, and liquid copper coalesces into prills or a bottom button.',
         ['src-copper-chalcolithic-tp'],
         {
-          visual: aiClaim('Charcoal core glows bright yellow-orange (~1100–1200°C) with characteristic pale green-blue copper flame tints flickering above the crucible.', ['src-copper-chalcolithic-tp'], 'high'),
+          visual: aiClaim('Charcoal core glows bright yellow-orange (~1100–1200°C) with characteristic pale green-blue copper flame tints flickering above the crucible.', ['src-copper-chalcolithic-tp']),
           olfactory: unknownClaim('Carbon monoxide is odorless and lethal—never rely on smell to detect combustion gases.'),
         },
         [makeFailure('MB000001-f2', 'Medium', 'Copper remains trapped as tiny microscopic prills scattered in viscous black slag.', 'Temperature stayed slightly below 1085°C or gangue viscosity prevented droplets from pooling.', 'Maintain higher sustained blast temperature (>1150°C), crush cooled slag to mechanically recover copper prills, and remelt clean prills under charcoal cover.', ['src-copper-chalcolithic-tp'])]
@@ -630,8 +630,8 @@ export const CORE_NODES = [
         'Dry and preheat the clay shaft furnace thoroughly, establish a full incandescent charcoal column under steady tuyere air blast, then add measured charges of charcoal and roasted iron ore (~1:1 to 1.5:1 charcoal:ore by weight) as the burden descends.',
         ['src-haubner-bloomery-2014', 'src-stepanov-bloomery-2019'],
         {
-          visual: aiClaim('Internal combustion zone ahead of the tuyere reaches bright yellow-white (>1200°C) while CO flame burns pale blue-orange at the top shaft throat.', ['src-haubner-bloomery-2014'], 'high'),
-          auditory: aiClaim('Steady rhythmic bellows roar without choking indicates unobstructed tuyere airflow.', ['src-haubner-bloomery-2014'], 'medium'),
+          visual: aiClaim('Internal combustion zone ahead of the tuyere reaches bright yellow-white (>1200°C) while CO flame burns pale blue-orange at the top shaft throat.', ['src-haubner-bloomery-2014']),
+          auditory: aiClaim('Steady rhythmic bellows roar without choking indicates unobstructed tuyere airflow.', ['src-haubner-bloomery-2014']),
         },
         [makeFailure('MB000002-f1', 'High', 'Viscous slag freezes over the tuyere nozzle, choking airflow and aborting the smelt.', 'Too little silica or temperature drop below ~1150–1200°C prevented fluid fayalite (Fe2SiO4) formation.', 'Maintain steady blast rate, clear slag gently from the tuyere with an iron rod, and tap molten slag periodically through the lower tap arch.', ['src-haubner-bloomery-2014', 'src-stepanov-bloomery-2019'])]
       ),
@@ -639,8 +639,8 @@ export const CORE_NODES = [
         'Open the lower tap hole to drain liquid black fayalite slag, burn down the final charge, open the furnace base to extract the glowing spongy iron bloom with tongs, and compact it immediately with controlled hammer blows on an anvil to expel trapped liquid slag and weld iron grains.',
         ['src-haubner-bloomery-2014', 'src-stepanov-bloomery-2019'],
         {
-          visual: aiClaim('Liquid fayalite slag flows dark orange-red and solidifies black-glassy; raw bloom glows bright yellow-orange and sprays bright slag droplets under initial compression blows.', ['src-haubner-bloomery-2014'], 'high'),
-          kinesthetic: aiClaim('Initially spongy bloom resists hammer rebound more firmly as slag drains and metal consolidates into solid iron.', ['src-haubner-bloomery-2014'], 'high'),
+          visual: aiClaim('Liquid fayalite slag flows dark orange-red and solidifies black-glassy; raw bloom glows bright yellow-orange and sprays bright slag droplets under initial compression blows.', ['src-haubner-bloomery-2014']),
+          kinesthetic: aiClaim('Initially spongy bloom resists hammer rebound more firmly as slag drains and metal consolidates into solid iron.', ['src-haubner-bloomery-2014']),
         },
         [makeFailure('MB000002-f2', 'High', 'Bloom crumbles into small iron gravel on the anvil instead of welding solid.', 'Bloom cooled below forge-welding temperature (~1100–1200°C) or initial blows were too violent before matrix compaction.', 'Use gentle initial compression blows (often with a wooden mallet or light hammer), reheat to welding yellow in a charcoal hearth, and fold/weld progressively.', ['src-haubner-bloomery-2014'])]
       ),
@@ -679,8 +679,8 @@ export const CORE_NODES = [
         'Blend coarse carbon bulking material and nitrogen-rich feedstocks into a pile at least 1 m × 1 m × 1 m (to retain metabolic heat), optionally mixing 5–10% crushed charcoal, and moisten evenly to 40–60% moisture.',
         ['src-usda-compost-neh637'],
         {
-          tactile: aiClaim('Squeeze test: a tightly gripped handful feels damp and holds shape briefly with at most 1–2 drops of free water expressed.', ['src-usda-compost-neh637'], 'high'),
-          visual: aiClaim('Mix contains visible coarse twigs/straw air channels rather than a dense matted paste.', ['src-usda-compost-neh637'], 'high'),
+          tactile: aiClaim('Squeeze test: a tightly gripped handful feels damp and holds shape briefly with at most 1–2 drops of free water expressed.', ['src-usda-compost-neh637']),
+          visual: aiClaim('Mix contains visible coarse twigs/straw air channels rather than a dense matted paste.', ['src-usda-compost-neh637']),
         },
         [makeFailure('AA000001-f1', 'Medium', 'Pile fails to heat above ambient temperature.', 'Pile volume is too small (<0.8 m³), moisture dropped below ~35%, or carbon-to-nitrogen ratio is far above 40:1.', 'Increase pile mass, add nitrogen-rich greens, and water evenly while turning.', ['src-usda-compost-neh637'])]
       ),
@@ -688,8 +688,8 @@ export const CORE_NODES = [
         'Measure core temperature daily with a long-stem thermometer; sustain 55–65°C for at least 3 consecutive days (or 15 days with 5 turns for windrows per USDA NRCS guidelines) to reduce pathogens and weed seeds, turning when core drops or exceeds ~65–70°C, then cure until ambient.',
         ['src-usda-compost-neh637'],
         {
-          olfactory: aiClaim('Healthy aerobic compost smells earthy and faintly sweet; foul rotten-egg or sour odors indicate anaerobic oxygen starvation, while sharp ammonia indicates excess nitrogen.', ['src-usda-compost-neh637'], 'high'),
-          visual: aiClaim('Warm water vapor rises when turning during peak thermophilic activity; finished cured compost is dark brown and crumbly with unrecognizable original feedstocks.', ['src-usda-compost-neh637'], 'high'),
+          olfactory: aiClaim('Healthy aerobic compost smells earthy and faintly sweet; foul rotten-egg or sour odors indicate anaerobic oxygen starvation, while sharp ammonia indicates excess nitrogen.', ['src-usda-compost-neh637']),
+          visual: aiClaim('Warm water vapor rises when turning during peak thermophilic activity; finished cured compost is dark brown and crumbly with unrecognizable original feedstocks.', ['src-usda-compost-neh637']),
         },
         [makeFailure('AA000001-f2', 'Medium', 'Foul anaerobic odor and slimy clumps develop inside pile.', 'Excess water (>65%) or fine compacted feedstocks displaced air pores, shifting microbes to anaerobic fermentation.', 'Turn pile immediately while incorporating coarse dry carbon bulking material (straw or woodchips) to restore airflow.', ['src-usda-compost-neh637'])]
       ),
@@ -726,8 +726,8 @@ export const CORE_NODES = [
         'Verify that the outer pot is unglazed and moderately porous (water seeps slowly to darken the exterior when filled), plug any bottom drain holes so water cannot seep into the food space, place a 3–5 cm wet sand bed in the outer pot, center the inner pot, and pack clean sand evenly around the gap.',
         ['src-mit-dlab-evap'],
         {
-          visual: aiClaim('Outer pot wall visibly darkens with moisture within minutes of saturating the sand gap without free water pooling inside the food chamber.', ['src-mit-dlab-evap'], 'high'),
-          tactile: aiClaim('Outer terracotta surface feels noticeably cooler than ambient air when placed in a breeze.', ['src-mit-dlab-evap'], 'high'),
+          visual: aiClaim('Outer pot wall visibly darkens with moisture within minutes of saturating the sand gap without free water pooling inside the food chamber.', ['src-mit-dlab-evap']),
+          tactile: aiClaim('Outer terracotta surface feels noticeably cooler than ambient air when placed in a breeze.', ['src-mit-dlab-evap']),
         },
         [makeFailure('AB000001-f1', 'High', 'Inner chamber shows little or no temperature drop.', 'Outer pot was glazed/vitrified (blocking evaporation), placed in direct sunlight, or ambient relative humidity exceeds ~60–70% (limiting evaporative gradient).', 'Use unglazed porous low-fired earthenware, relocate to a shaded well-ventilated spot, and recognize that evaporative cooling physics is inherently limited in humid climates.', ['src-mit-dlab-evap'])]
       ),
@@ -735,7 +735,7 @@ export const CORE_NODES = [
         'Position the cooler off the ground in a shaded, breezy location, cover the top with a damp breathable cloth, top up the sand with clean water once or twice daily, and clean the inner pot regularly to prevent mold on stored produce.',
         ['src-mit-dlab-evap'],
         {
-          olfactory: aiClaim('Inner food chamber smells clean and earthy; musty odors indicate mold growth requiring washing and drying.', ['src-mit-dlab-evap'], 'medium'),
+          olfactory: aiClaim('Inner food chamber smells clean and earthy; musty odors indicate mold growth requiring washing and drying.', ['src-mit-dlab-evap']),
           auditory: unknownClaim('No auditory indicator applies to passive evaporative cooling operation.'),
         },
         [makeFailure('AB000001-f2', 'Medium', 'Stored vegetables develop surface mold faster than expected.', 'High internal humidity (~85–95% RH) encourages fungal growth on bruised produce or wet inner surfaces (unsuitable for dry onions/garlic).', 'Store only clean, unbruised produce suited to cool-humid storage (e.g., leafy greens, tomatoes, okra) and sanitize the inner pot between batches.', ['src-mit-dlab-evap'])]
@@ -773,8 +773,8 @@ export const CORE_NODES = [
         'Sieve quarry/river rock and sand to exact size fractions, wash thoroughly until rinse water runs clear of silt (while keeping fine sand grains needed for filtration), and load underdrain gravel, separating gravel, and ~54 cm filtration sand into water-filled housing to avoid air pockets.',
         ['src-cawst-bsf'],
         {
-          visual: aiClaim('Top sand surface is level and sits 5 cm (acceptable range 4–6 cm) below the standing water level fixed by the outlet spout height.', ['src-cawst-bsf'], 'high'),
-          tactile: aiClaim('Sand grains feel fine and gritty rather than sticky clay-silt.', ['src-cawst-bsf'], 'high'),
+          visual: aiClaim('Top sand surface is level and sits 5 cm (acceptable range 4–6 cm) below the standing water level fixed by the outlet spout height.', ['src-cawst-bsf']),
+          tactile: aiClaim('Sand grains feel fine and gritty rather than sticky clay-silt.', ['src-cawst-bsf']),
         },
         [makeFailure('CB000001-f1', 'High', 'Outlet flow rate is far too fast (>0.4 L/min) or stalls completely.', 'Sand was too coarse (poor pathogen removal) or contained excessive unwashed silt/clay that clogged pores.', 'Re-sieve sand to CAWST grain-size specification and re-wash until initial filtered turbidity clears.', ['src-cawst-bsf'])]
       ),
@@ -782,8 +782,8 @@ export const CORE_NODES = [
         'Always pour raw water through the perforated diffuser plate so the sand surface is never disturbed; charge daily and allow 1–48 hour pause periods so the living biolayer matures over ~2–4 weeks; perform gentle "swirl-and-dump" top-sand cleaning only when flow slows significantly.',
         ['src-cawst-bsf', 'src-who-hwts-2011'],
         {
-          visual: aiClaim('Filtered effluent emerges visibly clear (<5–10 NTU) in a steady trickle rather than cloudy stream; standing water stays cleanly ~5 cm above sand during pause.', ['src-cawst-bsf'], 'high'),
-          olfactory: aiClaim('Effluent is free of stagnant sulfur odor (excess standing water depth >6 cm starves the biolayer of oxygen).', ['src-cawst-bsf'], 'medium'),
+          visual: aiClaim('Filtered effluent emerges visibly clear (<5–10 NTU) in a steady trickle rather than cloudy stream; standing water stays cleanly ~5 cm above sand during pause.', ['src-cawst-bsf']),
+          olfactory: aiClaim('Effluent is free of stagnant sulfur odor (excess standing water depth >6 cm starves the biolayer of oxygen).', ['src-cawst-bsf']),
         },
         [makeFailure('CB000001-f2', 'High', 'Pathogen removal drops sharply because the biolayer died or was scoured away.', 'Standing water exceeded ~6 cm (oxygen starvation), filter dried out for days, chlorinated water was poured in, or water was poured without the diffuser plate.', 'Maintain 4–6 cm standing water, feed daily with unchlorinated raw water, always use the diffuser, and apply secondary disinfection (such as SODIS or boiling) during the 2–4 week ripening period.', ['src-cawst-bsf', 'src-who-hwts-2011'])]
       ),
@@ -819,7 +819,7 @@ export const CORE_NODES = [
         'Wash a clear, unscratched 1–2 L PET bottle with labels removed, fill it with clarified water, stand it upright on large newspaper headline print, and look straight down through the bottle neck to verify headlines remain readable (<30 NTU). Shake half-full briefly to oxygenate, then fill completely and cap tightly.',
         ['src-eawag-sodis', 'src-who-hwts-2011'],
         {
-          visual: aiClaim('Newspaper headline text is clearly readable looking vertically through the full water column; bottle plastic is clear rather than hazy or deeply scratched.', ['src-eawag-sodis'], 'high'),
+          visual: aiClaim('Newspaper headline text is clearly readable looking vertically through the full water column; bottle plastic is clear rather than hazy or deeply scratched.', ['src-eawag-sodis']),
           tactile: unknownClaim('Turbidity cannot be judged reliably by touch; always use the optical readability test or a turbidity tube.'),
         },
         [makeFailure('EA000001-f1', 'High', 'Pathogens survive treatment because UV-A failed to penetrate the water column.', 'Water turbidity exceeded 30 NTU, bottle volume was too thick (>2 L), or old scratched/tinted plastic blocked UV-A wavelengths.', 'Pre-filter turbid water (e.g., via biosand filter) until <30 NTU, use clear 1–2 L PET bottles, and replace hazy/scratched bottles every ~6 months.', ['src-eawag-sodis'])]
@@ -828,8 +828,8 @@ export const CORE_NODES = [
         'Lay capped bottles horizontally on a sun-exposed corrugated metal roof or dark reflective surface for at least 6 continuous hours under bright sky (≥500 W/m²), or 2 consecutive days under ~50% cloud cover; allow to cool and drink directly from the clean bottle.',
         ['src-eawag-sodis', 'src-who-hwts-2011'],
         {
-          visual: aiClaim('Bottles rest fully unshaded horizontally; small dissolved-air microbubbles often form along warm interior walls.', ['src-eawag-sodis'], 'medium'),
-          tactile: aiClaim('Exposed bottles feel distinctly warm (reaching 40–50°C+ on dark metal surfaces accelerates UV-A thermal synergy).', ['src-eawag-sodis'], 'medium'),
+          visual: aiClaim('Bottles rest fully unshaded horizontally; small dissolved-air microbubbles often form along warm interior walls.', ['src-eawag-sodis']),
+          tactile: aiClaim('Exposed bottles feel distinctly warm (reaching 40–50°C+ on dark metal surfaces accelerates UV-A thermal synergy).', ['src-eawag-sodis']),
         },
         [makeFailure('EA000001-f2', 'High', 'Incomplete disinfection during heavy overcast or continuous rain.', 'Insufficient UV-A fluence reaches the bottle during dense overcast weather.', 'During continuous rain or heavy overcast, switch to boiling or approved chemical disinfection instead of SODIS.', ['src-eawag-sodis', 'src-who-hwts-2011'])]
       ),
@@ -863,8 +863,8 @@ export const CORE_NODES = [
         'Mount the insulated collector facing true south (northern hemisphere) or true north (southern hemisphere) at a tilt angle near local latitude, and position the insulated storage tank bottom at least 30–60 cm ABOVE the top of the collector to enable passive buoyancy flow and prevent nighttime reverse thermosiphoning.',
         ['src-doe-thermosiphon'],
         {
-          visual: aiClaim('All connecting pipes slope continuously upward from collector outlet to tank upper inlet with zero downward dips or air-lock humps.', ['src-doe-thermosiphon'], 'high'),
-          tactile: aiClaim('Top hot riser pipe feels distinctly warmer than the lower cold return pipe within 30–60 minutes of bright sunlight.', ['src-doe-thermosiphon'], 'high'),
+          visual: aiClaim('All connecting pipes slope continuously upward from collector outlet to tank upper inlet with zero downward dips or air-lock humps.', ['src-doe-thermosiphon']),
+          tactile: aiClaim('Top hot riser pipe feels distinctly warmer than the lower cold return pipe within 30–60 minutes of bright sunlight.', ['src-doe-thermosiphon']),
         },
         [makeFailure('EA000002-f1', 'High', 'Water fails to circulate (air lock) or tank loses all heat overnight (reverse thermosiphoning).', 'High spot in riser pipe trapped air bubbles, or tank was mounted level with/below the collector top allowing cooled night collector water to siphon warm tank water backward.', 'Eliminate pipe humps, install a manual/automatic air vent at the high point, and elevate the tank bottom ≥30 cm above the collector header.', ['src-doe-thermosiphon'])]
       ),
@@ -872,8 +872,8 @@ export const CORE_NODES = [
         'Wrap storage tank and external piping in weatherproof thermal insulation, fit a proper pressure-and-temperature relief (T&P) valve to prevent steam over-pressurization during stagnation, and use drain-down or indirect glycol heat-exchanger loops in any climate that freezes.',
         ['src-doe-thermosiphon'],
         {
-          visual: aiClaim('Zero dripping joints under operating pressure and intact weatherproofing over tank insulation.', ['src-doe-thermosiphon'], 'high'),
-          auditory: aiClaim('Boiling/gurgling noises in collector lines indicate airlock or stagnation overheating—vent safely and shade collector before servicing.', ['src-doe-thermosiphon'], 'high'),
+          visual: aiClaim('Zero dripping joints under operating pressure and intact weatherproofing over tank insulation.', ['src-doe-thermosiphon']),
+          auditory: aiClaim('Boiling/gurgling noises in collector lines indicate airlock or stagnation overheating—vent safely and shade collector before servicing.', ['src-doe-thermosiphon']),
         },
         [makeFailure('EA000002-f2', 'High', 'Copper collector pipes burst in freezing weather or scald users on hot summer days.', 'Direct open-loop water froze inside exterior collector risers, or unmixed tank water exceeded 70–80°C.', 'Drain direct systems before frost (or use freeze-tolerant indirect glycol loop) and install an anti-scald thermostatic mixing valve at domestic outlets.', ['src-doe-thermosiphon'])]
       ),

@@ -1,0 +1,9 @@
+{
+  "description": "Upper bounds for validation warnings in data/human-vault-knowledge-base.json, by type. verify-artifacts fails if any group rises. Lower a number when review work brings it down.",
+  "warnings": {
+    "ai-claim-awaiting-acceptance": 1637,
+    "glossary-term-awaiting-review": 252,
+    "documented-unknown": 37,
+    "other": 0
+  }
+}

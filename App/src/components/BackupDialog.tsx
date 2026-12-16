@@ -484,6 +484,8 @@ export default function BackupDialog({ vault, onImport, onClose, busy, initialIm
       if (mode === 'keep') {
         if (conflict.allowedResolutions.includes('keep-existing')) next[conflict.key] = 'keep-existing';
         else if (conflict.allowedResolutions.includes('skip-record')) next[conflict.key] = 'skip-record';
+      } else if (conflict.recommendedResolution && conflict.allowedResolutions.includes(conflict.recommendedResolution)) {
+        next[conflict.key] = conflict.recommendedResolution;
       } else if (conflict.allowedResolutions.includes('accept-as-new-version')) {
         next[conflict.key] = 'accept-as-new-version';
       } else if (conflict.allowedResolutions.includes('import-as-copy')) {
@@ -500,12 +502,15 @@ export default function BackupDialog({ vault, onImport, onClose, busy, initialIm
   }
 
   const bulkSummaryNote = useMemo(() => {
-    const adoptCount = activeConflicts.filter(c => c.allowedResolutions.includes('accept-as-new-version')).length;
-    const copyCount = activeConflicts.filter(c => c.allowedResolutions.includes('import-as-copy')).length;
-    const keepOnlyCount = activeConflicts.filter(c => c.allowedResolutions.length === 1 && c.allowedResolutions[0] === 'keep-existing').length;
+    const recommendedKeep = activeConflicts.filter(c => c.recommendedResolution === 'keep-existing').length;
+    const generic = activeConflicts.filter(c => !c.recommendedResolution);
+    const adoptCount = generic.filter(c => c.allowedResolutions.includes('accept-as-new-version')).length;
+    const copyCount = generic.filter(c => !c.allowedResolutions.includes('accept-as-new-version') && c.allowedResolutions.includes('import-as-copy')).length;
+    const keepOnlyCount = generic.filter(c => c.allowedResolutions.length === 1 && c.allowedResolutions[0] === 'keep-existing').length;
     const parts: string[] = [];
     if (adoptCount) parts.push(`${adoptCount} new version`);
     if (copyCount) parts.push(`${copyCount} copy`);
+    if (recommendedKeep) parts.push(`${recommendedKeep} unchanged source${recommendedKeep === 1 ? '' : 's'} kept`);
     if (keepOnlyCount) parts.push(`${keepOnlyCount} kept existing only`);
     return parts.length ? parts.join(' · ') : '';
   }, [activeConflicts]);

@@ -4,6 +4,7 @@ import type { ImportConflict } from './types.ts';
 import { diffNodes, diffSources } from './diffs.ts';
 import type { MergeContext } from './resolutions.ts';
 import type { SourceMerge } from './sources.ts';
+import { sourceDiffersOnlyInRecordKeeping } from './sources.ts';
 import type { NodeDecisions } from './nodePlan.ts';
 
 export function citationKey(kind: 'node' | 'glossary', record: VaultNode | GlossaryEntry, sourceId: string) {
@@ -32,7 +33,8 @@ export function detectReferenceConflicts(
     if (collision && resolvedMap[collision.key] === 'keep-existing') continue;
     for (const sid of collectSourceIds([], [g])) {
       const kept = keptCollidingSourceIds.get(sid);
-      if (!kept) continue;
+      // Same work, different access or verification record: the citation keeps its meaning.
+      if (!kept || sourceDiffersOnlyInRecordKeeping(kept.existing, kept.incoming)) continue;
       const key = citationKey('glossary', g, sid);
       if (!addedSecondaryKeys.has(key)) {
         addedSecondaryKeys.add(key);
@@ -67,7 +69,7 @@ export function detectReferenceConflicts(
       const incRev = node.revisionId;
       for (const sid of collectSourceIds([node], [])) {
         const kept = keptCollidingSourceIds.get(sid);
-        if (!kept) continue;
+        if (!kept || sourceDiffersOnlyInRecordKeeping(kept.existing, kept.incoming)) continue;
         const key = citationKey('node', node, sid);
         if (!addedSecondaryKeys.has(key)) {
           addedSecondaryKeys.add(key);

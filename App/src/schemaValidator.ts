@@ -184,6 +184,41 @@ export function validateAgainstJsonSchema(instance: unknown, rootSchema: JsonObj
   return errors;
 }
 
+/** Keywords that validateAgainstJsonSchema enforces. */
+const ASSERTION_KEYWORDS = new Set([
+  '$ref', 'type', 'const', 'enum', 'minLength', 'pattern', 'minimum', 'items', 'uniqueItems', 'required',
+  'properties', 'propertyNames', 'additionalProperties', 'not', 'allOf', 'anyOf', 'oneOf', 'if', 'then', 'else',
+]);
+/** Keywords that describe a schema without constraining instances. */
+const ANNOTATION_KEYWORDS = new Set(['$schema', '$id', '$defs', '$comment', 'title', 'description', 'default', 'examples', 'deprecated', 'readOnly', 'writeOnly', 'format']);
+const SUBSCHEMA_KEYWORDS = ['items', 'not', 'if', 'then', 'else', 'additionalProperties', 'propertyNames'];
+const SUBSCHEMA_LIST_KEYWORDS = ['allOf', 'anyOf', 'oneOf'];
+const SUBSCHEMA_MAP_KEYWORDS = ['properties', '$defs'];
+
+/**
+ * List keywords in a schema that validateAgainstJsonSchema would silently ignore, such as
+ * maxLength or minItems. A schema that uses one needs the validator extended first.
+ * `format` counts as an annotation, as Draft 2020-12 specifies by default.
+ */
+export function unsupportedSchemaKeywords(schema: unknown): string[] {
+  const issues: string[] = [];
+  function walk(node: unknown, at: string) {
+    if (!isPlainObject(node)) return;
+    for (const key of Object.keys(node)) {
+      if (!ASSERTION_KEYWORDS.has(key) && !ANNOTATION_KEYWORDS.has(key)) issues.push(`${at}: keyword "${key}" is not enforced by the built-in validator`);
+    }
+    for (const key of SUBSCHEMA_KEYWORDS) walk(node[key], `${at}.${key}`);
+    for (const key of SUBSCHEMA_LIST_KEYWORDS) {
+      if (Array.isArray(node[key])) (node[key] as unknown[]).forEach((branch, i) => walk(branch, `${at}.${key}[${i}]`));
+    }
+    for (const key of SUBSCHEMA_MAP_KEYWORDS) {
+      if (isPlainObject(node[key])) for (const [name, sub] of Object.entries(node[key])) walk(sub, `${at}.${key}.${name}`);
+    }
+  }
+  walk(schema, '$');
+  return issues;
+}
+
 /** Verify basic Draft 2020-12 structural integrity of a schema document itself. */
 export function validateMetaSchemaShape(schema: unknown): string[] {
   const issues: string[] = [];
@@ -207,5 +242,6 @@ export function validateMetaSchemaShape(schema: unknown): string[] {
     for (const [k, v] of Object.entries(node)) walkRefs(v, `${at}.${k}`);
   }
   walkRefs(schema, '$');
+  issues.push(...unsupportedSchemaKeywords(schema));
   return issues;
 }

@@ -38,7 +38,7 @@ npm run check
 npm run test:e2e
 ```
 
-`check` runs lint, domain/repository/import tests, and the production build. It does **not** include browser tests. `test:e2e` uses Playwright and the existing production build; it starts preview on `127.0.0.1:4173` or reuses an existing local preview server. Stop an outdated preview first if necessary. The default browser channel is installed Google Chrome. To use Playwright's downloaded Chromium instead:
+`check` runs lint, domain/repository/import tests, the production build and the release artifact checks. The artifact checks validate the knowledge base and publication export with both the built-in JSON Schema validator and Ajv, and fail if any type of validation warning rises above its budget in `scripts/warning-budget.json`; lower a budget when review work brings a count down. It does **not** include browser tests. `test:e2e` uses Playwright and the existing production build; it starts preview on `127.0.0.1:4173` or reuses an existing local preview server. Stop an outdated preview first if necessary. The default browser channel is installed Google Chrome. To use Playwright's downloaded Chromium instead:
 
 ```powershell
 npx playwright install chromium
@@ -61,11 +61,15 @@ npm run preview -- --host 127.0.0.1 --port 4174 --strictPort --outDir dist-demo 
 
 Open [the demo preview](http://127.0.0.1:4174/human-vault-project/). The local demo build writes to `dist-demo` and leaves the full `dist` build alone. The title index, branch counts and downloadable pack all come from [the same filter](scripts/reference-pack.ts). The Pages job in its clean GitHub Actions checkout uses the workflow's `dist` upload path and verifies the filtered file before caching it. The separate CI job runs `npm run test:e2e`, which builds and tests the demo before the full app suite. Use `npm run test:demo` to check just the served demo, warning, mobile layout and offline import.
 
-Both editions start with an empty workspace. Browse by branch or press `/` to search the preview. Choosing **Load & open** imports the whole bundled collection and opens that node. Once you have records, use **Back up / import → Preview knowledge pack** to review a merge. Browser data does not travel with a Git checkout.
+Both editions start with an empty workspace and a short introduction, which can be dismissed. Browse by branch or press `/` to search the preview. Choosing **Load & open** imports the whole bundled collection and opens that node. Once you have records, use **Back up / import → Preview knowledge pack** to review a merge. In the demo, **Back up / import** and **New node** sit in the **Workspace** menu. Browser data does not travel with a Git checkout.
+
+Each record has its own address, such as `#/node/PA000002`, or `#/node/PA000002/v3` for one version. **Copy link** in the reader copies it, and Back and Forward follow the open record. A link to a reference record that this browser has not loaded yet offers **Load & open**.
+
+The knowledge base (`data/human-vault-knowledge-base.json`) and the two schemas (`schema/`) are committed once. The build serves them at `data/knowledge-base.json` and `schema/…`; the demo build serves the filtered pack instead. Regenerate the knowledge base with `npm run generate:kb`, which refuses to write release data that breaks the AI provenance rules. `npm run check:sources` compares every DOI and ISBN with Crossref and Open Library and rewrites [`docs/SOURCE_CHECK.md`](docs/SOURCE_CHECK.md); it needs network access to those registries.
 
 ## Author and explore a record
 
-1. Open **Sources → Add source**. Record the authors or institution, title, precise page/section/timestamp locator, retrievable URL where available, access date, and source notes. Record reuse status and permission separately from scientific relevance. Saved sources are immutable: corrections require a new source record and revised claim links.
+1. Open **Sources → Add source**. Record the authors or institution, title, precise page/section/timestamp locator, retrievable URL where available, access date, and source notes. Fill in **Checked by** and **Checked on** only after you have opened the source yourself and confirmed that it matches the record; until then the app shows "Citation not yet checked by a person". Record reuse status and permission separately from scientific relevance. Saved sources are immutable: corrections require a new source record and revised claim links.
 2. Open **Glossary → Propose term** for materials, tools, processes, or concepts. Definitions and substitutions carry claim provenance. Add aliases and regional variants when documented. Accepting or rejecting a term locally requires a named human maintainer. Revising a term starts a new proposal; previous versions remain in **Immutable history**.
 3. Choose **New node**. Select a branch and sub-block for the automatically allocated identifier; supply a title and author, then document the scope and revision note. Each claim can contain sourced text or **Not yet known** with a reason. Its **Provenance** section records supporting sources, contributor, origin, and confidence. Save incomplete work as a draft instead of inventing missing information.
 4. Add documented inputs, outputs, tools, claims, cues, failure descriptions/causes/resolutions, safety considerations, output specifications, and success criteria as appropriate to the human-authored record. Quantities and units are text fields; state unknown or not applicable explicitly and explain the limitation in the resource specification. This guide supplies no physical procedures.
@@ -89,6 +93,10 @@ A logical node ID remains stable. Every edit creates a new `revisionId` and incr
 | Physically replicated | The same revision also has a complete, independent successful replication record, with conditions, measurements, deviations, and an evidence URL, after a qualifying expert approval. |
 
 Use **Evidence → Record attestation**, choose **Exact node revision**, and record actual findings and limitations. Names, qualifications, and independence declarations are self-reported. A complete changes-requested expert review or unsuccessful replication prevents higher tiers for that revision; a later positive record does not erase it. Corrections need a new content revision and its own evidence. Incomplete or non-independent records remain visible but do not count toward the tier calculation. The app requires a prior qualifying expert approval even to save an unsuccessful replication report; preserve an earlier observation as a source/field report until the proper review workflow is possible.
+
+### Accept AI-drafted claims
+
+AI-drafted claims stay pending until a named person accepts them. Open the record and scroll to **Human review**, below the content. Save a reviewer profile once: your name and, optionally, your ORCID iD. It is stored in this browser. Open **Review claims one at a time**, tick a claim you have checked against its sources, and write what you checked (at least 10 characters). Nothing is preselected and there is no accept-all. **Record acceptance** saves a new revision whose change note names you and quotes each note. Glossary terms work the same way, one claim at a time. Editing an accepted claim clears its acceptance. The public demo shows the panel read-only.
 
 Badges do not authenticate researchers, verify the linked evidence, certify safety, or establish general validity. New content revisions do not inherit approvals. AI-derived claims retain their origin and model provenance after human acceptance; there is no AI generation service in the application. Genesis requires actual human authorship; setting an origin field is not proof that this requirement was met.
 
@@ -154,7 +162,7 @@ After updating the code, save work, back up, rebuild and serve the new build. Op
 
 ## Library illustration
 
-The [watermill illustration](src/assets/watermill.webp) was generated with the built-in OpenAI image tool and encoded as WebP for the offline app. It is decorative. The [README screenshot](docs/demo.webp) comes from the Pages browser test.
+The [watermill illustration](src/assets/watermill.webp) was generated with the built-in OpenAI image tool and encoded as WebP (1000 × 500 px, about 79 kB) for the offline app. It is decorative. The [README screenshot](docs/demo.webp) comes from the Pages browser test.
 
 <details>
 <summary>Image generation prompt</summary>

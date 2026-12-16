@@ -1,8 +1,8 @@
 # Human Vault implementation status
 
-Updated 2026-12-15 · Local edition 0.2.0 · Workspace schema 2
+Updated 2026-12-16 · Local edition 0.2.0 · Workspace schema 2
 
-The [public demo](https://kenvesul.github.io/human-vault-project/) has a searchable preview of 36 draft nodes in seven branches, 70 glossary terms and 37 cited sources. It excludes the [listed higher-risk nodes](App/demo/excluded-nodes.json). Browsing titles leaves the workspace empty. Loading the collection adds it to the current browser. The local app retains all 65 nodes. The demo and local builds use separate output folders, offline caches and IndexedDB databases.
+The [public demo](https://kenvesul.github.io/human-vault-project/) has a searchable preview of 26 draft nodes in five branches, 51 glossary terms and 31 cited sources. It excludes 39 [higher-risk nodes](App/demo/excluded-nodes.json) under a written checklist, and its review panel is read-only. Browsing titles leaves the workspace empty. Loading the collection adds it to the current browser. The local app retains all 65 nodes. The demo and local builds use separate output folders, offline caches and IndexedDB databases.
 
 ## Delivered local release
 
@@ -10,27 +10,28 @@ The local edition includes atomic IndexedDB persistence, unsaved-draft protectio
 
 | Area | Implemented behavior |
 |---|---|
-| Domain and evidence | Shared runtime validation; explicit unknowns, confidence rationale, and source provenance; retained AI lineage; four derived tiers; exact-revision expert/replication attestations with optional observation dates, uncertainty, and contextual ORCID iDs; taxonomy proposal queue (`tag`, `epoch`, `sub-block`); persisted legacy ID alias ledger. |
-| Analysis & curation | Topological prerequisite build-chain inspection, reverse dependents, full-chain Bill of Materials (BOM) aggregator, structured revision diffs, one-click citation copy, deterministic near-duplicate detector, workspace integrity/audit dashboard, and human review queue for accepting AI-inferred claims while preserving AI lineage. |
+| Domain and evidence | Shared runtime validation; explicit unknowns, confidence rationale, and source provenance; AI provenance rules (unaccepted AI claims capped at `low`, AI contributors never labelled `human`) that are errors in release data and warnings in workspaces; per-source human check (`verifiedBy`, `verifiedAt`); retained AI lineage; four derived tiers; exact-revision expert/replication attestations with optional observation dates, uncertainty, and contextual ORCID iDs; taxonomy proposal queue (`tag`, `epoch`, `sub-block`); persisted legacy ID alias ledger. |
+| Analysis & curation | Topological prerequisite build-chain inspection, reverse dependents, full-chain Bill of Materials (BOM) aggregator, structured revision diffs, one-click citation copy, deterministic near-duplicate detector, workspace integrity/audit dashboard, and human review queue for accepting AI-inferred claims one at a time, with a required note and a stored reviewer profile, while preserving AI lineage. |
 | Storage and history | Atomic IndexedDB saves; immutable node/glossary/taxonomy revisions and source/evidence/alias records; archive/restore; stale-tab protection; one previous recovery snapshot. |
 | Authoring | Nested claim editor with confidence rationale; inputs/outputs, tools, cues, failures, safety and success claims; glossary and taxonomy proposals; source library with rights filtering and BibTeX export; revision reader and structured diff comparison. |
 | Exploration | Search (`/` shortcut), branch/epoch/evidence-tier filters, archived records, list/graph views, deliberate dependency edits, pinned-version navigation, graph edge filters, chain highlighting, custom drag positioning, zoom, and layout reset. |
 | Transfer & publication | Full version-2 JSON backups with real diagnostics; separate FAIR publication export (`CC BY 4.0` metadata + exact dependency/glossary revision manifests + tier/AI filters); formal JSON Schema Draft 2020-12 artifact; BibTeX export; previewed atomic merge with human-readable conflict identification, side-by-side field diffing, direct links to affected workspace records, and append-only conflict resolution (keep existing, adopt as new version, or import copy); legacy migration with persisted alias ledger; 20 MiB import limit. |
-| Curated reference database | 65 interconnected nodes across all 7 major branches (`P`: 11, `A`: 8, `F`: 6, `M`: 12, `C`: 11, `E`: 10, `S`: 7) covering the 10 pilot topics (R01–R10), First Aid & Emergency Care, DC & AC Electricity Production/Transformation/Safety, Electronics & Motors, Transportation & Mobility, Mechanics/Foundry/Metrology, Applied Chemistry & Food Preservation, Resilient Agriculture & Water, and Computing/Radio/Instrumentation/Cryptography; 136 Wikidata-aligned glossary concepts (137 revisions including `G-00028` v2); 55 verified primary sources (WHO, UNICEF, ACS, CDC, USDA, USGS, FAO, EPA, DOE/NREL, NASA, U.S. Navy/Army, USCG, OSHA, NIST, Library of Congress, MIT OCW & D-Lab, Eawag, CAWST, RWSN/Skat, TWDB, Aprovecho, Corning Museum of Glass, OpenStax CC BY 4.0, Smithsonian, and peer-reviewed DOIs); and 6 taxonomy proposals. Generated reproducibly via `npm run generate:kb`. |
-| Local product | Responsive layout, skip-to-content accessibility link, unsaved-navigation guards, accessible labels and native dialogs, selected remote media, production offline application shell caching the app, schema, and reference database. |
+| Curated reference database | 65 interconnected nodes across all 7 major branches (`P`: 11, `A`: 8, `F`: 6, `M`: 12, `C`: 11, `E`: 10, `S`: 7) covering the 10 pilot topics (R01–R10), First Aid & Emergency Care, DC & AC Electricity Production/Transformation/Safety, Electronics & Motors, Transportation & Mobility, Mechanics/Foundry/Metrology, Applied Chemistry & Food Preservation, Resilient Agriculture & Water, and Computing/Radio/Instrumentation/Cryptography; 136 Wikidata-aligned glossary concepts (137 revisions including `G-00028` v2); 55 cited primary sources, of which 13 carry a DOI or ISBN compared against Crossref or Open Library by `npm run check:sources` and none has yet been checked by a person (WHO, UNICEF, ACS, CDC, USDA, USGS, FAO, EPA, DOE/NREL, NASA, U.S. Navy/Army, USCG, OSHA, NIST, Library of Congress, MIT OCW & D-Lab, Eawag, CAWST, RWSN/Skat, TWDB, Aprovecho, Corning Museum of Glass, OpenStax CC BY 4.0, Smithsonian, and peer-reviewed DOIs); and 6 taxonomy proposals. Generated reproducibly via `npm run generate:kb`. |
+| Local product | Introduction with "start here" records; shareable record links (`#/node/ID`, `#/node/ID/vN`); graph, editor and catalogue loaded on demand; responsive layout, skip-to-content accessibility link, unsaved-navigation guards, accessible labels and native dialogs, selected remote media, production offline application shell caching the app, schema, and reference database. |
 
 ## Verification evidence
 
-Run from `App` with Node 24 and installed Chrome:
+Run from `App` with Node 24 (`.nvmrc`) and installed Chrome:
 
 ```text
 npm run check
 npm run test:e2e -- --workers=2
 ```
 
-- **82 unit tests passed**, including checks for the filtered demo, search, import decisions, revision identity, dependency skips, malformed reviews, approval order and stale claims.
-- **27 local Chrome workflows and one Pages demo workflow passed**, covering branch previews, private draft recovery, graph fitting, offline updates, import and export, mobile layouts and review status.
-- Both packs validate with zero errors. The full pack has 1,926 warnings and the demo has 1,020, including unreviewed claims, proposed terms and explicit unknowns.
+- **93 unit tests passed**, including checks for the filtered demo and its safety checklist, search, import decisions and upgrades from three earlier reference packs (read from `App/tests/fixtures/packs`), AI provenance rules, source checking, revision identity, dependency skips, malformed reviews, approval order and stale claims.
+- **29 local Chromium workflows and two Pages demo workflows passed**, covering branch previews, shareable links, the introduction, private draft recovery, graph fitting, offline updates, import and export, mobile layouts, one-at-a-time claim acceptance and the read-only demo review panel.
+- Both packs validate with zero errors under the release policy. The full pack has 1,926 warnings (1,637 claims awaiting acceptance, 252 proposed glossary terms, 37 explicit unknowns) and the demo has 724. CI fails if any type rises above the budget in `App/scripts/warning-budget.json`.
+- The built-in JSON Schema validator and Ajv agree on the knowledge base and the publication export. An axe scan of the library, explorer, reader, glossary and sources screens reports no violations.
 - ESLint, TypeScript (`tsc -b`), Vite production build, and offline service worker generation passed with zero errors.
 
 ## Scope limits and remaining refinements
@@ -39,7 +40,7 @@ GitHub Pages serves a static, single-user application. There are no accounts, sh
 
 Browser data is separate from the project folder and is tied to browser profile and origin. Export backups; unsaved forms and linked videos, papers, and evidence files are not included. Recovery holds one previous committed snapshot. Imports preserve existing history. Branches with the same logical ID and version require an explicit choice to keep the local record or append the incoming revision.
 
-Historical node content is immutable, but unpinned dependencies and glossary references can follow newer context. Preserve a complete review backup and glossary/dependency manifest. The reader distinguishes an unreviewed AI confidence estimate from a human assessment. Original estimates remain in the versioned data.
+Historical node content is immutable, but unpinned dependencies and glossary references can follow newer context. Preserve a complete review backup and glossary/dependency manifest. The reader distinguishes an unreviewed AI confidence estimate from a human assessment. Workspaces imported from packs released before 2026-12-16 keep their original AI estimates in history; the current pack has none above `low`.
 
 Chrome desktop and mobile viewport checks are complete. Physical devices, additional browser engines and screen readers remain unverified. The CI workflow runs lint, unit tests, build, artifact checks and Playwright tests on pushes and pull requests to main.
 

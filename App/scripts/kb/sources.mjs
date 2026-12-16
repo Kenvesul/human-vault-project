@@ -1,7 +1,6 @@
-import { GENERATED_AT } from './helpers.mjs';
-
 export const SOURCES = [
-  // Original 22 verified primary sources
+  // AI-drafted source list. Bibliographic metadata is checked with scripts/check-sources.mjs;
+  // verifiedBy/verifiedAt record a named human who opened the source and confirmed it.
   {
     id: 'src-usda-wood-handbook',
     title: 'Wood Handbook: Wood as an Engineering Material (FPL-GTR-282)',
@@ -11,7 +10,7 @@ export const SOURCES = [
     locator: 'General Technical Report FPL-GTR-282 (Centennial/2021 Edition), Ch. 4, 5, 13',
     license: 'Public Domain (U.S. Government Work, 17 U.S.C. § 105)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Authoritative U.S. federal engineering handbook covering wood moisture relations, seasoning shrinkage, structural strength, fastener/joinery mechanics, and biomass fuel properties.',
   },
   {
@@ -23,7 +22,7 @@ export const SOURCES = [
     locator: 'NEH Part 637, Chapter 2 (Tables 2-1 to 2-5, Process Control)',
     license: 'Public Domain (U.S. Government Work, 17 U.S.C. § 105)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Federal agricultural engineering specification for aerobic thermophilic composting including C:N balance, moisture envelope, aeration, and pathogen-reduction time-temperature thresholds.',
   },
   {
@@ -35,7 +34,7 @@ export const SOURCES = [
     locator: 'USGS Mineral Commodity Summaries (Clays & Lime chapters)',
     license: 'Public Domain (U.S. Government Work, 17 U.S.C. § 105)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Public-domain geological reference on industrial and natural clay mineral groups (kaolin, ball clay, bentonite/smectite, common clay) and limestone calcination / hydrated lime production.',
   },
   {
@@ -47,7 +46,7 @@ export const SOURCES = [
     locator: 'FAO Forestry Paper 41 (Ch. 3-6, Earth-Mound & Pit Carbonization)',
     license: 'FAO Open Access / Reference Educational Publication',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Foundational international forestry manual detailing wood seasoning, kiln stacking, drying/pyrolysis/cooling phases, smoke color cues, and yield factors.',
   },
   {
@@ -59,7 +58,7 @@ export const SOURCES = [
     locator: 'MIT D-Lab Best Practices Guide (Sections 2-5, Clay Pot Coolers)',
     license: 'Open Educational Publication (MIT D-Lab); facts re-expressed originally',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Field-validated appropriate-technology engineering guide for pot-in-pot (zeer) coolers covering clay porosity, shading, airflow, relative-humidity limits, and hygiene.',
   },
   {
@@ -71,7 +70,7 @@ export const SOURCES = [
     locator: 'Eawag/Sandec SODIS Technical Manual (Turbidity <30 NTU & Exposure Guidelines)',
     license: 'Open Institutional Reference; original paraphrase only',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Primary technical manual for UV-A + thermal solar water disinfection in clear PET bottles, including the newspaper turbidity field check and weather exposure rules.',
   },
   {
@@ -83,7 +82,7 @@ export const SOURCES = [
     locator: 'ISBN 978-92-4-154822-9 (2011), Sections 3-5',
     license: 'WHO Institutional Publication (Reference)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Global public health benchmark evaluating pathogen log-reduction performance and safe-storage requirements for intermittent slow sand filtration (biosand) and solar disinfection.',
   },
   {
@@ -95,7 +94,7 @@ export const SOURCES = [
     locator: 'CAWST BSF Technical Manual (Filter Media Preparation, Diffuser, 5 cm Standing Water)',
     license: 'Open Educational Technical Manual (Reference)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Detailed construction and operation reference for intermittent slow sand filtration, biolayer (schmutzdecke) maturation, standing-water depth control, and swirl-and-dump maintenance.',
   },
   {
@@ -107,7 +106,7 @@ export const SOURCES = [
     locator: 'DOE Energy Saver & Building America Solution Center (Passive Thermosiphon Systems)',
     license: 'Public Domain (U.S. Government Work, 17 U.S.C. § 105)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Federal renewable-energy guidance covering collector orientation, elevated insulated storage tank geometry for natural buoyancy circulation, reverse-flow prevention, and freeze limits.',
   },
   {
@@ -119,7 +118,7 @@ export const SOURCES = [
     locator: 'Chapter 9, Section 9.5 (Mechanical Advantage, Levers, Pulleys, Wheel and Axle)',
     license: 'CC BY 4.0',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Open-licensed university physics textbook defining static torque equilibrium, ideal vs actual mechanical advantage, and pulley tension distribution.',
   },
   {
@@ -131,7 +130,7 @@ export const SOURCES = [
     locator: 'ISBN 978-0-292-79083-4 (University of Texas Press, 1994), Ch. 2, 4, 6',
     license: 'All Rights Reserved (Reference Only)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Standard academic and experimental-archaeology textbook on raw lithic material selection, conchoidal fracture mechanics, platform angle preparation, percussion, and pressure flaking.',
   },
   {
@@ -143,32 +142,32 @@ export const SOURCES = [
     locator: 'ISBN 978-0-521-61500-6 (Cambridge University Press, 2005), Ch. 2-3',
     license: 'All Rights Reserved (Reference Only)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Core archaeological reference on lithic raw material properties, cortex, debitage analysis, and fracture termination classifications (feathered, hinged, stepped, overshot).',
   },
   {
     id: 'src-dibble-lithic-mechanics',
     title: 'A Synthesis of the Dibble et al. Controlled Experiments into the Mechanics of Lithic Production',
-    url: 'https://doi.org/10.1007/s12520-022-01588-8',
+    url: 'https://doi.org/10.1007/s10816-022-09586-2',
     kind: 'paper',
-    authors: 'Sam C. Lin, Zeljko Rezek, Harold L. Dibble et al.',
-    locator: 'DOI: 10.1007/s12520-022-01588-8 (Archaeological and Anthropological Sciences, 2022)',
-    license: 'Peer-Reviewed Journal Article (Reference Only)',
+    authors: 'Li Li, Sam C. Lin, Shannon P. McPherron, Aylar Abdolahzadeh, Annie Chan, Tamara Dogandžić, Radu Iovita, George M. Leader, Matthew Magnani, Zeljko Rezek, Harold L. Dibble',
+    locator: 'DOI: 10.1007/s10816-022-09586-2 (Journal of Archaeological Method and Theory 30(4): 1284-1325; published online 2022)',
+    license: 'CC BY 4.0 open-access article; cited for facts only',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
-    notes: 'Controlled mechanical synthesis linking exterior platform angle, platform depth, indenter hardness, and flake morphology.',
+    accessedAt: '',
+    notes: 'Controlled mechanical synthesis linking exterior platform angle, platform depth, indenter hardness, and flake morphology. Bibliographic details corrected against the Crossref record on 2026-12-16 (an earlier AI draft cited a non-existent DOI in Archaeological and Anthropological Sciences).',
   },
   {
     id: 'src-conchoidal-framework',
     title: 'A Mechanical Framework of Conchoidal Flaking and Its Place in Lithic Systematics',
-    url: 'https://doi.org/10.1007/s12520-021-01332-y',
+    url: 'https://doi.org/10.1007/s41982-021-00086-5',
     kind: 'paper',
-    authors: 'Archaeological and Anthropological Sciences Contributors',
-    locator: 'DOI: 10.1007/s12520-021-01332-y (2021)',
+    authors: 'Philip Van Peer',
+    locator: 'DOI: 10.1007/s41982-021-00086-5 (Journal of Paleolithic Archaeology 4(2): article 8, 2021)',
     license: 'Peer-Reviewed Journal Article (Reference Only)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
-    notes: 'Peer-reviewed fracture-mechanics analysis of Hertzian cone initiation and bending versus conchoidal crack propagation in brittle isotropic stone.',
+    accessedAt: '',
+    notes: 'Peer-reviewed fracture-mechanics analysis of Hertzian cone initiation and bending versus conchoidal crack propagation in brittle isotropic stone. Bibliographic details corrected against the Crossref record on 2026-12-16 (an earlier AI draft cited a non-existent DOI and a placeholder author).',
   },
   {
     id: 'src-bergfjord-bast-microscopy',
@@ -179,7 +178,7 @@ export const SOURCES = [
     locator: 'DOI: 10.1016/j.ultramic.2010.04.014 (Ultramicroscopy 110(9): 1192-1197, 2010)',
     license: 'Peer-Reviewed Journal Article (Reference Only)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Materials-science identification framework for cellulose bast fibers based on fibrillar orientation (S- vs Z-twist drying behavior) and cross-sectional morphology.',
   },
   {
@@ -191,20 +190,20 @@ export const SOURCES = [
     locator: 'DOI: 10.1038/srep00664 (Scientific Reports 2:664, 2012)',
     license: 'CC BY-NC-SA / Open Access Research Article (Reference Only)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Open-access archaeobotanical study demonstrating prehistoric extraction and textile processing of Urtica dioica bast fibers.',
   },
   {
     id: 'src-bodros-nettle-tensile',
     title: 'Study of the tensile properties of stinging nettle fibres (Urtica dioica)',
-    url: 'https://doi.org/10.1016/j.matlet.2007.11.047',
+    url: 'https://doi.org/10.1016/j.matlet.2007.11.034',
     kind: 'paper',
     authors: 'E. Bodros, C. Baley',
-    locator: 'DOI: 10.1016/j.matlet.2007.11.047 (Materials Letters 62(14): 2143-2145, 2008)',
+    locator: 'DOI: 10.1016/j.matlet.2007.11.034 (Materials Letters 62(14): 2143-2145, 2008)',
     license: 'Peer-Reviewed Journal Article (Reference Only)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
-    notes: 'Quantitative tensile strength and Young modulus testing of extracted nettle bast fibers and inter-fiber failure mechanisms.',
+    accessedAt: '',
+    notes: 'Quantitative tensile strength and Young modulus testing of extracted nettle bast fibers and inter-fiber failure mechanisms. Bibliographic details corrected against the Crossref record on 2026-12-16 (an earlier AI draft cited DOI 10.1016/j.matlet.2007.11.047, which belongs to an unrelated polyaniline paper).',
   },
   {
     id: 'src-rye-pottery-smithsonian',
@@ -212,23 +211,23 @@ export const SOURCES = [
     url: 'https://library.si.edu',
     kind: 'book',
     authors: 'Owen S. Rye (Smithsonian Institution)',
-    locator: 'ISBN 978-0-914618-22-5 (Taraxacum / Smithsonian Manuals on Archeology 4, 1981), Ch. 3-5',
+    locator: 'ISBN 978-0-9602822-2-7 (Taraxacum, Washington, Manuals on Archeology 4, 1981), Ch. 3-5',
     license: 'Reference Only',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
-    notes: 'Classic ceramic-technology handbook detailing clay plasticity, non-plastic tempers, forming methods, drying shrinkage, quartz inversion at 573°C, and open firing regimes.',
+    accessedAt: '',
+    notes: 'Classic ceramic-technology handbook detailing clay plasticity, non-plastic tempers, forming methods, drying shrinkage, quartz inversion at 573°C, and open firing regimes. ISBN corrected against Open Library on 2026-12-16 (an earlier AI draft cited ISBN 978-0-914618-22-5, which does not belong to this book).',
   },
   {
     id: 'src-copper-chalcolithic-tp',
-    title: 'The Chalcolithic metallurgical tradition of Northeast Iberia (and crucible copper smelting archaeometallurgy)',
+    title: 'The Chalcolithic metallurgical tradition of Northeast Iberia and its later influence: new analyses and a synthesis',
     url: 'https://doi.org/10.3989/tp.2025.1053',
     kind: 'paper',
-    authors: 'Trabajos de Prehistoria / CSIC Contributors',
-    locator: 'DOI: 10.3989/tp.2025.1053 (Trabajos de Prehistoria, CSIC)',
+    authors: 'Julia Montes-Landa, Ignacio Montero Ruiz, Marcos Martinón-Torres',
+    locator: 'DOI: 10.3989/tp.2025.1053 (Trabajos de Prehistoria 82(2): 1053, 2025)',
     license: 'Open Access Journal (Reference Only)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
-    notes: 'Peer-reviewed archaeometallurgical analysis of carbonate copper ore reduction in ceramic crucibles under CO-rich atmospheres near and above copper melting point (1085°C).',
+    accessedAt: '',
+    notes: 'Peer-reviewed archaeometallurgical analysis of carbonate copper ore reduction in ceramic crucibles under CO-rich atmospheres near and above copper melting point (1085°C). Title and authors corrected against the Crossref record on 2026-12-16 (an earlier AI draft gave an embellished title and a placeholder author).',
   },
   {
     id: 'src-haubner-bloomery-2014',
@@ -239,20 +238,20 @@ export const SOURCES = [
     locator: 'DOI: 10.4028/www.scientific.net/MSF.782.641 (Materials Science Forum 782: 641-644, 2014)',
     license: 'Peer-Reviewed Journal Article (Reference Only)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Experimental bloomery furnace reconstructions documenting internal >1200°C zones, wüstite-fayalite slag separation, and solid-state sponge iron consolidation.',
   },
   {
     id: 'src-stepanov-bloomery-2019',
     title: 'Assessing the Quality of Iron Ores for Bloomery Smelting: Laboratory Experiments',
-    url: 'https://doi.org/10.3390/min9120794',
+    url: 'https://doi.org/10.3390/min10010033',
     kind: 'paper',
-    authors: 'Ivan Stepanov, Lee Sauder, Michael Charlton, Thilo Rehren et al.',
-    locator: 'DOI: 10.3390/min9120794 (Minerals 9(12): 794, 2019)',
+    authors: 'Ivan Stepanov, Konstantin Borodianskiy, Adi Eliyahu-Behar',
+    locator: 'DOI: 10.3390/min10010033 (Minerals 10(1): 33; published online 29 December 2019)',
     license: 'CC BY 4.0 (MDPI Open Access)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
-    notes: 'Open-access experimental archaeometallurgy paper examining iron-oxide to silica stoichiometry required for fluid fayalite slag formation and iron bloom yield.',
+    accessedAt: '',
+    notes: 'Open-access experimental archaeometallurgy paper examining iron-oxide to silica stoichiometry required for fluid fayalite slag formation and iron bloom yield. Bibliographic details corrected against the Crossref record on 2026-12-16 (an earlier AI draft cited a non-existent DOI and three co-authors who are not on the paper).',
   },
   {
     id: 'src-wikidata-cc0',
@@ -263,7 +262,7 @@ export const SOURCES = [
     locator: 'Wikidata Entity Registry (CC0 1.0 Universal)',
     license: 'CC0 1.0 Universal (Public Domain Dedication)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Primary CC0 structured controlled vocabulary used per FOUNDATION.md §3.9 for canonical glossary terminology, aliases, and cross-identifier alignment.',
   },
 
@@ -277,7 +276,7 @@ export const SOURCES = [
     locator: 'WHO/UNICEF Joint Statement on Clinical Management of Acute Diarrhoea (245 mOsm/L ORS Formula)',
     license: 'WHO / UNICEF Institutional Guidance (Reference)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Global standard specifying 2.6 g NaCl, 13.5 g anhydrous glucose, 1.5 g KCl, and 2.9 g trisodium citrate dihydrate per 1 L clean water (~245 mOsm/L).',
   },
   {
@@ -289,7 +288,7 @@ export const SOURCES = [
     locator: 'ACS STOP THE BLEED Training Curriculum (Direct Pressure, Wound Packing, Tourniquet Placement)',
     license: 'Educational Public Safety Reference (Reference Only)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Evidence-based trauma first-aid protocol for life-threatening extremity and junctional bleeding prior to emergency medical services arrival.',
   },
   {
@@ -301,7 +300,7 @@ export const SOURCES = [
     locator: 'WHO Burns Fact Sheet & ARC First Aid Burn / Musculoskeletal Splinting Guidance',
     license: 'Public Health Educational Guidance (Reference Only)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Consensus emergency guidance specifying ~20 min cool potable running water for thermal burns (never ice or butter) and immobilizing joints above and below fractures with neurovascular CSM checks.',
   },
   {
@@ -313,7 +312,7 @@ export const SOURCES = [
     locator: 'CDC Stacks: Safe Water Systems for the Developing World & Chlorine Residual Fact Sheet (30 min contact, ≥0.2 mg/L free residual)',
     license: 'Public Domain (U.S. Government Work, 17 U.S.C. § 105)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Public-domain federal epidemiological manual detailing sodium hypochlorite household dosing, 30-minute contact time, turbidity interference, and 0.2–2.0 mg/L free chlorine residual targets.',
   },
   {
@@ -325,7 +324,7 @@ export const SOURCES = [
     locator: 'DOE EERE Solar PV Technology Basics & Off-Grid Array Sizing Guidance',
     license: 'Public Domain (U.S. Government Work, 17 U.S.C. § 105)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Public-domain federal technical reference on semiconductor photovoltaic DC generation, series/parallel string voltages, charge controllers, and balance-of-system safety.',
   },
   {
@@ -337,7 +336,7 @@ export const SOURCES = [
     locator: 'Chapter 17, Sections 17.2 & 17.5 (Redox Electrochemistry, Lead-Acid, Lithium-Ion, Fuel Cells)',
     license: 'CC BY 4.0',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Open-licensed university chemistry text detailing anode/cathode half-reactions, cell voltage, primary vs secondary rechargeable batteries, and electrolyte chemistry.',
   },
   {
@@ -349,7 +348,7 @@ export const SOURCES = [
     locator: 'Sections 13.1 Faraday Law, 13.6 Electric Generators, 15.1 AC Sources, 15.6 Transformers',
     license: 'CC BY 4.0',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Open-licensed calculus-based physics textbook establishing Faraday induction (emf = -N dPhi/dt), sinusoidal AC generation, and transformer turns ratios (Vs/Vp = Ns/Np).',
   },
   {
@@ -361,7 +360,7 @@ export const SOURCES = [
     locator: 'DOE Small Wind Guidebook & Energy Saver Microhydropower Systems',
     license: 'Public Domain (U.S. Government Work, 17 U.S.C. § 105)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Public-domain federal engineering guides covering cubic wind-speed power scaling, hydraulic head and flow calculations (P = eta*rho*g*Q*H), and overspeed braking/dump loads.',
   },
   {
@@ -373,7 +372,7 @@ export const SOURCES = [
     locator: 'OSHA Publication 3075: Controlling Electrical Hazards (5 mA GFCI trip, physiological current thresholds)',
     license: 'Public Domain (U.S. Government Work, 17 U.S.C. § 105)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Public-domain federal workplace electrical safety manual specifying protective earthing paths, 5 mA GFCI trip thresholds (~25 ms), and lethal ventricular fibrillation current bands.',
   },
   {
@@ -385,7 +384,7 @@ export const SOURCES = [
     locator: 'USCG Stability Examination & Small Vessel Buoyancy / Metacentric Height (GM) Guidelines',
     license: 'Public Domain (U.S. Government Work, 17 U.S.C. § 105)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Public-domain maritime engineering principles for hull displacement buoyancy, center of gravity vs metacenter (GM) righting moment, free-surface effect, and freeboard safety.',
   },
   {
@@ -397,7 +396,7 @@ export const SOURCES = [
     locator: 'Chapter 4, Sections 4.2 & 4.5 (Thermal Efficiency & Carnot Limit 1 - Tc/Th)',
     license: 'CC BY 4.0',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Open-licensed physics reference on thermodynamic cycles, PV work loops, and absolute Carnot efficiency bounds for external-combustion steam and Stirling engines.',
   },
   {
@@ -409,7 +408,7 @@ export const SOURCES = [
     locator: 'NASA Technical Reports Server (NTRS) & Glenn Thermal Energy Conversion Documentation',
     license: 'Public Domain (U.S. Government Work, 17 U.S.C. § 105)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Public-domain aerospace thermal-engineering reference on closed-cycle regenerative Stirling engines, regenerator effectiveness, and heat-rejection sizing.',
   },
   {
@@ -421,7 +420,7 @@ export const SOURCES = [
     locator: 'NAVSHIPS 250-0334 (1958 Revision), Ch. 2-6 Molding Sand, Gating, Risers, Non-Ferrous Casting & Steel Heat Treatment',
     license: 'Public Domain (U.S. Government Work, 17 U.S.C. § 105)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Classic public-domain U.S. Navy practical metallurgy manual detailing green sand moisture tempering, sprue/runner/riser gating, aluminum/bronze melting, and quench/temper metallurgy.',
   },
   {
@@ -433,7 +432,7 @@ export const SOURCES = [
     locator: 'CMoG Technical Glass Resources (Soda-Lime Silica Batching, Annealing Point ~480-520°C, Strain Point)',
     license: 'Institutional Educational Reference (Reference Only)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Authoritative museum and glass-science educational guide explaining silica/soda/lime fluxing, viscosity points, annealing soak, and controlled cooling through the strain point.',
   },
   {
@@ -445,7 +444,7 @@ export const SOURCES = [
     locator: '14.7.4 NMAC (Adobe, Rammed Earth & Compressed Earth Block Structural Provisions)',
     license: 'Public Regulatory Standard (Reference)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Comprehensive building standard specifying earthen soil clay-sand ratios, formwork compaction, foundation stem walls, roof protection, and seismic bond-beam requirements.',
   },
   {
@@ -457,7 +456,7 @@ export const SOURCES = [
     locator: 'RWSN / Skat Foundation Technical Guidelines (Rope Pump Manufacturing & Wellhead Hygiene)',
     license: 'Open Appropriate-Technology Manual (Reference Only)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Field-proven rural water-lifting manual detailing pulley drive, rising main pipe, knotted/washer piston rope, depth-diameter matching, and sanitary concrete well aprons.',
   },
   {
@@ -469,7 +468,7 @@ export const SOURCES = [
     locator: 'Sections 21.6 & 27.2 (Base-Promoted Triglyceride Hydrolysis & Micelle Structure)',
     license: 'CC BY-NC-SA 4.0 (Reference Only — re-expressed in original prose)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'University organic chemistry reference detailing stoichiometric triglyceride hydrolysis with NaOH/KOH into glycerol and fatty acid salts; facts expressed originally to maintain licensing hygiene.',
   },
   {
@@ -481,7 +480,7 @@ export const SOURCES = [
     locator: 'USDA Guide (pH 4.6 Botulism Threshold) & FAO Agricultural Services Bulletin 134 (Ch. 3-5 Lactic & Acetic Fermentation)',
     license: 'USDA Public Domain / FAO Educational Reference',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Authoritative food-microbiology references detailing 2–5% NaCl brine selection of lactic acid bacteria, pH < 4.6 Clostridium botulinum safety threshold, and aerobic Acetobacter vinegar fermentation.',
   },
   {
@@ -493,7 +492,7 @@ export const SOURCES = [
     locator: 'FAO Paper 56 (Crop Evapotranspiration & Drip Wetting) & USDA NEH Part 623 Ch. 7',
     license: 'FAO Institutional / USDA Public Domain',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Global agricultural hydrology and drip-irrigation engineering specifications covering root-zone soil water balance, emitter filtration, uniformity, and salinity leaching.',
   },
   {
@@ -505,7 +504,7 @@ export const SOURCES = [
     locator: '3rd Edition (Catchment Yield Calculations, First-Flush Diverters, Screening & Cistern Sizing)',
     license: 'Public State Agency Technical Manual (Reference)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Widely cited engineering manual detailing roof catchment runoff coefficients, first-flush contaminant diversion, vector screening, and dark food-grade cistern maintenance.',
   },
   {
@@ -517,7 +516,7 @@ export const SOURCES = [
     locator: 'FAO Seed Viability Moisture/Temperature Handbook & ATTRA Solar Greenhouse Design Publications',
     license: 'Institutional Educational Manuals (Reference Only)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Agricultural resilience references detailing low-moisture hermetic seed preservation (humidity/temperature viability sensitivity) and passive solar greenhouse glazing/thermal-mass sizing.',
   },
   {
@@ -529,7 +528,7 @@ export const SOURCES = [
     locator: 'Aprovecho 10 Rocket Stove Principles & EPA AgSTAR Handbook (Ch. 2-4 Biogas Systems)',
     license: 'EPA Public Domain / Aprovecho Open Educational Reference',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Clean-energy engineering references covering insulated L-channel rocket combustion (PM2.5/CO reduction) and mesophilic anaerobic biogas (50–70% CH4) digestion and H2S scrubbing.',
   },
   {
@@ -541,7 +540,7 @@ export const SOURCES = [
     locator: 'MIT 6.004 Digital Logic / CMOS NAND & Flip-Flops; ARRL Half-Wave Dipole (468/f ft, SWR)',
     license: 'MIT OCW CC BY-NC-SA 4.0 / ARRL Reference (re-expressed in original wording)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'University computer-architecture and radio-engineering references establishing universal NAND digital logic synthesis, sequential memory, Von Neumann fetch-decode-execute, and resonant half-wave dipole construction.',
   },
   {
@@ -553,7 +552,7 @@ export const SOURCES = [
     locator: 'FIPS PUB 180-4 (SHA-256); NIST TN 1297 (Taylor & Kuyatt, 1994); LoC Sustainability of Digital Formats',
     license: 'Public Domain (U.S. Government Work, 17 U.S.C. § 105)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Public-domain federal metrology, cryptographic integrity, and digital-preservation standards underpinning reproducible experimental logging and long-term archival survival.',
   },
   {
@@ -565,7 +564,7 @@ export const SOURCES = [
     locator: 'Chapter 14, Section 14.7 (Equivalence Points, Titration Curves & pH Indicators)',
     license: 'CC BY 4.0',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Open-licensed chemistry textbook detailing quantitative volumetric acid-base titrations, endpoint indicator selection, and alkalinity/acidity stoichiometry.',
   },
   {
@@ -577,7 +576,7 @@ export const SOURCES = [
     locator: 'Chapter 17, Section 17.7 (Electrolytic Cells, Faraday Constant & Aqueous NaCl / H2O Electrolysis)',
     license: 'CC BY 4.0',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Open-licensed chemistry text describing non-spontaneous DC electrolytic cells, Faraday mass-to-charge stoichiometry, hydrogen/oxygen evolution, and brine electrolysis hazards.',
   },
   {
@@ -589,7 +588,7 @@ export const SOURCES = [
     locator: 'EPA Drinking Water Treatment Technologies & Treatability Database (GAC Adsorption)',
     license: 'Public Domain (U.S. Government Work, 17 U.S.C. § 105)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Public-domain federal water-engineering overview covering GAC adsorption of VOCs, taste/odor organics, disinfection-byproduct precursors, and breakthrough bed replacement.',
   },
   {
@@ -601,7 +600,7 @@ export const SOURCES = [
     locator: 'USDA NRCS Texture-by-Feel Flow Diagram & Practice Standard 340 (Cover Crops / Rhizobium Inoculation)',
     license: 'Public Domain (U.S. Government Work, 17 U.S.C. § 105)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Public-domain soil science and agronomy reference detailing sand/silt/clay ribbon assessment and symbiotic legume nitrogen fixation management.',
   },
   {
@@ -613,7 +612,7 @@ export const SOURCES = [
     locator: 'FAO Document I7376E (Solar Drying) & FAO Water Activity (a_w) Food Preservation Guidelines',
     license: 'FAO Open Educational Reference (Reference Only)',
     rights: 'reference-only',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Technical food-preservation reference covering indirect natural-convection solar dryer airflow geometry, UV protection, and lowering water activity (a_w < 0.60) to halt microbial spoilage.',
   },
   {
@@ -625,7 +624,7 @@ export const SOURCES = [
     locator: 'NASA Workmanship Web Portal & NASA-STD-8739.3 Inspection Criteria',
     license: 'Public Domain (U.S. Government Work, 17 U.S.C. § 105)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Public-domain aerospace electronics workmanship standards specifying clean fluxing, concave fillet wetting, lead clinching, and cold-joint / solder-bridge rejection criteria.',
   },
   {
@@ -637,7 +636,7 @@ export const SOURCES = [
     locator: 'DOE AMO Motors Sourcebook (OSTI 1220836, Induction & Variable-Speed Motor Systems)',
     license: 'Public Domain (U.S. Government Work, 17 U.S.C. § 105)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Public-domain industrial electrical-engineering reference on three-phase AC motor slip, torque-speed curves, phase rotation, thermal overload protection, and VFD matching.',
   },
   {
@@ -649,19 +648,19 @@ export const SOURCES = [
     locator: 'Joint-Service Technical Manual TM 9-243 (Vernier Calipers, Micrometers & Precision Hand Tools)',
     license: 'Public Domain (U.S. Government Work, 17 U.S.C. § 105)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Public-domain precision mechanics and metrology manual covering zero-error checks, vernier scale reading, micrometer ratchet-thimble pressure, and tool rust prevention.',
   },
   {
     id: 'src-nist-fips186-5',
-    title: 'FIPS PUB 186-5: Digital Signature Standard (DSS — Ed25519)',
+    title: 'FIPS PUB 186-5: Digital Signature Standard (DSS)',
     url: 'https://csrc.nist.gov/pubs/fips/186-5/final',
     kind: 'standard',
     authors: 'National Institute of Standards and Technology (NIST)',
     locator: 'DOI: 10.6028/NIST.FIPS.186-5 (Section 7: Edwards-Curve Digital Signature Algorithm EdDSA)',
     license: 'Public Domain (U.S. Government Work, 17 U.S.C. § 105)',
     rights: 'reuse-permitted',
-    accessedAt: GENERATED_AT,
+    accessedAt: '',
     notes: 'Public-domain federal cryptographic standard specifying deterministic Ed25519 public-key signatures for verifiable contributor provenance and tamper-evident record attestations.',
   },
 ];

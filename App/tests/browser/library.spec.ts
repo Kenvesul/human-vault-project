@@ -53,3 +53,52 @@ test('Looking around after reload preserves private draft recovery', async ({ pa
   await page.getByRole('button', { name: 'Restore private draft' }).click();
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Unsubmitted notes');
 });
+
+test('Shared node links open the record, and Back and Forward follow the open record', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/#/node/SA000001');
+  await expect(page.getByRole('status').filter({ hasText: 'This link opens' })).toContainText('Boolean Logic Gates');
+  await expect(page.locator('.node-card')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Load & open' }).click();
+  const reader = page.getByRole('region', { name: 'Node reader' });
+  await expect(reader.getByRole('heading', { name: /Boolean Logic Gates/ })).toBeVisible();
+  await expect(page).toHaveURL(/#\/node\/SA000001$/);
+
+  await page.locator('.node-card').filter({ hasText: 'PB000002' }).click();
+  await expect(reader.getByRole('heading', { name: /Cordage/ })).toBeVisible();
+  await expect(page).toHaveURL(/#\/node\/PB000002$/);
+  await reader.getByRole('button', { name: 'Copy link' }).click();
+  await expect(reader.getByRole('button', { name: 'Link copied' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^http:\/\/127\.0\.0\.1:4173\/#\/node\/PB000002$/);
+
+  await page.goBack();
+  await expect(reader.getByRole('heading', { name: /Boolean Logic Gates/ })).toBeVisible();
+  await page.goForward();
+  await expect(reader.getByRole('heading', { name: /Cordage/ })).toBeVisible();
+  await reader.getByRole('button', { name: 'Close node workbench' }).click();
+  await expect(reader).toHaveCount(0);
+  await expect(page).toHaveURL('http://127.0.0.1:4173/');
+  await page.goBack();
+  await expect(reader.getByRole('heading', { name: /Cordage/ })).toBeVisible();
+
+  // A link to a record that does not exist says so instead of failing silently.
+  await page.goto('/#/node/PZ999999');
+  await expect(page.getByRole('alert')).toContainText('No record PZ999999');
+});
+
+test('First-time visitors get a dismissable introduction with links to start from', async ({ page }) => {
+  await page.goto('/');
+  const intro = page.getByRole('region', { name: 'What is Human Vault?' });
+  await expect(intro).toContainText('evidence tier');
+  await expect(intro.getByRole('link')).toHaveCount(3);
+  await intro.getByRole('link', { name: /PD000002/ }).click();
+  const reader = page.getByRole('region', { name: 'Node reader' });
+  await expect(reader.getByRole('heading', { name: /Ceramic Forming/ })).toBeVisible();
+  await expect(page).toHaveURL(/#\/node\/PD000002$/);
+  await reader.getByRole('button', { name: 'Close node workbench' }).click();
+  await intro.getByRole('button', { name: 'Dismiss introduction' }).click();
+  await expect(intro).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.node-card')).toHaveCount(65);
+  await expect(intro).toHaveCount(0);
+});

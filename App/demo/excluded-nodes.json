@@ -1,5 +1,16 @@
 {
   "purpose": "Nodes left out of the public demo until a qualified person reviews them. A wrong instruction in these areas could hurt someone. Remove an id from this list only after a named, qualified reviewer has accepted its claims.",
+  "checklist": [
+    "Leave a node out if following a wrong version of it could put someone at risk through any of the following.",
+    "First aid, medicine or anything taken into the body.",
+    "Water someone may drink, or food someone may eat or store (treatment, storage, preservation).",
+    "Open flame, fire, smouldering or combustion, kilns, furnaces, molten metal or glass.",
+    "Toxic, caustic or flammable chemicals or gases, and toxic metals such as lead.",
+    "Mains or high-voltage electricity, stored electrical energy, batteries, generators, and radio transmission (also a licensing matter).",
+    "Pressure vessels and steam.",
+    "Boats, deep water and other drowning risks; confined spaces such as wells.",
+    "Structural loads people rely on are a known gap: nodes on shelters, earth walls, roof-mounted tanks and lifting stay visible with their safety notes until the maintainer decides, as FOUNDATION §4 lists structural loads as safety-critical."
+  ],
   "excluded": [
     { "id": "CA000002", "reason": "First aid and medicine" },
     { "id": "PA000003", "reason": "First aid and medicine" },
@@ -29,6 +40,16 @@
     { "id": "EC000002", "reason": "Electrical generation" },
     { "id": "ED000001", "reason": "Mains-voltage electricity" },
     { "id": "EE000003", "reason": "Mains-voltage electricity" },
-    { "id": "MC000004", "reason": "Pressure vessels and steam" }
+    { "id": "MC000004", "reason": "Pressure vessels and steam" },
+    { "id": "AC000002", "reason": "Water someone may drink (stored rainwater)" },
+    { "id": "MD000003", "reason": "Water someone may drink, and confined well shafts" },
+    { "id": "FA000002", "reason": "Open flame and wildfire" },
+    { "id": "FB000001", "reason": "Open fire and spalling hot ceramics" },
+    { "id": "EE000002", "reason": "Lead solder and fumes" },
+    { "id": "MC000002", "reason": "Boats and drowning" },
+    { "id": "SA000002", "reason": "Radio transmission (licensing) and antennas near power lines" },
+    { "id": "EA000002", "reason": "Pressure and steam: relief valves, scalding water above 100 °C, and a roof-mounted tank over 170 kg" },
+    { "id": "EE000001", "reason": "Battery banks and fault currents (12–48 V DC bus, fusing)" },
+    { "id": "CD000001", "reason": "Caustic and acidic chemicals (lye, acids)" }
   ]
 }

@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
+import { claimsOf } from '../src/domain/claims.ts';
+import { latestNodes, provenanceDiagnostics, validateVault } from '../src/domain.ts';
+import { makeInitialVault } from '../src/seed.ts';
+import { prepareImport } from '../src/transfer.ts';
+import { MODEL_VERSION, CONTRIBUTOR } from '../scripts/kb/helpers.mjs';
+
+const kbEnvelope = JSON.parse(await readFile(new URL('../data/human-vault-knowledge-base.json', import.meta.url), 'utf8'));
+const kb = kbEnvelope.vault;
+const allClaims = [...kb.nodes, ...kb.glossary].flatMap((entry) => claimsOf(entry).map(([path, claim]) => ({ id: entry.id, path, claim })));
+const isProvenance = (d) => /capped at low confidence|is an AI pipeline/.test(d.message);
+
+const aiClaim = (overrides = {}) => ({
+  text: 'Example claim',
+  unknownReason: '',
+  sourceIds: [],
+  origin: 'ai-inferred',
+  confidence: 'low',
+  contributor: CONTRIBUTOR,
+  modelVersion: MODEL_VERSION,
+  acceptedBy: '',
+  ...overrides,
+});
+
+test('every claim in the bundled collection is labelled ai-inferred with the model recorded', () => {
+  assert.equal(allClaims.length, 1422);
+  const mislabelled = allClaims.filter(({ claim }) => claim.origin !== 'ai-inferred' || claim.modelVersion !== MODEL_VERSION || claim.contributor !== CONTRIBUTOR);
+  assert.deepEqual(mislabelled.map(({ id, path }) => `${id}.${path}`), []);
+});
+
+test('no unaccepted AI claim is stored above low confidence, and no boilerplate rationale remains', () => {
+  const accepted = allClaims.filter(({ claim }) => claim.acceptedBy.trim());
+  assert.equal(accepted.length, 0, 'No claim has been accepted by a named human yet');
+  const tooHigh = allClaims.filter(({ claim }) => !['low', 'unknown'].includes(claim.confidence));
+  assert.deepEqual(tooHigh.map(({ id, path }) => `${id}.${path}`), []);
+  const withRationale = allClaims.filter(({ claim }) => claim.confidenceRationale !== undefined);
+  assert.deepEqual(withRationale.map(({ id, path }) => `${id}.${path}`), []);
+  // AI-written "unknown" statements keep confidence unknown; drafted text is capped at low.
+  for (const { claim } of allClaims) assert.equal(claim.confidence, claim.text === null ? 'unknown' : 'low');
+});
+
+test('the bundled collection passes the strict reference policy', () => {
+  const diagnostics = validateVault(kb, { policy: 'reference' });
+  assert.deepEqual(diagnostics.filter((d) => d.severity === 'error'), []);
+  assert.deepEqual(diagnostics.filter(isProvenance), []);
+});
+
+test('provenance rules: warnings in workspaces, errors for reference data', () => {
+  const humanLabelled = aiClaim({ origin: 'human', modelVersion: '', text: null, unknownReason: 'Not documented', confidence: 'unknown' });
+  for (const [policy, severity] of [['workspace', 'warning'], ['reference', 'error']]) {
+    const [mislabel] = provenanceDiagnostics(humanLabelled, 'summary', policy);
+    assert.equal(mislabel?.severity, severity);
+    assert.equal(mislabel?.path, 'summary.origin');
+
+    const [cap] = provenanceDiagnostics(aiClaim({ confidence: 'high' }), 'summary', policy);
+    assert.equal(cap?.severity, severity);
+    assert.match(cap.message, /stored: high/);
+  }
+  // A named person accepted it: a higher confidence is theirs to record.
+  assert.deepEqual(provenanceDiagnostics(aiClaim({ confidence: 'high', acceptedBy: 'A. Reviewer' }), 'summary', 'reference'), []);
+  // An acceptance made stale by a later edit no longer counts.
+  assert.equal(provenanceDiagnostics(aiClaim({ confidence: 'medium', acceptedBy: 'A. Reviewer' }), 'summary', 'reference', true).length, 1);
+  // A person writing their own claim may record any confidence.
+  assert.deepEqual(provenanceDiagnostics(aiClaim({ origin: 'human', modelVersion: '', contributor: 'Ayşe Demir', confidence: 'high' }), 'summary', 'reference'), []);
+  assert.deepEqual(provenanceDiagnostics(aiClaim(), 'summary', 'reference'), []);
+});
+
+test('a workspace holding the pre-correction pack still loads and saves, and upgrading clears its provenance warnings', async () => {
+  const oldPack = gunzipSync(await readFile(new URL('./fixtures/packs/pack-4965f3a-65-nodes.json.gz', import.meta.url))).toString('utf8');
+  const workspace = prepareImport(oldPack, makeInitialVault()).vault;
+  const before = validateVault(workspace);
+  assert.deepEqual(before.filter((d) => d.severity === 'error'), [], 'Immutable history must stay loadable');
+  // 1,382 drafted claims above low (541 high + 841 medium) and 37 AI unknowns labelled human,
+  // counted once per claim path: glossary definitions also appear under each node that uses them.
+  assert.ok(before.filter(isProvenance).length >= 1382 + 37);
+  assert.ok(validateVault(workspace, { policy: 'reference' }).some((d) => d.severity === 'error' && isProvenance(d)));
+
+  let conflicts;
+  try { prepareImport(JSON.stringify(kbEnvelope), workspace); } catch (error) { conflicts = error.conflicts; }
+  const choices = Object.fromEntries(conflicts.map((c) => [c.key, c.recommendedResolution ?? (c.allowedResolutions.includes('accept-as-new-version') ? 'accept-as-new-version' : 'import-as-copy')]));
+  const upgraded = prepareImport(JSON.stringify(kbEnvelope), workspace, choices).vault;
+  const latest = new Set(latestNodes(upgraded).map((node) => node.revisionId));
+  const latestIndexes = new Set(upgraded.nodes.flatMap((node, index) => (latest.has(node.revisionId) ? [index] : [])));
+  const onLatest = validateVault(upgraded)
+    .filter(isProvenance)
+    .filter((d) => latestIndexes.has(Number(/^nodes\[(\d+)\]/.exec(d.path)?.[1] ?? -1)));
+  assert.deepEqual(onLatest, [], 'The latest revision of every node meets the provenance rules after upgrading');
+});

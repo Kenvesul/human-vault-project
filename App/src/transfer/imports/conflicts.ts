@@ -11,6 +11,7 @@ import { resolutionFor } from './resolutions.ts';
 import { detectSourceConflicts } from './sources.ts';
 import { detectReviewConflicts } from './reviews.ts';
 import { detectAliasConflicts } from './aliases.ts';
+import { REFERENCE_WORKSPACE_ID } from '../../model.ts';
 
 function detectVersionedConflicts<T extends VersionedRecord>(options: {
   history: VersionHistory<T>;
@@ -103,12 +104,14 @@ export function detectPrimaryConflicts(context: MergeContext) {
   });
   const aliasConflicts = detectAliasConflicts(current, incoming);
 
-  // Known divergence signature from historical 65-node pack c44c06c -> 51e83fe.
+  // Every release of the bundled collection carries the same workspace ID, so a conflict
+  // with it means this workspace holds records from an earlier release.
+  const versionedConflicts = nodeConflicts.length + glossaryConflicts.length + sourceConflicts.length + taxonomyConflicts.length;
   const knownPackDivergence =
-    nodeConflicts.length === 20 && glossaryConflicts.length === 7 && sourceConflicts.length === 4 && taxonomyConflicts.length === 1
+    incoming.workspaceId === REFERENCE_WORKSPACE_ID && current.workspaceId !== REFERENCE_WORKSPACE_ID && versionedConflicts > 0
       ? {
-          title: 'Known historical 65-node reference pack divergence detected',
-          description: 'This matches the 32 historical differences between the earlier 65-node pack and the reconciled release. Review carefully; keeping existing records preserves your workspace, and adopting appends new immutable versions without duplicating on retry.',
+          title: 'Newer release of the reference collection',
+          description: `${versionedConflicts} records in this workspace come from an earlier release and were corrected since (for example source details or AI provenance labels). Keep existing records to leave your workspace unchanged. Accept all to append the corrected records as new immutable versions: sources that differ only in their access date are kept, corrected sources are added as copies, and retrying later does not duplicate anything.`,
         }
       : undefined;
 

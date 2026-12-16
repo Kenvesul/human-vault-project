@@ -1,18 +1,27 @@
-import { writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
-import { defineConfig } from 'vite'
+import { defineConfig, type Connect } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { referencePack } from './scripts/reference-pack.ts'
 import { demoBase, demoOutDir } from './scripts/demo-config.ts'
+import { readServedFile, servedFiles } from './scripts/served-files.ts'
 
 // https://vite.dev/config/
 // HV_BASE sets the public path, e.g. /human-vault-project/ for the GitHub Pages demo.
 export default defineConfig(({ mode, command }) => {
   const demo = mode === 'demo' && command === 'build'
   const pack = referencePack(demo)
+  const base = demo ? demoBase : process.env.HV_BASE || '/'
+  // The demo serves the filtered collection in place of the full one.
+  const contents = (path: string) => (path === 'data/knowledge-base.json' && pack.demoJson) || readServedFile(path)
+  const serve: Connect.NextHandleFunction = (req, res, next) => {
+    const path = decodeURI((req.url ?? '').split('?')[0])
+    const file = path.startsWith(base) ? path.slice(base.length) : ''
+    if (!(file in servedFiles)) return next()
+    res.setHeader('Content-Type', 'application/json; charset=utf-8')
+    res.end(contents(file))
+  }
   return {
-    base: demo ? demoBase : process.env.HV_BASE || '/',
+    base,
     build: { outDir: demo ? demoOutDir : 'dist' },
     define: {
       'import.meta.env.HV_DEMO': demo,
@@ -22,12 +31,12 @@ export default defineConfig(({ mode, command }) => {
       react(),
       tailwindcss(),
       {
-        name: 'human-vault-demo',
-        async writeBundle({ dir }) {
-          if (!pack.demoJson) return
-          // Replace Vite's public copy before generating the offline cache.
-          if (!dir) throw new Error('A demo output directory is required')
-          await writeFile(resolve(dir, 'data/knowledge-base.json'), pack.demoJson)
+        name: 'human-vault-served-files',
+        configureServer(server) {
+          server.middlewares.use(serve)
+        },
+        generateBundle() {
+          for (const fileName of Object.keys(servedFiles)) this.emitFile({ type: 'asset', fileName, source: contents(fileName) })
         },
       },
     ],

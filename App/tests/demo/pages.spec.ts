@@ -4,7 +4,7 @@ import type { Vault } from '../../src/model';
 
 test('Pages serves only the demo pack and can open it offline at its repository path', async ({ page, context }) => {
   const { excluded }: { excluded: { id: string }[] } = JSON.parse(await readFile('demo/excluded-nodes.json', 'utf8'));
-  const { vault: full }: { vault: Vault } = JSON.parse(await readFile('public/data/knowledge-base.json', 'utf8'));
+  const { vault: full }: { vault: Vault } = JSON.parse(await readFile('data/human-vault-knowledge-base.json', 'utf8'));
   const hidden = new Set(excluded.map(entry => entry.id));
   const expected = full.nodes.filter(node => !hidden.has(node.id)).map(node => node.id);
   const errors: string[] = [];
@@ -25,6 +25,9 @@ test('Pages serves only the demo pack and can open it offline at its repository 
   }
   await page.getByRole('button', { name: /^All nodes/ }).click();
   await expect(page.locator('.preview-row .record-id')).toHaveText(expected);
+  // The demo keeps authoring tools in a menu, out of a first-time reader's way.
+  await expect(page.getByRole('button', { name: 'New node' })).toBeHidden();
+  await page.locator('.topbar-menu summary').click();
   await page.getByRole('button', { name: 'Back up / import' }).click();
   await expect(page.getByRole('dialog')).toContainText(`Demo knowledge base (${expected.length} nodes)`);
   await page.keyboard.press('Escape');
@@ -40,6 +43,21 @@ test('Pages serves only the demo pack and can open it offline at its repository 
   await page.locator('.node-card').first().click();
   await expect(page.getByRole('region', { name: 'Node reader' })).toBeVisible();
   await expect(page.getByText('Awaiting human confidence assessment').first()).toBeVisible();
+  const review = page.getByRole('region', { name: 'Human review' });
+  await expect(review).toContainText('Accepting claims is turned off in the public demo');
+  await expect(review.getByRole('button')).toHaveCount(0);
+  await expect(review.getByRole('textbox')).toHaveCount(0);
   await page.screenshot({ path: 'artifacts/demo-reader.png' });
   expect(errors).toEqual([]);
+});
+
+test('A shared link to a demo record opens it, and held-back records are not served', async ({ page }) => {
+  await page.goto('./#/node/PB000002');
+  await expect(page.getByRole('status').filter({ hasText: 'This link opens' })).toContainText('Cordage');
+  await page.getByRole('button', { name: 'Load & open' }).click();
+  await expect(page.getByRole('region', { name: 'Node reader' }).getByRole('heading', { name: /Cordage/ })).toBeVisible();
+  await expect(page).toHaveURL(/#\/node\/PB000002$/);
+  // FA000002 is held back from the demo, so a link to it finds nothing.
+  await page.goto('./#/node/FA000002');
+  await expect(page.getByRole('alert')).toContainText('No record FA000002');
 });
