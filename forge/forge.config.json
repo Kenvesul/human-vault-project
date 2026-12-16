@@ -1,0 +1,22 @@
+{
+  "$comment": "Human Vault Forge policy. Quorum and independence rules apply retroactively: status is recomputed from the ledger on every load.",
+  "quorum": {
+    "supports": 2,
+    "distinctFamilies": 1,
+    "hazardExtraSupports": 1,
+    "refutes": 2,
+    "criticalNeedsRedTeam": true
+  },
+  "independence": {
+    "requireDifferentRun": true,
+    "requireDifferentModel": false
+  },
+  "leases": { "minutes": 45 },
+  "calibration": { "minSamples": 5 },
+  "consistency": { "duplicateJaccard": 0.88, "relativeTolerance": 0.02 },
+  "hv": {
+    "knowledgeBase": "../App/data/human-vault-knowledge-base.json",
+    "excludedNodes": "../App/demo/excluded-nodes.json"
+  },
+  "protectedFiles": ["CHARTER.md", "tests/invariants.test.ts", "registry/hazard-policy.json"]
+}

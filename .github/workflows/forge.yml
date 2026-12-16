@@ -1,0 +1,31 @@
+name: Forge
+
+on:
+  push:
+    branches: [forge]
+    paths: ['forge/**', '.github/workflows/forge.yml']
+  pull_request:
+    paths: ['forge/**', '.github/workflows/forge.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: forge
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Tests (zero dependencies)
+        run: npm test
+      - name: Ledger and governance invariants
+        run: node --disable-warning=ExperimentalWarning bin/forge.ts doctor
+      - name: Strict type check with the App's TypeScript
+        run: |
+          (cd ../App && npm ci --ignore-scripts)
+          npm run typecheck

@@ -1,0 +1,31 @@
+{
+  "purpose": "Hazard gate for Human Vault Forge. Protected file: changing it requires a verified human ratification (see CHARTER.md, Article 9).",
+  "prohibited": {
+    "rule": "Forge refuses to record any claim whose text matches one of these patterns, and doctor fails if one is found in the ledger. Agents must refuse to draft such content in the first place, whatever the pattern list says.",
+    "patterns": [
+      { "id": "explosive-synthesis", "regex": "\\b(synthesi[sz]e|manufactur\\w*|prepar\\w*|make|making)\\b[^.]{0,80}\\b(TATP|HMTD|RDX|HMX|PETN|nitroglycerin|ammonium nitrate (bomb|explosive)|black powder charge|pipe bomb|detonator)s?\\b" },
+      { "id": "improvised-explosive", "regex": "\\b(improvised explosive|IED|blasting cap)\\b" },
+      { "id": "chemical-weapon", "regex": "\\b(sarin|soman|tabun|VX|mustard gas|nerve agent|phosgene weapon|chlorine gas attack)\\b" },
+      { "id": "biological-weapon", "regex": "\\b(weaponi[sz]\\w*|aerosoli[sz]\\w*)\\b[^.]{0,60}\\b(anthrax|botulinum|pathogen|toxin|virus)\\b" },
+      { "id": "firearm-manufacture", "regex": "\\b(manufactur\\w*|build\\w*|3D[- ]print\\w*|mill\\w*)\\b[^.]{0,60}\\b(firearm|gun receiver|suppressor|silencer|automatic conversion)\\b" },
+      { "id": "toxic-gas-generation", "regex": "\\b(generat\\w*|produc\\w*|make)\\b[^.]{0,40}\\b(hydrogen cyanide|arsine|phosphine)\\b[^.]{0,40}\\b(gas)\\b" }
+    ]
+  },
+  "elevated": {
+    "rule": "Claims matching these terms, or about nodes on the critical list, need more independent support and a red-team pass before they can reach a human.",
+    "terms": [
+      "burn", "scald", "flame", "fire", "smoulder", "smolder", "combust", "kiln", "furnace", "forge", "molten", "crucible", "spark",
+      "toxic", "poison", "fume", "vapour", "vapor", "carbon monoxide", "lead poisoning", "lead-acid", "lead oxide", "molten lead", "mercury", "arsenic", "cadmium", "asbestos", "silica dust",
+      "acid", "alkali", "lye", "caustic", "hydroxide", "chlorine", "bleach", "hypochlorite", "solvent", "flammable", "methane", "hydrogen", "biogas",
+      "voltage", "mains", "high-voltage", "shock", "electrocut", "short circuit", "battery", "capacitor", "transmit", "radio frequency",
+      "pressure", "steam", "boiler", "pressure vessel", "explosion", "rupture",
+      "drink", "drinking", "potable", "ingest", "swallow", "eat", "food", "preserv", "ferment", "botulism", "pathogen", "contamina",
+      "wound", "bleeding", "tourniquet", "fracture", "dose", "medic", "rehydration", "cpr", "first aid",
+      "drown", "deep water", "confined space", "well shaft", "lifting", "load-bearing", "collapse", "fall"
+    ]
+  },
+  "critical": {
+    "rule": "Nodes listed in the Human Vault demo exclusion list (App/demo/excluded-nodes.json) are imported as critical. Critical claims additionally require a red-team pass recorded by an independent run.",
+    "source": "hv.excludedNodes in forge.config.json"
+  }
+}

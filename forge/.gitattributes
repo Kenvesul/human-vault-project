@@ -1,0 +1,3 @@
+# Ledger lines and signed files must not change on checkout.
+* text=auto eol=lf
+*.jsonl text eol=lf

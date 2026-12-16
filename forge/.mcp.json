@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "forge": {
+      "command": "node",
+      "args": ["--disable-warning=ExperimentalWarning", "bin/forge.ts", "mcp"],
+      "env": { "FORGE_HARNESS": "mcp" }
+    }
+  }
+}
