@@ -1,0 +1,6 @@
+# Local run state: session files hold ephemeral private keys. Never commit them.
+.forge/
+data/observatory.html
+data/*.review.json
+data/*.patch.json
+node_modules/

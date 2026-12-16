@@ -1,0 +1,20 @@
+{
+  "name": "human-vault-forge",
+  "version": "0.1.0",
+  "description": "Adversarial multi-agent knowledge foundry for Human Vault: AI agents draft, attack, verify and maintain; humans rule.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=24" },
+  "bin": { "forge": "bin/forge.ts" },
+  "scripts": {
+    "forge": "node --disable-warning=ExperimentalWarning bin/forge.ts",
+    "test": "node --disable-warning=ExperimentalWarning --test \"tests/*.test.ts\"",
+    "doctor": "node --disable-warning=ExperimentalWarning bin/forge.ts doctor",
+    "status": "node --disable-warning=ExperimentalWarning bin/forge.ts status",
+    "report": "node --disable-warning=ExperimentalWarning bin/forge.ts report",
+    "mcp": "node --disable-warning=ExperimentalWarning bin/forge.ts mcp",
+    "import:hv": "node --disable-warning=ExperimentalWarning bin/forge.ts import-hv",
+    "typecheck": "node ../App/node_modules/typescript/bin/tsc -p tsconfig.json --typeRoots ../App/node_modules/@types"
+  }
+}
