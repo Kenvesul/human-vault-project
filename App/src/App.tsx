@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import type { GlossaryEntry, ReviewRecord, SourceRecord, TaxonomyProposal, Vault, VaultNode } from './model';
-import { createNode, getPendingReviewItems, getRecordedTiers, latestGlossary, latestNodes, validateVault } from './domain';
+import { createNode, getPendingReviewItems, getRecordedTiers, latestGlossary, latestNodes, resolveNodeRevision, validateVault } from './domain';
 import { makeInitialVault } from './seed';
 import { IndexedDBRepository } from './repository';
 import {
@@ -35,9 +35,11 @@ import type { ConflictInspectTarget, PausedImportState } from './components/Back
 import { activateWaitingUpdate, getServiceWorkerSnapshot, subscribeServiceWorker } from './serviceWorkerStatus';
 import DemoBanner from './components/DemoBanner';
 import ReferenceLibrary from './components/ReferenceLibrary';
-import { IS_DEMO, PACK_NAME, REFERENCE_ALIASES, REFERENCE_INDEX } from './demo';
+import { IS_DEMO, PACK_NAME } from './demo';
 import IntroPanel from './components/IntroPanel';
-import { isHomeRoute, nodeRoute, parseNodeRoute } from './routes';
+import NodeLinkBanner from './components/NodeLinkBanner';
+import type { NodeRoute, PendingNodeLink } from './routes';
+import { useNodeRouting } from './useNodeRouting';
 
 type Page = 'explore' | 'glossary' | 'sources' | 'reviews' | 'guide';
 // The first screen is the library. Load the graph, the record editor, the catalogue and the
@@ -108,11 +110,9 @@ export default function App() {
   const [stale, setStale] = useState(false);
   const [offline, setOffline] = useState(!navigator.onLine);
   const [page, setPage] = useState<Page>('explore');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  // A shared link named a reference node that this workspace has not loaded yet.
-  const [linkedNodeId, setLinkedNodeId] = useState<string | null>(null);
-  const [selectedVersion, setSelectedVersion] = useState<number | null>(null);
-  const [displayedRevisionId, setDisplayedRevisionId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<NodeRoute | null>(null);
+  const selectedId = selection?.id ?? null;
+  const [pendingLink, setPendingLink] = useState<PendingNodeLink | null>(null);
   const [draft, setDraft] = useState<VaultNode | null>(null);
   const [restoredDraft, setRestoredDraft] = useState<{ creating: boolean; baseNodeId: string | null; draft: VaultNode } | null>(null);
   const [parkedDraft, setParkedDraft] = useState<{ creating: boolean; baseNode: VaultNode | null; draft: VaultNode } | null>(null);
@@ -156,6 +156,7 @@ export default function App() {
 
   function discardActiveForms() {
     cancelPackRequest();
+    setPendingLink(null);
     // A pending or parked draft belongs to the recovery prompt until it is explicitly handled.
     if (dirtyRef.current && page === 'explore' && vaultRef.current && !parkedDraft && !recoverablePrivateDraft) {
       writeStoredPrivateDraft(null, vaultRef.current.workspaceId);
@@ -185,9 +186,7 @@ export default function App() {
       setPage('reviews');
     } else if (target.entityType === 'node') {
       const nodeId = target.targetNodeId ?? target.entityId;
-      setSelectedId(nodeId);
-      setSelectedVersion(target.version ?? null);
-      setDisplayedRevisionId(null);
+      setSelection({ id: nodeId, version: target.version ?? null });
       setPage('explore');
     } else if (target.entityType === 'glossary' || target.entityType === 'taxonomy-proposal') {
       setCatalogSearch(target.entityId);
@@ -202,9 +201,7 @@ export default function App() {
   function closeNode() {
     if (!confirmLeaveIfDirty()) return;
     discardActiveForms();
-    setSelectedId(null);
-    setSelectedVersion(null);
-    setDisplayedRevisionId(null);
+    setSelection(null);
   }
 
   useEffect(() => {
@@ -311,9 +308,7 @@ export default function App() {
 
   async function saveNode(node: VaultNode) {
     await commit(v => ({ ...v, nodes: [...v.nodes, node] }));
-    setSelectedId(node.id);
-    setSelectedVersion(null);
-    setDisplayedRevisionId(node.revisionId);
+    setSelection({ id: node.id, version: null });
     setDraft(null);
     setRestoredDraft(null);
     if (vaultRef.current && !parkedDraft && !recoverablePrivateDraft) writeStoredPrivateDraft(null, vaultRef.current.workspaceId);
@@ -340,7 +335,7 @@ export default function App() {
     setNotice(`Saved taxonomy proposal for "${proposal.value}".`);
   }
 
-  async function loadReferenceKnowledgeBase(openId?: string) {
+  async function loadReferenceKnowledgeBase(open?: NodeRoute) {
     if (!vaultRef.current || loadingPack || !confirmLeaveIfDirty()) return;
     const seq = ++packRequestSeq.current;
     setError('');
@@ -360,17 +355,15 @@ export default function App() {
         if (preview.diagnostics.some(d => d.severity === 'error')) {
           throw new Error('The reference knowledge base failed validation.');
         }
+        if (open && !resolveNodeRevision(preview.vault, open.id, open.version)) {
+          throw new Error('The requested revision is missing from this collection. No records were imported.');
+        }
+        if (!preview.noChanges) await commit(() => preview.vault);
+        discardActiveForms();
+        if (open) setSelection(open);
         if (preview.noChanges) {
-          discardActiveForms();
           setNotice(`${PACK_NAME} is already up to date.`);
           return;
-        }
-        await commit(() => preview.vault);
-        discardActiveForms();
-        if (openId) {
-          setSelectedId(openId);
-          setSelectedVersion(null);
-          setDisplayedRevisionId(null);
         }
         setNotice(`${PACK_NAME} loaded. ${latestNodes(preview.vault).length} active nodes in this browser. AI drafts await human review.`);
       } catch (e) {
@@ -446,20 +439,16 @@ export default function App() {
     if (!vault || !confirmLeaveIfDirty()) return;
     discardActiveForms();
     setDraft(createNode(vault));
-    setSelectedId(null);
-    setSelectedVersion(null);
-    setDisplayedRevisionId(null);
+    setSelection(null);
     setReturnToCuration(false);
     setPage('explore');
   }
 
   function selectNode(id: string, version: number | null = null, fromCuration = false) {
-    if (id === selectedId && version === selectedVersion && !draft && !restoredDraft && page === 'explore') return;
+    if (id === selectedId && version === selection?.version && !draft && !restoredDraft && page === 'explore') return;
     if (!confirmLeaveIfDirty()) return;
     discardActiveForms();
-    setSelectedId(id);
-    setSelectedVersion(version);
-    setDisplayedRevisionId(null);
+    setSelection({ id, version });
     setReturnToCuration(fromCuration);
     setPage('explore');
   }
@@ -491,9 +480,9 @@ export default function App() {
     discardActiveForms();
     if (parkedDraft.creating) {
       setDraft(parkedDraft.draft);
-      setSelectedId(null);
+      setSelection(null);
     } else {
-      setSelectedId(parkedDraft.baseNode?.id ?? parkedDraft.draft.id);
+      setSelection({ id: parkedDraft.baseNode?.id ?? parkedDraft.draft.id, version: null });
       setRestoredDraft({ creating: false, baseNodeId: parkedDraft.baseNode?.id ?? parkedDraft.draft.id, draft: parkedDraft.draft });
     }
     setParkedDraft(null);
@@ -506,10 +495,10 @@ export default function App() {
     const rec = recoverablePrivateDraft;
     if (rec.creating) {
       setDraft(rec.draft);
-      setSelectedId(null);
+      setSelection(null);
     } else {
       const latestBase = latestNodes(vault, true).find(n => n.id === rec.draft.id);
-      setSelectedId(rec.draft.id);
+      setSelection({ id: rec.draft.id, version: null });
       setRestoredDraft({
         creating: false,
         baseNodeId: latestBase?.id ?? rec.draft.id,
@@ -541,91 +530,35 @@ export default function App() {
       ? allNodes.find(n => n.id === restoredDraft.baseNodeId) ?? restoredDraft.draft
       : allNodes.find(n => n.id === selectedId) ?? null;
 
-  // Explicit displayed revision carried into Evidence -> Record attestation (HV-02).
-  const activeDisplayedRevisionId = useMemo(() => {
-    if (!vault || draft || restoredDraft || !latestSelected) return undefined;
-    if (displayedRevisionId && vault.nodes.some(n => n.revisionId === displayedRevisionId && n.id === latestSelected.id)) {
-      return displayedRevisionId;
-    }
-    if (selectedVersion != null) {
-      const pinned = vault.nodes.find(n => n.id === latestSelected.id && n.version === selectedVersion);
-      if (pinned) return pinned.revisionId;
-    }
-    return latestSelected.revisionId;
-  }, [vault, draft, restoredDraft, latestSelected, displayedRevisionId, selectedVersion]);
+  // The reader, link and Evidence form share one selection. An archived head needs a pin
+  // because the unversioned address of a moved record follows its alias.
+  const selectedVersion = selection?.version ?? (latestSelected?.archived ? latestSelected.version : null);
+  const activeDisplayedRevisionId = vault && selection && !draft && !restoredDraft
+    ? resolveNodeRevision(vault, selection.id, selectedVersion)?.revisionId
+    : undefined;
+  const visibleRoute = page !== 'explore' || draft || restoredDraft
+    ? null
+    : pendingLink && 'route' in pendingLink
+      ? pendingLink.route
+      : selection && { id: selection.id, version: selectedVersion };
 
-  // Shareable links: #/node/PA000002 opens a record, #/node/PA000002/v3 one version of it.
-  const routeReady = useRef(false);
-  const handledHash = useRef<string | null>(null);
-  const followRoute = useRef<(hash: string) => void>(() => {});
-  useEffect(() => {
-    followRoute.current = (hash: string) => {
-      const current = vaultRef.current;
-      if (!current || hash === handledHash.current) return;
-      handledHash.current = hash;
-      const route = parseNodeRoute(hash);
-      if (!route) {
-        if (isHomeRoute(hash)) {
-          setLinkedNodeId(null);
-          if (selectedId && !draft && !restoredDraft) closeNode();
-        }
-        return;
-      }
-      // A record that moved keeps its old ID, archived. A link to that ID opens the new record,
-      // unless it names a version: a citation of an exact version must keep showing that version.
-      let { id } = route;
-      const oldRevisions = current.nodes.filter(node => node.id === id);
-      const movedTo = [...(current.legacyAliases ?? []).filter(alias => alias.kind === 'node'), ...REFERENCE_ALIASES]
-        .find(alias => alias.legacyId === id)?.canonicalId;
-      const oldLatest = oldRevisions.reduce<VaultNode | undefined>((latest, node) => (!latest || node.version > latest.version ? node : latest), undefined);
-      if (movedTo && route.version === null && (!oldLatest || oldLatest.archived)) {
-        setNotice(`${id} has moved to ${movedTo}. Links to the old ID open the record at its new ID.`);
-        id = movedTo;
-        // Replace, not push, so Back does not return to the old ID and redirect again.
-        handledHash.current = nodeRoute(id);
-        history.replaceState(null, '', nodeRoute(id));
-      }
-      const revisions = current.nodes.filter(node => node.id === id);
-      if (revisions.length) {
-        setLinkedNodeId(null);
-        selectNode(id, revisions.some(node => node.version === route.version) ? route.version : null);
-      } else if (REFERENCE_INDEX.some(node => node.id === id)) {
-        setLinkedNodeId(id);
-        if (page !== 'explore') navigate('explore');
-      } else {
-        setError(`No record ${id} in this workspace or in the ${PACK_NAME.toLowerCase()}.`);
-      }
-    };
+  useNodeRouting(vault, visibleRoute, (destination, movedFrom) => {
+    if (!confirmLeaveIfDirty()) return false;
+    discardActiveForms();
+    setPage('explore');
+    setReturnToCuration(false);
+    setSelection(destination.kind === 'open' ? destination.route : null);
+    if (destination.kind !== 'home' && destination.kind !== 'open') setPendingLink(destination);
+    if (movedFrom && 'route' in destination) {
+      setNotice(`${movedFrom} has moved to ${destination.route.id}. Links to the old ID open the record at its new ID.`);
+    }
+    return true;
   });
-  useEffect(() => {
-    // Keep the address bar in step with the open record, so it can be copied and shared.
-    if (!vault || !routeReady.current) return;
-    const target = page === 'explore' && selectedId && !draft && !restoredDraft ? nodeRoute(selectedId, selectedVersion) : '';
-    const hash = window.location.hash;
-    if (target ? hash === target : !parseNodeRoute(hash) || linkedNodeId) return;
-    handledHash.current = target;
-    history.pushState(null, '', target || `${window.location.pathname}${window.location.search}`);
-  }, [vault, page, selectedId, selectedVersion, draft, restoredDraft, linkedNodeId]);
-  useEffect(() => {
-    if (!vault || routeReady.current) return;
-    routeReady.current = true;
-    followRoute.current(window.location.hash);
-  }, [vault]);
-  useEffect(() => {
-    const onChange = () => followRoute.current(window.location.hash);
-    window.addEventListener('hashchange', onChange);
-    window.addEventListener('popstate', onChange);
-    return () => {
-      window.removeEventListener('hashchange', onChange);
-      window.removeEventListener('popstate', onChange);
-    };
-  }, []);
 
   function openReferenceNode(id: string) {
     if (vaultRef.current?.nodes.some(node => node.id === id)) selectNode(id);
-    else void loadReferenceKnowledgeBase(id);
+    else void loadReferenceKnowledgeBase({ id, version: null });
   }
-  const linkedTitle = linkedNodeId ? REFERENCE_INDEX.find(node => node.id === linkedNodeId)?.title : undefined;
 
   const consistent = vault ? nodes.filter(n => tiers.get(n.revisionId) !== 'Draft').length : 0;
 
@@ -761,18 +694,14 @@ export default function App() {
         </header>
         <DemoBanner />
 
-        {linkedNodeId && (
-          <div role="status" className="banner warning">
-            <span>
-              This link opens <strong>{linkedTitle ?? linkedNodeId}</strong> ({linkedNodeId}) from the {PACK_NAME.toLowerCase()}, which is not loaded in this browser yet.
-            </span>
-            <div className="row">
-              <button type="button" className="button secondary compact" disabled={busy || loadingPack} onClick={() => { const id = linkedNodeId; setLinkedNodeId(null); void loadReferenceKnowledgeBase(id); }}>
-                Load &amp; open
-              </button>
-              <button type="button" className="button secondary compact" onClick={() => setLinkedNodeId(null)}>Not now</button>
-            </div>
-          </div>
+        {pendingLink && (
+          <NodeLinkBanner
+            link={pendingLink}
+            busy={busy || loadingPack}
+            onLoad={route => void loadReferenceKnowledgeBase(route)}
+            onLatest={id => selectNode(id)}
+            onDismiss={() => { cancelPackRequest(); setPendingLink(null); }}
+          />
         )}
 
         {swSnapshot.status === 'update-waiting' && (
@@ -881,7 +810,7 @@ export default function App() {
             <ReferenceLibrary
               busy={busy}
               loading={loadingPack}
-              onLoad={id => void loadReferenceKnowledgeBase(id)}
+              onLoad={id => void loadReferenceKnowledgeBase(id ? { id, version: null } : undefined)}
               onGuide={() => navigate('guide')}
             />
           ) : page === 'explore' ? (
@@ -910,12 +839,14 @@ export default function App() {
                 />
                 {latestSelected && (
                   <NodeWorkbench
-                    key={`${latestSelected.revisionId}-${Boolean(draft)}-${restoredDraft ? 'restored' : 'std'}-${selectedVersion ?? 'latest'}-${editorEpoch}`}
+                    key={`${latestSelected.revisionId}-${Boolean(draft)}-${restoredDraft ? 'restored' : 'std'}-${editorEpoch}`}
                     vault={vault}
                     node={latestSelected}
                     creating={Boolean(draft) || Boolean(restoredDraft?.creating)}
-                    initialVersion={selectedVersion}
-                    displayedRevisionId={activeDisplayedRevisionId}
+                    version={selectedVersion}
+                    onVersionChange={version => {
+                      if (confirmLeaveIfDirty()) setSelection({ id: latestSelected.id, version });
+                    }}
                     initialDraft={restoredDraft?.draft ?? null}
                     onDraftChange={activeDraft => {
                       if (!vaultRef.current || parkedDraft || recoverablePrivateDraft) return;
@@ -932,12 +863,8 @@ export default function App() {
                         writeStoredPrivateDraft(null, vaultRef.current.workspaceId);
                       }
                     }}
-                    onDisplayedRevisionChange={setDisplayedRevisionId}
                     onParkDraft={parkedDraft || recoverablePrivateDraft ? undefined : handleParkDraft}
-                    onRecordEvidence={revId => {
-                      setDisplayedRevisionId(revId);
-                      setPage('reviews');
-                    }}
+                    onRecordEvidence={() => navigate('reviews')}
                     onSave={saveNode}
                     onSelect={(id, ver) => selectNode(id, ver ?? null)}
                     onClose={closeNode}
@@ -1014,6 +941,11 @@ export default function App() {
             if (!confirmLeaveIfDirty()) throw new Error('Import cancelled. Your unsaved form is unchanged.');
             await commit(() => next);
             discardActiveForms();
+            if (pendingLink?.kind === 'offer') {
+              const { id, version } = pendingLink.route;
+              if (resolveNodeRevision(next, id, version)) setSelection(pendingLink.route);
+              else setPendingLink(pendingLink);
+            }
             setPausedImport(null);
             setNotice('Archive imported successfully.');
           }}

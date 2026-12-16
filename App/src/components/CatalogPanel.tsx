@@ -20,8 +20,8 @@ import { safeHttpUrl } from './workbenchUrls';
 import SourceVerification from './SourceVerification';
 import ReviewerProfileForm from './ReviewerProfileForm';
 import { IS_DEMO } from '../demo';
-import type { ReviewerProfile } from '../reviewerProfile';
-import { MIN_CHECK_NOTE, acceptanceChangeNote, loadReviewerProfile } from '../reviewerProfile';
+import { useReviewerProfile } from './useReviewerProfile';
+import { MIN_CHECK_NOTE, acceptanceChangeNote } from '../reviewerProfile';
 import { accessedLabel } from '../sourceStatus';
 import { useUnsavedChanges } from './useUnsavedChanges';
 
@@ -115,6 +115,17 @@ function taxonomyDraft(proposal?: TaxonomyProposal): TaxonomyProposal {
   };
 }
 
+function pendingGlossaryClaims(entry: GlossaryEntry, stale: ReadonlySet<string>) {
+  const claims = [
+    { path: 'definition', label: 'definition', claim: entry.definition },
+    ...entry.substitutions.map((claim, index) => ({
+      path: `substitutions[${index}]`, label: `substitution ${index + 1}`, claim,
+    })),
+  ];
+  return claims.filter(({ claim, path }) => claim.origin === 'ai-inferred' && claim.text?.trim()
+    && (!claim.acceptedBy.trim() || stale.has(`${entry.revisionId}:${path}`)));
+}
+
 function GlossaryCatalog({
   vault,
   busy,
@@ -133,11 +144,20 @@ function GlossaryCatalog({
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const [saving, setSaving] = useState(false);
   const [checkNotes, setCheckNotes] = useState<Record<string, string>>({});
-  const [reviewer, setReviewer] = useState<ReviewerProfile | null>(() => (IS_DEMO ? null : loadReviewerProfile()));
-
-  useUnsavedChanges(!!draft || !!taxDraft, onDirtyChange);
+  const profile = useReviewerProfile(IS_DEMO);
+  const reviewer = profile.active;
+  const reviewDirty = profile.dirty || Object.values(checkNotes).some(note => note.length > 0);
+  useUnsavedChanges(!!draft || !!taxDraft || reviewDirty, onDirtyChange);
 
   const staleSet = useMemo(() => findStaleAcceptedClaims(vault), [vault]);
+  const pendingByRevision = useMemo(() => {
+    const result = new Map<string, ReturnType<typeof pendingGlossaryClaims>>();
+    for (const entry of latestGlossary(vault, true)) {
+      const pending = pendingGlossaryClaims(entry, staleSet);
+      if (pending.length) result.set(entry.revisionId, pending);
+    }
+    return result;
+  }, [vault, staleSet]);
   const taxProposals = useMemo(() => latestTaxonomyProposals(vault), [vault]);
   const matchesTaxonomySearch = Boolean(
     initialSearch && taxProposals.some(p => p.id.toLowerCase().includes(initialSearch.toLowerCase()) || p.value.toLowerCase().includes(initialSearch.toLowerCase())),
@@ -170,7 +190,7 @@ function GlossaryCatalog({
     setSaving(true);
     try {
       await onSaveGlossary(next);
-      onDirtyChange?.(false);
+      onDirtyChange?.(reviewDirty);
       setDraft(null);
       setBaselineEntry(null);
       setMessage(`${next.name} saved as version ${next.version}.`);
@@ -201,7 +221,7 @@ function GlossaryCatalog({
     setSaving(true);
     try {
       await onSaveTaxonomyProposal(cleaned);
-      onDirtyChange?.(false);
+      onDirtyChange?.(reviewDirty);
       setTaxDraft(null);
       setMessage(`Taxonomy proposal "${cleaned.value}" saved as version ${cleaned.version}.`);
     } catch (error) {
@@ -314,7 +334,7 @@ function GlossaryCatalog({
           <ErrorList diagnostics={diagnostics} />
           <div className="row">
             <button type="submit" className="button primary" disabled={disabled}>{disabled ? 'Saving…' : 'Save taxonomy proposal'}</button>
-            <button type="button" className="button secondary" disabled={disabled} onClick={() => { onDirtyChange?.(false); setTaxDraft(null); setDiagnostics([]); }}>Cancel</button>
+            <button type="button" className="button secondary" disabled={disabled} onClick={() => { onDirtyChange?.(reviewDirty); setTaxDraft(null); setDiagnostics([]); }}>Cancel</button>
           </div>
         </form>
       ) : draft ? (
@@ -371,7 +391,7 @@ function GlossaryCatalog({
           <ErrorList diagnostics={diagnostics} />
           <div className="row">
             <button type="submit" className="button primary" disabled={disabled}>{disabled ? 'Saving…' : 'Save glossary revision'}</button>
-            <button type="button" className="button secondary" disabled={disabled} onClick={() => { onDirtyChange?.(false); setDraft(null); setBaselineEntry(null); setDiagnostics([]); }}>Cancel</button>
+            <button type="button" className="button secondary" disabled={disabled} onClick={() => { onDirtyChange?.(reviewDirty); setDraft(null); setBaselineEntry(null); setDiagnostics([]); }}>Cancel</button>
           </div>
         </form>
       ) : (
@@ -403,6 +423,12 @@ function GlossaryCatalog({
               </label>
             </div>
           </div>
+          {!IS_DEMO && pendingByRevision.size > 0 && (
+            <section className="card stack review-panel" aria-label="Glossary reviewer">
+              <h3>Human review</h3>
+              <ReviewerProfileForm reviewer={profile} disabled={disabled} />
+            </section>
+          )}
           {taxProposals.length > 0 && (
             <details open={matchesTaxonomySearch}>
               <summary>Taxonomy proposals queue · {taxProposals.length} ({taxProposals.filter(p => p.state === 'proposed').length} pending)</summary>
@@ -450,16 +476,7 @@ function GlossaryCatalog({
           )}
           {entries.map(entry => {
             const defStale = staleSet.has(`${entry.revisionId}:definition`);
-            const pendingPaths: { path: string; label: string }[] = [];
-            if (entry.definition.origin === 'ai-inferred' && entry.definition.text?.trim() && (!entry.definition.acceptedBy.trim() || defStale)) {
-              pendingPaths.push({ path: 'definition', label: 'definition' });
-            }
-            entry.substitutions.forEach((sub, idx) => {
-              const sp = `substitutions[${idx}]`;
-              if (sub.origin === 'ai-inferred' && sub.text?.trim() && (!sub.acceptedBy.trim() || staleSet.has(`${entry.revisionId}:${sp}`))) {
-                pendingPaths.push({ path: sp, label: `substitution ${idx + 1}` });
-              }
-            });
+            const pendingPaths = pendingByRevision.get(entry.revisionId) ?? [];
 
             return (
               <article className="card stack" key={entry.revisionId}>
@@ -483,7 +500,6 @@ function GlossaryCatalog({
                 ) : (
                   <div className="card stack" style={{ padding: '12px' }}>
                     <p className="muted">Accept a definition or substitution only after checking it against its cited source, and say what you checked. This records human review of the claim, separately from the term&apos;s proposal state ({entry.state}).</p>
-                    <ReviewerProfileForm profile={reviewer} onChange={setReviewer} />
                     {pendingPaths.map(item => {
                       const key = `${entry.id}:${item.path}`;
                       const note = checkNotes[key] ?? '';
@@ -493,6 +509,7 @@ function GlossaryCatalog({
                             className="inline-input"
                             aria-label={`What you checked for the ${item.label} of ${entry.id}`}
                             value={note}
+                            disabled={disabled}
                             onChange={e => setCheckNotes(prev => ({ ...prev, [key]: e.target.value }))}
                             placeholder={`What you checked for the ${item.label}`}
                           />
@@ -513,7 +530,21 @@ function GlossaryCatalog({
                   type="button"
                   className="button secondary"
                   disabled={disabled}
-                  onClick={() => { setBaselineEntry(entry); setDraft(glossaryDraft(vault, entry)); setMessage(''); setDiagnostics([]); }}
+                  onClick={() => {
+                    const keys = pendingPaths.map(item => `${entry.id}:${item.path}`);
+                    if (keys.some(key => checkNotes[key])) {
+                      if (!window.confirm('Discard the unsaved review notes for this term and revise it?')) return;
+                      setCheckNotes(previous => {
+                        const rest = { ...previous };
+                        for (const key of keys) delete rest[key];
+                        return rest;
+                      });
+                    }
+                    setBaselineEntry(entry);
+                    setDraft(glossaryDraft(vault, entry));
+                    setMessage('');
+                    setDiagnostics([]);
+                  }}
                 >
                   Revise {entry.name}
                 </button>

@@ -582,8 +582,12 @@ export default function BackupDialog({ vault, onImport, onClose, busy, initialIm
                 <label className="check-label"><input type="checkbox" checked={pubIncludeArchived} onChange={e => setPubIncludeArchived(e.target.checked)} /> Include archived nodes</label>
               </div>
               <div className="stack" style={{ gap: '8px' }}>
-                <label className="check-label"><input type="checkbox" checked={pubRedactPersonal} onChange={e => setPubRedactPersonal(e.target.checked)} /> Redact personal names &amp; ORCID iDs</label>
-                <label className="check-label"><input type="checkbox" checked={pubIncludePrivateNotes} onChange={e => setPubIncludePrivateNotes(e.target.checked)} /> Include source notes &amp; change notes</label>
+                <label className="check-label"><input type="checkbox" checked={pubRedactPersonal} onChange={e => {
+                  setPubRedactPersonal(e.target.checked);
+                  if (e.target.checked) setPubIncludePrivateNotes(false);
+                }} /> Redact personal names &amp; ORCID iDs</label>
+                <label className="check-label"><input type="checkbox" disabled={pubRedactPersonal} checked={pubIncludePrivateNotes} onChange={e => setPubIncludePrivateNotes(e.target.checked)} /> Include source notes &amp; change notes</label>
+                {pubRedactPersonal && <small className="muted">Redaction omits these notes because they can identify reviewers.</small>}
                 <label className="check-label"><input type="checkbox" checked={pubIncludeEvidenceUrls} onChange={e => setPubIncludeEvidenceUrls(e.target.checked)} /> Include review evidence URLs</label>
               </div>
             </div>

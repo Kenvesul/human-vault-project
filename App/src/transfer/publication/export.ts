@@ -55,7 +55,10 @@ function buildManifests(nodes: VaultNode[], selection: PublicationSelection): Pu
 }
 
 /** Preview and serialize a FAIR publication package with explicit filtering, exact-revision manifests, and privacy controls. */
-export function previewPublicationExport(vault: Vault, options: PublicationOptions = {}): PublicationPreview {
+export function previewPublicationExport(vault: Vault, requested: PublicationOptions = {}): PublicationPreview {
+  // Acceptance notes include the reviewer name and optional ORCID in free text.
+  // Apply this rule at export time too, so callers cannot bypass the dialog's privacy settings.
+  const options = requested.redactPersonalIdentifiers ? { ...requested, includePrivateNotes: false } : requested;
   const diagnostics = validateVault(vault);
   if (diagnostics.some(item => item.severity === 'error')) throw new VaultValidationError(diagnostics, 'export a publication package from an invalid workspace');
 
@@ -99,7 +102,7 @@ export function previewPublicationExport(vault: Vault, options: PublicationOptio
     disclosures.push(`Source rights: ${rightsCounts['reuse-permitted']} reuse-permitted, ${rightsCounts['reference-only']} reference-only, ${rightsCounts.unknown} unknown. Human rights review is required before redistribution.`);
   }
   if (!options.includePrivateNotes) disclosures.push('Source notes and revision change notes stripped by distribution allowlist.');
-  if (options.redactPersonalIdentifiers) disclosures.push('Author, contributor, reviewer names and ORCID iDs redacted.');
+  if (options.redactPersonalIdentifiers) disclosures.push('Identity fields are redacted. Check the remaining text and links for personal details before sharing.');
   if (!options.includeEvidenceUrls) disclosures.push('External evidence URLs omitted from review records.');
 
   const payload = publicationVersion === 1

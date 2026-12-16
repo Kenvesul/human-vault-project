@@ -228,21 +228,26 @@ export function ClaimView({ label, claim, sources, staleAcceptance, headingLevel
         </details>
       )}
       {!aiPending && claim.confidenceRationale && <p className="small muted">Confidence rationale: {claim.confidenceRationale}</p>}
-      {!!claim.sourceIds.length && (
-        <ul className="source-links">
-          {claim.sourceIds.map(sourceId => {
-            const source = sources.find(item => item.id === sourceId);
-            const url = source && safeHttpUrl(source.url);
-            return (
-              <li key={sourceId}>
-                {url ? <a href={url} target="_blank" rel="noopener noreferrer">{source?.title}</a> : source?.title ?? `Missing source: ${sourceId}`}
-                {source?.locator && <span className="muted"> · {source.locator}</span>}
-                {source && !isSourceVerified(source) && <span className="muted"> · citation not yet checked by a person</span>}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <ClaimSources claim={claim} sources={sources} />
     </div>
+  );
+}
+
+export function ClaimSources({ claim, sources }: Pick<ClaimEditorProps, 'claim' | 'sources'>) {
+  if (!claim.sourceIds.length) return null;
+  return (
+    <ul className="source-links">
+      {claim.sourceIds.map(sourceId => {
+        const source = sources.find(item => item.id === sourceId);
+        const url = source && safeHttpUrl(source.url);
+        return (
+          <li key={sourceId}>
+            {url ? <a href={url} target="_blank" rel="noopener noreferrer">{source?.title}</a> : source?.title ?? `Missing source: ${sourceId}`}
+            {source?.locator && <span className="muted"> · {source.locator}</span>}
+            {source && !isSourceVerified(source) && <span className="muted"> · citation not yet checked by a person</span>}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
