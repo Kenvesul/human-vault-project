@@ -291,7 +291,7 @@ svg { flex-shrink: 0; }
   position: absolute;
   width: 222px;
   height: 99px;
-  padding: 13px 15px;
+  padding: 8px 13px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -307,7 +307,7 @@ svg { flex-shrink: 0; }
 .graph-node.selected { border: 2px solid var(--accent); background: var(--tint); }
 .graph-node.dimmed { opacity: .42; }
 .graph-node .record-id { display: flex; justify-content: space-between; }
-.graph-node strong { font-size: 13px; line-height: 1.25; min-height: 16px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.graph-node strong { font-size: 13px; line-height: 1.25; flex-shrink: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .graph-legend { padding: 13px 17px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
 .graph-legend span { display: flex; gap: 5px; align-items: center; }
 .graph-legend i { width: 16px; border-top: 1px solid #5d826b; }

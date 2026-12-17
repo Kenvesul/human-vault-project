@@ -10,7 +10,9 @@ Human Vault maps how people make things, from cordage and ceramics to modern eng
 
 ## Public demo
 
-Browse a branch or press `/` to search titles, tags and identifiers before importing anything. **Load & open** adds the full demo collection to your browser and opens the selected node. Use **Graph** to follow dependencies. Each record has its own link, such as [`#/node/PB000002`](https://kenvesul.github.io/human-vault-project/#/node/PB000002), and **Copy link** in the reader copies it. For a citation, **Revision history → Copy version link** pins the displayed version, even when it is the latest. The **Workspace** menu holds **Back up / import** and **New node**. The demo's review panel is read-only.
+Browse a branch or press `/` to search titles, tags and identifiers before importing anything. **Load & open** adds the full demo collection to your browser and opens the selected node. Each record has its own link, such as [`#/node/PB000002`](https://kenvesul.github.io/human-vault-project/#/node/PB000002), and **Copy link** in the reader copies it. For a citation, **Revision history → Copy version link** pins the displayed version, even when it is the latest. The **Workspace** menu holds **Back up / import** and **New node**.
+
+To trace a dependency, open a record and choose **Graph → Focus connections**. **Direct connections** opens the exact revision when a link is pinned. **Evidence** groups pending claims by record and lets you search by source ID. The public demo keeps claim acceptance and citation checks read-only.
 
 | Edition | Bundled nodes | Glossary terms | Cited sources | Related standards | Total sources |
 | --- | ---: | ---: | ---: | ---: | ---: |

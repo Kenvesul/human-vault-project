@@ -77,9 +77,21 @@ The knowledge base (`data/human-vault-knowledge-base.json`) and the two schemas 
 4. Add documented inputs, outputs, tools, claims, cues, failure descriptions/causes/resolutions, safety considerations, output specifications, and success criteria as appropriate to the human-authored record. Quantities and units are text fields; state unknown or not applicable explicitly and explain the limitation in the resource specification. This guide supplies no physical procedures.
 5. Add dependencies deliberately in the editor. **Prerequisite** links must be acyclic; **Improves** links may form feedback loops. Choose an exact version where a reproducible reference matters. **Follow latest revision** is a moving reference.
 6. Click **Save draft** or **Save new revision** and wait for the save result. Unsaved form text is not autosaved or included in a backup. The header distinguishes unsaved work and a save in progress; an error message takes precedence over any general saved-status label.
-7. In **Explore**, combine search terms across the title, identifier, tags, branch, epoch and summary. Press **Escape** to clear the search. Switch between **List** and **Graph**. Dragging a node saves its position without changing knowledge revisions. **Fit graph** sizes the full set of visible nodes to the available width and height.
+7. In **Explore**, combine search terms across the title, identifier, tags, branch, epoch and summary. Press **Escape** to clear the search. Switch between **List** and **Graph**.
 
-Dependency buttons open the pinned revision when one is specified. Otherwise they follow the latest revision. Use **Read revision** to inspect other versions.
+### Navigate the graph
+
+**Jump to node** centers a card and moves keyboard focus to it. Use the arrow keys to move between cards, **Home** or **End** to reach the first or last visible card, and **Enter** to open the reader. **Fit graph** shows all visible cards. If a filter hides the open record, **Show selected node** clears the filters and includes archived records when needed.
+
+**Focus connections** temporarily groups the selected card with its immediate neighbors. The **Prereqs** and **Improves** controls affect both the diagram and the list under **Direct connections**. Cards show the latest versions. Follow a pinned link in the list to read the specified revision. An incoming link opens the referencing record at its latest revision.
+
+**Show full graph** returns to the saved positions. In this view, drag a card or use **Alt + arrow** to move it. Hold **Shift** too for a larger step. Changes to the layout leave knowledge revisions intact. **Reset layout** clears saved positions and restores the automatic layout.
+
+### Work through the review dashboard
+
+Open **Evidence** to see outstanding decisions and source coverage. **All tasks** counts pending AI claims, proposed terms and taxonomy proposals. One row can represent several claims on a single record. **Source checks**, **Duplicates** and **Workspace audit** have separate counts. A citation attached to a claim can still be awaiting confirmation.
+
+Choose a queue, search by ID or title, then sort or page through the results. A source ID in **Node AI** or **Glossary AI** finds claims citing it. **Priority first** brings edited claims that need renewed acceptance to the top. In **Source checks** it puts discrepancies first. Select an item to inspect it, then choose **Return to curation queue** to keep your search, sort order and page.
 
 ### Check an existing citation
 

@@ -60,7 +60,7 @@ export function assessRecordedEvidence(vault: Vault) {
     const invalid = globalError || invalidIndices.has(i);
     tiers.set(node.revisionId, tierFromValidation(node, vault, invalid, staleSet, index));
   });
-  return { tiers, staleSet, globalWarningCount };
+  return { tiers, staleSet, globalWarningCount, diagnostics };
 }
 
 /** Validate a saved snapshot once for all collection badges and summary counts. */

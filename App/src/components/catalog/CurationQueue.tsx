@@ -1,195 +1,142 @@
 import { useMemo, useState } from 'react';
-import { detectNearDuplicates, getAuditSummary, getPendingReviewItems, validateVault } from '../../domain';
+import { ArrowRight, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { IS_DEMO } from '../../demo';
+import { reviewDashboard, reviewPage, queueLabels, type ReviewRow } from './reviewQueue';
 import type { CatalogPanelProps, CurationQueueViewState } from './types';
+import './review.css';
 
-const QUEUE_PAGE_SIZE = 20;
+type Props = Pick<CatalogPanelProps, 'vault' | 'onOpenNode' | 'onOpenGlossaryTerm' | 'onOpenSource' | 'curationState' | 'onCurationStateChange'>;
+type Scope = CurationQueueViewState['scope'];
+const scopes = Object.keys(queueLabels) as Scope[];
 
-type Props = Pick<CatalogPanelProps, 'vault' | 'onOpenNode' | 'onOpenGlossaryTerm' | 'curationState' | 'onCurationStateChange'>;
+function Progress({ label, done, total }: { label: string; done: number; total: number }) {
+  return (
+    <div className="review-progress">
+      <span>{label}</span>
+      <strong>{done} <small>of {total}</small></strong>
+      <progress aria-label={label} max={total || 1} value={done} />
+    </div>
+  );
+}
 
-export default function CurationQueue({ vault, onOpenNode, onOpenGlossaryTerm, curationState, onCurationStateChange }: Props) {
-  const [localCurationState, setLocalCurationState] = useState<CurationQueueViewState>({ scope: 'all', query: '', page: 1 });
-  const qState = curationState ?? localCurationState;
-  const setQState = (patchState: Partial<CurationQueueViewState>) => {
-    const next = { ...qState, ...patchState };
+export default function CurationQueue({ vault, onOpenNode, onOpenGlossaryTerm, onOpenSource, curationState, onCurationStateChange }: Props) {
+  const [local, setLocal] = useState<CurationQueueViewState>({ scope: 'all', query: '', page: 1 });
+  const state = curationState ?? local;
+  const { audit, counts, rows, checked, flagged } = useMemo(() => reviewDashboard(vault), [vault]);
+  const result = useMemo(() => reviewPage(rows, state), [rows, state]);
+  const { items, page, pages, start, total } = result;
+  const accepted = audit.acceptedAiClaims + audit.acceptedGlossaryAiClaims;
+  const taskScope = !['warnings', 'duplicates', 'sources'].includes(state.scope);
+
+  function update(patch: Partial<CurationQueueViewState>) {
+    const next = { ...state, page: 1, ...patch };
     if (onCurationStateChange) onCurationStateChange(next);
-    else setLocalCurationState(next);
-  };
-  const audit = useMemo(() => getAuditSummary(vault), [vault]);
-  const queue = useMemo(() => getPendingReviewItems(vault), [vault]);
-  const duplicates = useMemo(() => detectNearDuplicates(vault), [vault]);
-  const globalDiagnostics = useMemo(
-    () => validateVault(vault).filter(d => d.severity === 'error' || !d.path.startsWith('nodes[')),
-    [vault],
-  );
-  const nodeAiClaims = useMemo(() => queue.aiClaims.filter(c => c.entityType === 'node'), [queue]);
-  const glossaryAiClaims = useMemo(() => queue.aiClaims.filter(c => c.entityType === 'glossary'), [queue]);
-  const totalQueueTasks = queue.aiClaims.length + queue.proposedGlossary.length + queue.proposedTaxonomy.length;
+    else setLocal(next);
+  }
 
-  // Build unified reachable queue items for the selected scope.
-  const qLower = qState.query.toLowerCase().trim();
-  const nodeAiGroups = useMemo(() => {
-    const byNode = new Map<string, { entityId: string; entityTitle: string; count: number; staleCount: number }>();
-    for (const item of nodeAiClaims) {
-      const existing = byNode.get(item.entityId) ?? { entityId: item.entityId, entityTitle: item.entityTitle, count: 0, staleCount: 0 };
-      existing.count += 1;
-      if (item.staleAcceptance) existing.staleCount += 1;
-      byNode.set(item.entityId, existing);
-    }
-    return [...byNode.values()].filter(g => !qLower || `${g.entityId} ${g.entityTitle}`.toLowerCase().includes(qLower));
-  }, [nodeAiClaims, qLower]);
-
-  const glossaryAiGroups = useMemo(() => {
-    const byTerm = new Map<string, { entityId: string; entityTitle: string; count: number; paths: string[] }>();
-    for (const item of glossaryAiClaims) {
-      const existing = byTerm.get(item.entityId) ?? { entityId: item.entityId, entityTitle: item.entityTitle, count: 0, paths: [] };
-      existing.count += 1;
-      existing.paths.push(item.claimPath);
-      byTerm.set(item.entityId, existing);
-    }
-    return [...byTerm.values()].filter(g => !qLower || `${g.entityId} ${g.entityTitle}`.toLowerCase().includes(qLower));
-  }, [glossaryAiClaims, qLower]);
-
-  const filteredProposedTerms = useMemo(
-    () => queue.proposedGlossary.filter(t => !qLower || `${t.id} ${t.name}`.toLowerCase().includes(qLower)),
-    [queue.proposedGlossary, qLower],
-  );
-  const filteredProposedTax = useMemo(
-    () => queue.proposedTaxonomy.filter(p => !qLower || `${p.id} ${p.value} ${p.kind}`.toLowerCase().includes(qLower)),
-    [queue.proposedTaxonomy, qLower],
-  );
-
-  const pageOffset = (qState.page - 1) * QUEUE_PAGE_SIZE;
-  if (!audit.totalActiveNodes && !totalQueueTasks && !duplicates.length && !globalDiagnostics.length) return null;
+  function open(target: NonNullable<ReviewRow['target']>) {
+    if (target.kind === 'node') onOpenNode?.(target.id);
+    else if (target.kind === 'source') onOpenSource?.(target.id);
+    else onOpenGlossaryTerm?.(target.id);
+  }
 
   return (
-    <details open>
-      <summary>
-        Workspace integrity &amp; curation queue · {totalQueueTasks} tasks ({nodeAiClaims.length} node AI · {glossaryAiClaims.length} glossary AI · {queue.proposedGlossary.length} proposed terms · {queue.proposedTaxonomy.length} taxonomy)
-      </summary>
-      <div className="stack">
+    <section className="review-dashboard stack" aria-label="Review dashboard">
+      <div className="row between">
+        <p className="muted">{counts['node-ai']} node AI · {counts['glossary-ai']} glossary AI · {counts.terms} proposed terms · {counts.taxonomy} taxonomy</p>
+        <span className="badge">{counts.all} pending tasks</span>
+      </div>
+      <div className="review-metrics">
+        <Progress label="AI claims accepted" done={accepted} total={accepted + counts['node-ai'] + counts['glossary-ai']} />
+        <Progress label="Node claims with sources" done={audit.sourcedClaims} total={audit.totalClaims - audit.explicitUnknowns} />
+        <Progress label="Citations confirmed" done={checked} total={vault.sources.length} />
+      </div>
+      <details className="review-breakdown">
+        <summary>Evidence tiers and coverage</summary>
         <div className="audit-grid">
-          <div className="card"><strong>{audit.tierCounts.Draft}</strong><span className="muted">Draft nodes</span></div>
-          <div className="card"><strong>{audit.tierCounts['Internally consistent']}</strong><span className="muted">Internally consistent</span></div>
-          <div className="card"><strong>{audit.tierCounts['Expert reviewed']}</strong><span className="muted">Expert reviewed</span></div>
-          <div className="card"><strong>{audit.tierCounts['Physically replicated']}</strong><span className="muted">Physically replicated</span></div>
-          <div className="card"><strong>{audit.sourcedClaims} / {audit.totalClaims - audit.explicitUnknowns}</strong><span className="muted">Asserted node claims sourced</span></div>
+          {Object.entries(audit.tierCounts).map(([tier, count]) => (
+            <div className="card" key={tier}><strong>{count}</strong><span className="muted">{tier}</span></div>
+          ))}
           <div className="card"><strong>{audit.explicitUnknowns}</strong><span className="muted">Explicit unknowns</span></div>
-          <div className="card"><strong>{nodeAiClaims.length}</strong><span className="muted">Node AI claims awaiting review</span></div>
-          <div className="card"><strong>{glossaryAiClaims.length}</strong><span className="muted">Glossary AI claims awaiting review</span></div>
-          <div className="card"><strong>{queue.proposedGlossary.length}</strong><span className="muted">Proposed glossary terms</span></div>
-          <div className="card"><strong>{queue.proposedTaxonomy.length}</strong><span className="muted">Proposed taxonomy items</span></div>
           <div className="card"><strong>{audit.sourceRightsCounts['reuse-permitted']}</strong><span className="muted">Reuse-permitted sources</span></div>
         </div>
-
-        <div className="stack">
-          <div className="row between">
-            <div className="tabs" role="tablist" aria-label="Curation queue scopes">
-              <button type="button" className={`button compact ${qState.scope === 'all' ? 'primary' : 'secondary'}`} onClick={() => setQState({ scope: 'all', page: 1 })}>All ({totalQueueTasks})</button>
-              <button type="button" className={`button compact ${qState.scope === 'node-ai' ? 'primary' : 'secondary'}`} onClick={() => setQState({ scope: 'node-ai', page: 1 })}>Node AI ({nodeAiClaims.length})</button>
-              <button type="button" className={`button compact ${qState.scope === 'glossary-ai' ? 'primary' : 'secondary'}`} onClick={() => setQState({ scope: 'glossary-ai', page: 1 })}>Glossary AI ({glossaryAiClaims.length})</button>
-              <button type="button" className={`button compact ${qState.scope === 'terms' ? 'primary' : 'secondary'}`} onClick={() => setQState({ scope: 'terms', page: 1 })}>Terms ({queue.proposedGlossary.length})</button>
-              <button type="button" className={`button compact ${qState.scope === 'taxonomy' ? 'primary' : 'secondary'}`} onClick={() => setQState({ scope: 'taxonomy', page: 1 })}>Taxonomy ({queue.proposedTaxonomy.length})</button>
-              <button type="button" className={`button compact ${qState.scope === 'duplicates' ? 'primary' : 'secondary'}`} onClick={() => setQState({ scope: 'duplicates', page: 1 })}>Duplicates ({duplicates.length})</button>
-              <button type="button" className={`button compact ${qState.scope === 'warnings' ? 'primary' : 'secondary'}`} onClick={() => setQState({ scope: 'warnings', page: 1 })}>Workspace audit ({globalDiagnostics.length})</button>
-            </div>
+      </details>
+      {flagged > 0 && (
+        <button type="button" className="link-btn" onClick={() => update({ scope: 'sources', query: '', sort: 'priority' })}>
+          {flagged} citation {flagged === 1 ? 'discrepancy' : 'discrepancies'} to investigate
+        </button>
+      )}
+      <div className="review-scopes" role="group" aria-label="Curation queue scopes">
+        {scopes.map(scope => (
+          <button type="button" key={scope} aria-pressed={state.scope === scope} onClick={() => update({ scope })}>
+            {queueLabels[scope]} <span>{counts[scope]}</span>
+          </button>
+        ))}
+      </div>
+      <div className="review-tools">
+        <label className="search-field">
+          <Search size={16} aria-hidden="true" />
+          <input type="search" aria-label="Filter queue items" placeholder="Search ID, title or source"
+            value={state.query} onChange={event => update({ query: event.target.value })}
+            onKeyDown={event => { if (event.key === 'Escape') update({ query: '' }); }} />
+        </label>
+        <label className="filter-field">
+          <span className="sr-only">Sort queue</span>
+          <select value={state.sort ?? 'priority'} onChange={event => update({ sort: event.target.value as CurationQueueViewState['sort'] })}>
+            <option value="priority">Priority first</option>
+            <option value="most">Most tasks first</option>
+            <option value="fewest">Fewest tasks first</option>
+            <option value="title">Title A–Z</option>
+          </select>
+        </label>
+      </div>
+      {state.scope === 'sources' && <p className="muted">Open a citation to inspect its history and the records using it. {IS_DEMO && 'Record checks in the local edition.'}</p>}
+      <div className="row between">
+        <span className="muted" role="status">
+          {total ? `Showing ${start + 1}–${start + items.length} of ${total} items` : 'No matching items'}
+          {taskScope && ` · ${result.tasks} task${result.tasks === 1 ? '' : 's'}`}
+        </span>
+        {pages > 1 && (
+          <div className="row review-pager">
+            <button type="button" className="icon-button" aria-label="Previous page" disabled={page === 1} onClick={() => update({ page: page - 1 })}><ChevronLeft size={16} /></button>
+            <span>Page {page} of {pages}</span>
+            <button type="button" className="icon-button" aria-label="Next page" disabled={page === pages} onClick={() => update({ page: page + 1 })}><ChevronRight size={16} /></button>
           </div>
-          <label className="field">
-            Filter queue items
-            <input type="search" value={qState.query} onChange={e => setQState({ query: e.target.value, page: 1 })} placeholder="Filter by ID, title, or term name" />
-          </label>
-        </div>
-
-        {(qState.scope === 'all' || qState.scope === 'node-ai') && nodeAiGroups.length > 0 && (
-          <section className="stack">
-            <h4>Pending node AI-inferred claims ({nodeAiClaims.length} claims across {nodeAiGroups.length} nodes)</h4>
-            <div className="row">
-              {nodeAiGroups.slice(pageOffset, pageOffset + QUEUE_PAGE_SIZE).map(item => (
-                <button key={item.entityId} type="button" className="button secondary compact" onClick={() => onOpenNode?.(item.entityId)}>
-                  {item.entityId} · {item.entityTitle} ({item.count}{item.staleCount ? `, ${item.staleCount} edited` : ''})
-                </button>
-              ))}
-            </div>
-            {nodeAiGroups.length > QUEUE_PAGE_SIZE && (
-              <div className="row">
-                <button type="button" className="button secondary compact" disabled={qState.page <= 1} onClick={() => setQState({ page: qState.page - 1 })}>Previous</button>
-                <span className="muted">Page {qState.page} of {Math.ceil(nodeAiGroups.length / QUEUE_PAGE_SIZE)}</span>
-                <button type="button" className="button secondary compact" disabled={pageOffset + QUEUE_PAGE_SIZE >= nodeAiGroups.length} onClick={() => setQState({ page: qState.page + 1 })}>Next</button>
-              </div>
-            )}
-          </section>
-        )}
-
-        {(qState.scope === 'all' || qState.scope === 'glossary-ai') && glossaryAiGroups.length > 0 && (
-          <section className="stack">
-            <h4>Pending glossary AI-inferred definitions &amp; substitutions ({glossaryAiClaims.length} claims across {glossaryAiGroups.length} terms)</h4>
-            <div className="row">
-              {glossaryAiGroups.slice(0, 40).map(item => (
-                <button key={item.entityId} type="button" className="button secondary compact" onClick={() => onOpenGlossaryTerm?.(item.entityId)}>
-                  {item.entityId} · {item.entityTitle} ({item.count}: {item.paths.join(', ')})
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {(qState.scope === 'all' || qState.scope === 'terms') && filteredProposedTerms.length > 0 && (
-          <section className="stack">
-            <h4>Proposed glossary terms awaiting maintainer decision ({filteredProposedTerms.length})</h4>
-            <div className="row">
-              {filteredProposedTerms.slice(0, 40).map(term => (
-                <button key={term.revisionId} type="button" className="button secondary compact" onClick={() => onOpenGlossaryTerm?.(term.id)}>
-                  {term.id} · {term.name} ({term.category})
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {(qState.scope === 'all' || qState.scope === 'taxonomy') && filteredProposedTax.length > 0 && (
-          <section className="stack">
-            <h4>Proposed taxonomy changes ({filteredProposedTax.length})</h4>
-            <div className="row">
-              {filteredProposedTax.map(prop => (
-                <button key={prop.revisionId} type="button" className="button secondary compact" onClick={() => onOpenGlossaryTerm?.(prop.id)}>
-                  {prop.kind}{prop.branch ? ` (${prop.branch})` : ''}: {prop.value}
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {(qState.scope === 'all' || qState.scope === 'duplicates') && duplicates.length > 0 && (
-          <section className="stack">
-            <h4>Near-duplicate check ({duplicates.length})</h4>
-            <ul className="source-links">
-              {duplicates.slice(0, 20).map((dup, idx) => (
-                <li key={idx}>
-                  <strong>{dup.kind}</strong>:{' '}
-                  <button type="button" className="link-btn" onClick={() => dup.kind === 'node' ? onOpenNode?.(dup.leftId) : onOpenGlossaryTerm?.(dup.leftId)}>
-                    {dup.leftName} ({dup.leftId})
-                  </button>
-                  {' ↔ '}
-                  <button type="button" className="link-btn" onClick={() => dup.kind === 'node' ? onOpenNode?.(dup.rightId) : onOpenGlossaryTerm?.(dup.rightId)}>
-                    {dup.rightName} ({dup.rightId})
-                  </button>
-                  {' · '}{Math.round(dup.similarity * 100)}% overlap
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {(qState.scope === 'warnings') && (
-          <section className="stack">
-            <h4>Workspace-level audit findings ({globalDiagnostics.length})</h4>
-            {!globalDiagnostics.length ? <p className="muted">No workspace-level errors or non-node warnings.</p> : (
-              <ul className="diagnostics" style={{ maxHeight: '260px', overflow: 'auto' }}>
-                {globalDiagnostics.slice(0, 120).map((d, idx) => <li key={idx} className={d.severity}><strong>{d.severity}</strong> · {d.path}: {d.message}</li>)}
-              </ul>
-            )}
-          </section>
         )}
       </div>
-    </details>
+      {!total ? (
+        <div className="review-empty">
+          <p>{state.query.trim() ? 'Try a different search or another queue.' : 'No outstanding items in this queue.'}</p>
+          {state.query && <button type="button" className="button secondary compact" onClick={() => update({ query: '' })}><X size={14} /> Clear search</button>}
+        </div>
+      ) : (
+        <ul className="review-items" aria-label="Review queue">
+          {items.map(({ scope, id, title, target, related, detail, priority }, index) => (
+            <li key={`${scope}-${id}-${index}`}>
+              {target && related ? (
+                <div className="review-pair">
+                  <button type="button" className="link-btn" onClick={() => open(target)}>{title} · {id}</button>
+                  <span>↔</span>
+                  <button type="button" className="link-btn" onClick={() => open(related)}>{related.title} · {related.id}</button>
+                  <span className="muted">{detail}</span>
+                </div>
+              ) : target ? (
+                <button type="button" className="review-entry" onClick={() => open(target)}>
+                  <span className="record-id">{id}</span>
+                  <span className="review-title">{title}</span>
+                  <span className="review-meta">
+                    {state.scope === 'all' && <span>{queueLabels[scope]}</span>}
+                    <span className={priority ? 'badge ai-pending' : 'badge'}>{detail}{priority > 0 && scope !== 'sources' ? ` · ${priority} edited` : ''}</span>
+                  </span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </button>
+              ) : (
+                <div className="review-diagnostic"><span className="record-id">{id}</span><p><strong>{detail}</strong> · {title}</p></div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

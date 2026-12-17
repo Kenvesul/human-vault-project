@@ -63,9 +63,9 @@ export interface AuditSummary {
   sourceRightsCounts: Record<Vault['sources'][number]['rights'], number>;
 }
 
-export function getAuditSummary(vault: Vault): AuditSummary {
+export function getAuditSummary(vault: Vault, assessment = assessRecordedEvidence(vault)): AuditSummary {
   const active = latestNodes(vault);
-  const { tiers, staleSet, globalWarningCount } = assessRecordedEvidence(vault);
+  const { tiers, staleSet, globalWarningCount } = assessment;
   const tierCounts: Record<EvidenceTier, number> = {
     Draft: 0,
     'Internally consistent': 0,

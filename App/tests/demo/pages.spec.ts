@@ -92,3 +92,25 @@ test('The demo can share a fixed version while preserving the ordinary latest li
   await expect(page).toHaveURL(pinned);
   await expect(reader).toContainText('PB000002 · v1');
 });
+
+test('Direct connections and the review dashboard work offline with only the demo collection', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#/node/PB000002/v1');
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Load & open' }).click();
+  await page.getByRole('button', { name: 'Graph', exact: true }).click();
+  await expect(page.locator('.graph-node')).toHaveCount(26);
+  await page.getByRole('button', { name: 'Focus connections' }).click();
+  await expect(page.locator('.graph-connections')).toContainText('PB000001');
+  await expect(page.locator('.graph-node.dimmed')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Evidence/ }).click();
+  const dashboard = page.getByRole('region', { name: 'Review dashboard' });
+  await dashboard.getByRole('button', { name: /^Node AI/ }).click();
+  await dashboard.getByLabel('Filter queue items').fill('FA000002');
+  await expect(dashboard.getByRole('status')).toContainText('No matching items');
+  await dashboard.getByLabel('Filter queue items').fill('PB000002');
+  await expect(dashboard.locator('.review-entry')).toHaveCount(1);
+  await dashboard.locator('.review-entry').click();
+  await expect(page.getByRole('region', { name: 'Human review' })).toContainText('Accepting claims is turned off');
+});

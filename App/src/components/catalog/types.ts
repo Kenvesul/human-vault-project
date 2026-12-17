@@ -1,7 +1,8 @@
 import type { GlossaryEntry, ReviewRecord, SourceCheck, SourceRecord, TaxonomyProposal, Vault } from '../../model';
 
 export interface CurationQueueViewState {
-  scope: 'all' | 'node-ai' | 'glossary-ai' | 'terms' | 'taxonomy' | 'duplicates' | 'warnings';
+  scope: 'all' | 'node-ai' | 'glossary-ai' | 'terms' | 'taxonomy' | 'sources' | 'duplicates' | 'warnings';
+  sort?: 'priority' | 'most' | 'fewest' | 'title';
   query: string;
   page: number;
 }

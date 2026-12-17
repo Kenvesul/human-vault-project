@@ -19,20 +19,22 @@ This document describes the implementation in `App`, not completion of every mil
 | [`transfer/imports/preview.ts`](../src/transfer/imports/preview.ts) | Coordinates history comparison, conflict decisions, reference checks, collection merges and validation. |
 | [`transfer/publication/`](../src/transfer/publication) | Selects revisions, applies privacy filters, builds FAIR manifests and validates publication packages. |
 | [`transfer/citations.ts`](../src/transfer/citations.ts), [`bibtex.ts`](../src/transfer/bibtex.ts) | Collects cited source IDs and reads or writes BibTeX. |
-| [`src/App.tsx`](../src/App.tsx) | Workspace initialization, central commit path, navigation, stale-tab notifications, recovery download. |
+| [`src/App.tsx`](../src/App.tsx) | Page navigation, record selection, editor transitions and save actions. |
+| [`src/workspace/`](../src/workspace/) | `useWorkspace` owns IndexedDB startup, serialized commits, stale-tab detection and recovery. `useWorkspaceSummary` derives counts and evidence tiers. The shell, draft prompts, private draft storage, startup screen and field guide are separate modules. |
 | [`src/routes.ts`](../src/routes.ts), [`useNodeRouting.ts`](../src/useNodeRouting.ts) | Resolve links against local revisions and the filtered reference index, handle moves, synchronize browser history and respect the unsaved-changes guard. |
 | [`src/components/AiReviewPanel.tsx`](../src/components/AiReviewPanel.tsx), [`useReviewerProfile.ts`](../src/components/useReviewerProfile.ts) | Source links, review notes and the profile used for node and glossary acceptance. |
 | [`NodeWorkbench.tsx`](../src/components/NodeWorkbench.tsx) and [workbench components](../src/components/workbench/) | Selection, drafts, immutable saves and review actions. The reader composes revision history, resources, procedure, dependencies and evidence. Editing loads a separate form and field groups. |
 | [`CatalogPanel.tsx`](../src/components/CatalogPanel.tsx) and [catalogue components](../src/components/catalog/) | Loads glossary, sources and evidence separately. The source catalogue links citations to the latest claims. The evidence catalogue separates the review queue from the attestation form. |
 | [`src/components/ClaimEditor.tsx`](../src/components/ClaimEditor.tsx) | Claim text or explicit unknown, provenance entry and display. |
-| [`src/components/Explorer.tsx`](../src/components/Explorer.tsx) | Search/filter, list and graph, separately saved layout. |
-| [`src/components/BackupDialog.tsx`](../src/components/BackupDialog.tsx) | Download, pure import preview, explicit import commit. |
+| [`catalog/reviewQueue.ts`](../src/components/catalog/reviewQueue.ts) and [`CurationQueue.tsx`](../src/components/catalog/CurationQueue.tsx) | Group pending decisions by record and work type. Search, sort and paginate all rows with view state retained in App while inspecting records. |
+| [`Explorer.tsx`](../src/components/Explorer.tsx) and [graph components](../src/components/graph/) | Explorer filters and sorts records. The diagram and connection list share resolved edges. The viewport manages zoom, centering and keyboard focus. Only the full graph saves positions. |
+| [`BackupDialog.tsx`](../src/components/BackupDialog.tsx) and [backup components](../src/components/backup/) | The dialog owns the current import session and commit guard. File reads, preview, resolution controls, diagnostics and exports are separate. Paused imports keep the revision they were previewed against until the user acknowledges a change. |
 | [`src/components/WorkbenchMedia.tsx`](../src/components/WorkbenchMedia.tsx) | Typed media references, selected players, timestamps and external fallbacks. |
 | [`src/seed.ts`](../src/seed.ts) | Empty initial workspace; optional neutral graph helper, not an installed research corpus. |
 | [`src/schemaValidator.ts`](../src/schemaValidator.ts), [`scripts/verify-artifacts.mjs`](../scripts/verify-artifacts.mjs) | Draft 2020-12 JSON Schema validation and automated release artifact verification. |
 | [`src/main.tsx`](../src/main.tsx), [`src/serviceWorkerStatus.ts`](../src/serviceWorkerStatus.ts), [`scripts/build-offline.mjs`](../scripts/build-offline.mjs) | Production service-worker registration, waiting update lifecycle, and generated asset cache. |
 
-The normal write path is **editor → App commit → shared validation → repository transaction → saved workspace → React state**. An import produces a candidate for this same path. The repository independently enforces validation and history retention, so correctness does not depend solely on a form's controls.
+The normal write path is **editor → `useWorkspace` commit → shared validation → repository transaction → saved workspace → React state**. An import produces a candidate for this same path. The repository independently enforces validation and history retention, so correctness does not depend solely on a form's controls.
 
 ## Canonical identity and immutable history
 

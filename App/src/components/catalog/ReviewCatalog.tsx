@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { latestNodes, validateVault } from '../../domain';
 import type { Diagnostic, ReviewRecord } from '../../model';
 import { useUnsavedChanges } from '../useUnsavedChanges';
@@ -13,12 +13,14 @@ export default function ReviewCatalog({
   onSaveReview,
   onOpenNode,
   onOpenGlossaryTerm,
+  onOpenSource,
   selectedRevisionId,
   initialSearch,
   curationState,
   onCurationStateChange,
   onDirtyChange,
-}: Pick<CatalogPanelProps, 'vault' | 'busy' | 'onSaveReview' | 'onOpenNode' | 'onOpenGlossaryTerm' | 'selectedRevisionId' | 'initialSearch' | 'curationState' | 'onCurationStateChange' | 'onDirtyChange'>) {
+}: CatalogPanelProps) {
+  const historyHeading = useRef<HTMLHeadingElement>(null);
   const [draft, setDraft] = useState<ReviewRecord | null>(null);
   const [message, setMessage] = useState('');
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
@@ -94,19 +96,29 @@ export default function ReviewCatalog({
 
   return (
     <section className="panel stack">
-      <header className="panel-header">
+      <header className="panel-header review-header">
         <div>
-          <p className="eyebrow">REVISION-SPECIFIC EVIDENCE</p>
-          <h2>Reviews &amp; replication</h2>
-          <p className="muted">Record results, qualifications, limitations, unsuccessful attempts, and curate pending AI, glossary, and taxonomy items.</p>
+          <h1>{draft ? 'Record an attestation' : 'Review dashboard'}</h1>
+          <p className="muted">Attestations apply to one revision. Names and qualifications are self-reported.</p>
         </div>
-        <button type="button" className="button primary" disabled={disabled || !!draft || !nodes.length} onClick={start}>
-          Record attestation
-        </button>
+        {!draft && (
+          <div className="row">
+            {vault.reviews.length > 0 && (
+              <button type="button" className="link-btn" onClick={() => historyHeading.current?.focus()}>
+                View attestations ({vault.reviews.length})
+              </button>
+            )}
+            <button type="button" className="button primary" disabled={disabled || !nodes.length} onClick={start}>
+              Record attestation
+            </button>
+          </div>
+        )}
       </header>
-      <p className="notice">
-        <strong>Local, unauthenticated attestations.</strong> Names and qualifications are self-reported. This workspace does not authenticate identities or authorize expert reviewers. Higher evidence tiers require complete, independent records tied to the exact revision; any unresolved negative outcome prevents promotion.
-      </p>
+      {draft && (
+        <p className="notice">
+          <span><strong>Local, unauthenticated attestations.</strong> This workspace does not authenticate identities or authorize expert reviewers. Higher evidence tiers require complete, independent records tied to the exact revision. Any unresolved negative outcome prevents promotion.</span>
+        </p>
+      )}
       {message && <p className="notice" role="status">{message}</p>}
       {draft ? (
         <AttestationForm
@@ -125,10 +137,12 @@ export default function ReviewCatalog({
             vault={vault}
             onOpenNode={onOpenNode}
             onOpenGlossaryTerm={onOpenGlossaryTerm}
+            onOpenSource={onOpenSource}
             curationState={curationState}
             onCurationStateChange={onCurationStateChange}
           />
 
+          <h2 ref={historyHeading} tabIndex={-1}>Reviews &amp; replication</h2>
           {vault.reviews.length > 0 && (
             <label className="field">
               Filter attestations
