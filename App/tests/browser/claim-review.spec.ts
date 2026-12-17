@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import type { Vault } from '../../src/model';
 
 test('Reviewers can inspect citations, keep unsaved notes and cancel an identity change', async ({ page }) => {
   await page.goto('/#/node/PB000002');
@@ -75,4 +76,39 @@ test('One reviewer profile covers the glossary and unsaved review notes survive 
   await expect(attribution).toHaveCount(1);
   await page.locator('summary').filter({ hasText: 'Immutable history' }).click();
   await expect(attribution).toHaveCount(2);
+});
+
+test('the reader distinguishes superseded nested approvals from the original reviewed text', async ({ page }) => {
+  const { vault }: { vault: Vault } = JSON.parse(await readFile('data/human-vault-knowledge-base.json', 'utf8'));
+  const original = vault.nodes.find(node => node.id === 'PB000002')!;
+  const reviewed = (text: string) => ({ ...original.summary, text, acceptedBy: 'Test reviewer' });
+  original.inputs[0].specification = reviewed('Sample input');
+  original.outputs[0].specification = reviewed('Sample output');
+  original.steps[0].failures[0].cause = reviewed('Sample cause');
+  original.safety[0] = reviewed('Sample safety');
+  original.successCriteria[0] = reviewed('Sample criterion');
+  const changed = { ...structuredClone(original), revisionId: 'test-revision-2', version: 2 };
+  changed.inputs[0].quantity = 'Test input quantity';
+  changed.outputs[0].quantity = 'Test output quantity';
+  changed.steps[0].failures[0].cause.text = 'Changed cause';
+  changed.safety[0].text = 'Changed safety';
+  changed.successCriteria[0].text = 'Changed criterion';
+  const latest = { ...structuredClone(changed), revisionId: 'test-revision-3', version: 3, title: 'Sample title change' };
+  vault.nodes.push(changed, latest);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Back up / import' }).click();
+  await page.getByLabel('Choose JSON archive').setInputFiles({
+    name: 'older-workspace.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ format: 'human-vault-backup', backupVersion: 2, vault })),
+  });
+  await page.getByRole('button', { name: 'Import these records' }).click();
+  await page.getByRole('button', { name: 'Close backup dialog' }).click();
+  await page.getByRole('button', { name: /Sample title change/ }).click();
+  const reader = page.getByRole('region', { name: 'Node reader' });
+  const warning = reader.getByText('Prior acceptance (Test reviewer) superseded by edit', { exact: true });
+  await expect(warning).toHaveCount(5);
+  await expect(reader.getByText('Accepted by Test reviewer', { exact: true })).toHaveCount(0);
+  await reader.getByLabel('Read revision').selectOption(original.revisionId);
+  await expect(warning).toHaveCount(0);
+  await expect(reader.getByText('Accepted by Test reviewer', { exact: true })).toHaveCount(5);
 });

@@ -9,15 +9,11 @@ export function reconcileClaimAcceptance(
   nextContext = '',
 ): Claim {
   if (next.origin !== 'ai-inferred') return next;
-  if (!prev) {
-    return next.acceptedBy.trim() ? { ...next, acceptedBy: '' } : next;
-  }
-  if (
-    prev.acceptedBy.trim() &&
-    next.acceptedBy === prev.acceptedBy &&
-    claimMateriallyChanged(prev, next, prevContext, nextContext)
-  ) {
-    return { ...next, acceptedBy: '' };
+  const inherited = prev && prev.acceptedBy.trim() && next.acceptedBy === prev.acceptedBy;
+  if ((!prev && next.acceptedBy.trim()) || (inherited && claimMateriallyChanged(prev, next, prevContext, nextContext))) {
+    const cleared = { ...next, acceptedBy: '' };
+    delete cleared.acceptanceId;
+    return cleared;
   }
   return next;
 }
@@ -114,6 +110,7 @@ function acceptPending(
     if (claim.origin !== 'ai-inferred' || !claim.text?.trim() || (claim.acceptedBy.trim() && !stale)) continue;
     if (claimPaths && !claimPaths.includes(path)) continue;
     claim.acceptedBy = reviewer;
+    claim.acceptanceId = entry.revisionId;
     updated = true;
   }
   return updated;

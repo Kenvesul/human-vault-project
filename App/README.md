@@ -71,7 +71,7 @@ The knowledge base (`data/human-vault-knowledge-base.json`) and the two schemas 
 
 ## Author and explore a record
 
-1. Open **Sources → Add source**. Record the authors or institution, title, precise page/section/timestamp locator, retrievable URL where available, access date, and source notes. Fill in **Checked by** and **Checked on** only after you have opened the source yourself and confirmed that it matches the record; until then the app shows "Citation not yet checked by a person". Record reuse status and permission separately from scientific relevance. Saved sources are immutable: corrections require a new source record and revised claim links.
+1. Open **Sources → Add source**. Record the authors or institution, title, precise locator, URL, access date, reuse rights and notes. Fill in **Checked by** and **Checked on** only after you have opened the work and confirmed the citation. The original record stays unchanged after saving.
 2. Open **Glossary → Propose term** for materials, tools, processes, or concepts. Definitions and substitutions carry claim provenance. Add aliases and regional variants when documented. Accepting or rejecting a term locally requires a named human maintainer. Revising a term starts a new proposal; previous versions remain in **Immutable history**.
 3. Choose **New node**. Select a branch and sub-block for the automatically allocated identifier; supply a title and author, then document the scope and revision note. Each claim can contain sourced text or **Not yet known** with a reason. Its **Provenance** section records supporting sources, contributor, origin, and confidence. Save incomplete work as a draft instead of inventing missing information.
 4. Add documented inputs, outputs, tools, claims, cues, failure descriptions/causes/resolutions, safety considerations, output specifications, and success criteria as appropriate to the human-authored record. Quantities and units are text fields; state unknown or not applicable explicitly and explain the limitation in the resource specification. This guide supplies no physical procedures.
@@ -80,6 +80,14 @@ The knowledge base (`data/human-vault-knowledge-base.json`) and the two schemas 
 7. In **Explore**, combine search terms across the title, identifier, tags, branch, epoch and summary. Press **Escape** to clear the search. Switch between **List** and **Graph**. Dragging a node saves its position without changing knowledge revisions. **Fit graph** sizes the full set of visible nodes to the available width and height.
 
 Dependency buttons open the pinned revision when one is specified. Otherwise they follow the latest revision. Use **Read revision** to inspect other versions.
+
+### Check an existing citation
+
+Open **Sources** or choose **View in Sources** under a record’s **Cited sources**. Filter by **To check** and optionally **DOI or ISBN**. Search by title, author, URL or locator. **Used in** lists the latest node and glossary records that cite the source, with a count of linked claims.
+
+In the local edition, choose **Record source check**. Open the original work, compare the citation with it, and record your name, date, result and a short note including the edition or page you examined. **Check history** keeps each saved entry. A match confirms the citation only. Claim acceptance and evidence tiers remain separate.
+
+**Needs attention** shows every citation with a reported discrepancy, even after a later match. Add a corrected source and revise the affected claim links. Full backups contain check names and notes in plain text. Publication packages exclude these local histories, including when source notes are enabled. A disputed source also loses its original confirmation in the exported copy. The public demo supports browsing and filtering with source checks disabled.
 
 ## Revisions, archive, and evidence
 
@@ -100,6 +108,8 @@ Use **Evidence → Record attestation**, choose **Exact node revision**, and rec
 
 AI-drafted claims stay pending until a named person accepts them. Open the record and scroll to **Human review**. Save a reviewer profile with your name and optional ORCID iD. Open **Review claims one at a time**, follow the source links to check the claim, then tick it and write what you checked (at least 10 characters). **Record acceptance** saves a new revision with your name, any ORCID iD and the notes. The glossary uses one reviewer profile across all terms. Finish or cancel a profile edit before accepting a claim. The app warns before discarding unfinished reviews. Notes are saved only when you record acceptance. Editing an accepted claim clears its acceptance. The public demo keeps the review panel read-only.
 
+When an older backup carries a reviewer’s name onto changed text or changed context, the claim stays pending through unrelated edits. A new acceptance applies only to the claims the reviewer selected. Older records without a distinct decision may need a fresh review from the same person.
+
 Full backups include acceptance notes. In **FAIR Publication Export**, selecting **Redact personal names & ORCID iDs** also excludes source notes and revision change notes, which can identify reviewers. Inspect the remaining text and links for identifying details before sharing.
 
 Badges do not authenticate researchers, verify the linked evidence, certify safety, or establish general validity. New content revisions do not inherit approvals. AI-derived claims retain their origin and model provenance after human acceptance; there is no AI generation service in the application. Genesis requires actual human authorship; setting an origin field is not proof that this requirement was met.
@@ -113,7 +123,7 @@ Badges do not authenticate researchers, verify the linked evidence, certify safe
 3. Keep dated copies outside browser storage, for example in a chosen backup directory and a second storage location. The normal filename is `human-vault-YYYY-MM-DD-rN.json`.
 4. Periodically perform the restore drill below. A file you have not restored is an unverified backup.
 
-The version-2 JSON envelope includes all node and glossary revisions (including archived and rejected records), sources, reviews, graph positions, workspace metadata, and newly computed structural diagnostics. It excludes unsaved forms, external videos/documents/evidence files, browser caches, and temporary UI preferences. Linked resources remain links; preserve permitted external evidence separately. The JSON is plain text, not an encrypted backup or a public/redacted publication export.
+The version-2 JSON envelope includes all node and glossary revisions (including archived and rejected records), sources, source checks, reviews, graph positions, workspace metadata, and newly computed structural diagnostics. It excludes unsaved forms, external videos/documents/evidence files, browser caches, and temporary UI preferences. Linked resources remain links; preserve permitted external evidence separately. The JSON is plain text, not an encrypted backup or a public/redacted publication export.
 
 Browser records live in IndexedDB, **not in the project folder**. Synchronizing the project folder (for example with a cloud-sync service) does not synchronize or back up its browser workspace. Storage belongs to the browser profile and origin (scheme, hostname, and port). Another browser, private window, `localhost`, or different port can therefore show an empty workspace. Clearing site data, deleting the profile, or storage eviction can remove it.
 

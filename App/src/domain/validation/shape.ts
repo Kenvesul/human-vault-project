@@ -22,6 +22,7 @@ function createRecordChecks(
     enumeration(value.confidence, ['unknown', 'low', 'medium', 'high'], `${path}.confidence`);
     if (value.confidenceRationale !== undefined) string(value.confidenceRationale, `${path}.confidenceRationale`);
     for (const key of ['contributor', 'modelVersion', 'acceptedBy']) string(value[key], `${path}.${key}`);
+    if (value.acceptanceId !== undefined) string(value.acceptanceId, `${path}.acceptanceId`, true);
     if (typeof value.modelVersion === 'string' && value.modelVersion.trim() && value.origin !== 'ai-inferred')
       error(`${path}.origin`, 'A claim carrying model provenance must retain its AI-inferred origin.');
   };
@@ -172,6 +173,19 @@ export function shapeDiagnostics(value: unknown): Diagnostic[] {
         error(`${at}.counterpartOf`, 'List at least one source, or leave the field out.');
     }
   });
+  if (value.sourceChecks !== undefined) {
+    array(value.sourceChecks, 'sourceChecks', (check, at) => {
+      if (!object(check, at)) return;
+      for (const key of ['id', 'sourceId', 'checkedBy', 'notes']) string(check[key], at + '.' + key, true);
+      enumeration(check.outcome, ['matched', 'mismatch'], at + '.outcome');
+      if (string(check.checkedOn, at + '.checkedOn', true)) {
+        const when = Date.parse(check.checkedOn);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(check.checkedOn) || !Number.isFinite(when) ||
+            new Date(when).toISOString().slice(0, 10) !== check.checkedOn)
+          error(at + '.checkedOn', 'Use a valid calendar date (YYYY-MM-DD).');
+      }
+    });
+  }
   array(value.reviews, 'reviews', (review, at) => {
     if (!object(review, at)) return;
     for (const key of [

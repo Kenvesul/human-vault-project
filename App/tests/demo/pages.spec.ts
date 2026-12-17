@@ -13,6 +13,7 @@ test('Pages serves only the demo pack and can open it offline at its repository 
   const response = await page.request.get(new URL('data/knowledge-base.json', page.url()).href);
   expect(response.ok()).toBe(true);
   const { vault }: { vault: Vault } = await response.json();
+  expect(vault.sourceChecks).toBeUndefined();
   expect(vault.nodes.map(node => node.id)).toEqual(expected);
   await expect(page.getByRole('note')).toContainText('Do not follow the procedures');
   await page.locator('.library-cover img').evaluate(image => (image as HTMLImageElement).decode());
@@ -48,6 +49,14 @@ test('Pages serves only the demo pack and can open it offline at its repository 
   await expect(review.getByRole('button')).toHaveCount(0);
   await expect(review.getByRole('textbox')).toHaveCount(0);
   await page.screenshot({ path: 'artifacts/demo-reader.png' });
+  await page.getByRole('button', { name: 'Sources', exact: true }).click();
+  await expect(page.locator('.source-card')).toHaveCount(vault.sources.length);
+  await expect(page.getByRole('button', { name: 'Record source check' })).toHaveCount(0);
+  await page.getByLabel(/DOI or ISBN/).check();
+  await expect(page.getByRole('button', { name: /^To check/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Add source' }).click();
+  await expect(page.getByLabel('Source title')).toBeVisible();
+  await expect(page.getByLabel(/Checked by/)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

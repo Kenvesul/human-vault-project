@@ -530,7 +530,7 @@ export default function BackupDialog({ vault, onImport, onClose, busy, initialIm
         <button className="icon-button" aria-label="Close backup dialog" onClick={onClose} disabled={busy}><X size={20} /></button>
       </div>
       <div className="stack dialog-body">
-        <p className="muted">Your collection lives in this browser. A full backup includes every revision, source, glossary entry, review, taxonomy proposal, legacy alias, and graph position.</p>
+        <p className="muted">Your collection lives in this browser. A full backup includes every revision, source, glossary entry, review, taxonomy proposal, legacy alias, and graph position. Keep it private because it also includes reviewer names and source check notes.</p>
 
         <div className="backup-action">
           <div className="empty-icon"><Download size={23} /></div>
@@ -538,6 +538,7 @@ export default function BackupDialog({ vault, onImport, onClose, busy, initialIm
             <h3>Take your archive with you</h3>
             <p>
               {vault.nodes.length} node revisions · {vault.glossary.length} glossary revisions · {vault.sources.length} sources
+              {!!vault.sourceChecks?.length && ` · ${vault.sourceChecks.length} source check${vault.sourceChecks.length === 1 ? '' : 's'}`}
               {backupSizeInfo ? ` · Exact size: ${formatMiB(backupSizeInfo.byteLength)}` : ''}
             </p>
             {backupSizeInfo && (

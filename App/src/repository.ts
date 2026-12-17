@@ -56,6 +56,7 @@ function prepareSave(next: Vault, current: Vault | null, expectedRevision: numbe
     assertRetained(current.nodes, next.nodes, record => record.revisionId, 'node revision');
     assertRetained(current.glossary, next.glossary, record => record.revisionId, 'glossary revision');
     assertRetained(current.sources, next.sources, record => record.id, 'source');
+    assertRetained(current.sourceChecks ?? [], next.sourceChecks ?? [], record => record.id, 'source check');
     assertRetained(current.reviews, next.reviews, record => record.id, 'review');
     if (current.taxonomyProposals?.length) assertRetained(current.taxonomyProposals, next.taxonomyProposals ?? [], record => record.revisionId, 'taxonomy proposal revision');
     if (current.legacyAliases?.length) assertRetained(current.legacyAliases, next.legacyAliases ?? [], record => `${record.kind}:${record.legacyId}->${record.canonicalId}`, 'legacy alias');

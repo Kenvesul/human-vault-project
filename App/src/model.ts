@@ -17,6 +17,8 @@ export interface Claim {
   contributor: string;
   modelVersion: string;
   acceptedBy: string;
+  /** Distinguishes an explicit new decision from a copied reviewer name in an older backup. */
+  acceptanceId?: string;
 }
 export interface SourceRecord {
   id: string;
@@ -39,6 +41,15 @@ export interface SourceRecord {
    * supports any claim. Claims cite it only after a person has checked it.
    */
   counterpartOf?: string[];
+}
+/** A local, append-only check of one citation. Never changes claim acceptance or evidence tiers. */
+export interface SourceCheck {
+  id: string;
+  sourceId: string;
+  checkedBy: string;
+  checkedOn: string;
+  outcome: 'matched' | 'mismatch';
+  notes: string;
 }
 export interface MediaRef {
   type: 'youtube' | 'self-hosted' | 'archive-org' | 'partner' | 'search-query';
@@ -133,6 +144,7 @@ export interface Vault {
   nodes: VaultNode[];
   glossary: GlossaryEntry[];
   sources: SourceRecord[];
+  sourceChecks?: SourceCheck[];
   reviews: ReviewRecord[];
   positions: Record<string, { x: number; y: number }>;
   taxonomyProposals?: TaxonomyProposal[];

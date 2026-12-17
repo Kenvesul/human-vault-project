@@ -11,6 +11,8 @@ const readJson = (path: string) => JSON.parse(readFileSync(new URL(path, import.
 export function referencePack(demo: boolean) {
   const { vault, exportedAt }: { vault: Vault; exportedAt: string } = readJson('../data/human-vault-knowledge-base.json');
   if (demo) {
+    // A private backup can contain local reviewer names and notes.
+    delete vault.sourceChecks;
     const { excluded }: { excluded: { id: string }[] } = readJson('../demo/excluded-nodes.json');
     const drop = new Set(excluded.map(entry => entry.id));
     const known = new Set(vault.nodes.map(node => node.id));

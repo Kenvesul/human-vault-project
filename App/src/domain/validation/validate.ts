@@ -54,6 +54,7 @@ function semanticDiagnostics(vault: Vault, staleSet: Set<string>, policy: Proven
   const seen = checkRevisionHistories(vault, diagnostics, staleSet);
   for (const [collection, records] of [
     ['sources', vault.sources],
+    ['sourceChecks', vault.sourceChecks ?? []],
     ['reviews', vault.reviews],
   ] as const) {
     const ids = new Set<string>();
@@ -64,6 +65,10 @@ function semanticDiagnostics(vault: Vault, staleSet: Set<string>, policy: Proven
   }
   checkCounterparts(vault.sources, error);
   const content = indexContent(vault, policy);
+  vault.sourceChecks?.forEach((check, index) => {
+    if (!content.sources.has(check.sourceId))
+      error(`sourceChecks[${index}].sourceId`, 'The checked source is missing from this workspace.');
+  });
   const { latestNodeMap, nodeRevisionMap } = checkNodeGraph(vault, content, diagnostics, staleSet);
   vault.glossary.forEach((entry, index) => {
     for (const [path, claim] of claimsOf(entry)) {

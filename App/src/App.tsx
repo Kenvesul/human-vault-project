@@ -17,7 +17,9 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import type { GlossaryEntry, ReviewRecord, SourceRecord, TaxonomyProposal, Vault, VaultNode } from './model';
+import type { GlossaryEntry, ReviewRecord, SourceCheck, SourceRecord, TaxonomyProposal, Vault, VaultNode } from './model';
+import { indexSourceChecks } from './sourceStatus';
+import { SourceChecksContext } from './components/sourceChecks';
 import { createNode, getPendingReviewItems, getRecordedTiers, latestGlossary, latestNodes, resolveNodeRevision, validateVault } from './domain';
 import { makeInitialVault } from './seed';
 import { IndexedDBRepository } from './repository';
@@ -30,7 +32,7 @@ import {
   serializeMultipartBackup,
   type ConflictResolutionMap,
 } from './transfer';
-import type { CurationQueueViewState } from './components/CatalogPanel';
+import CatalogPanel, { type CurationQueueViewState } from './components/CatalogPanel';
 import type { ConflictInspectTarget, PausedImportState } from './components/BackupDialog';
 import { activateWaitingUpdate, getServiceWorkerSnapshot, subscribeServiceWorker } from './serviceWorkerStatus';
 import DemoBanner from './components/DemoBanner';
@@ -46,7 +48,6 @@ type Page = 'explore' | 'glossary' | 'sources' | 'reviews' | 'guide';
 // backup dialog only when they are needed, so a phone downloads less before it can show anything.
 const Explorer = lazy(() => import('./components/Explorer'));
 const NodeWorkbench = lazy(() => import('./components/NodeWorkbench'));
-const CatalogPanel = lazy(() => import('./components/CatalogPanel'));
 const BackupDialog = lazy(() => import('./components/BackupDialog'));
 const loadingPanel = <div className="lazy-loading" role="status"><LoaderCircle size={16} className="spin" aria-hidden="true" /> Loading…</div>;
 
@@ -165,6 +166,14 @@ export default function App() {
     setRestoredDraft(null);
     setEditorEpoch(e => e + 1);
     onDirtyChange(false);
+  }
+
+  function openCatalogRecord(destination: 'glossary' | 'sources', id: string) {
+    if (!confirmLeaveIfDirty()) return;
+    discardActiveForms();
+    setCatalogSearch(id);
+    setReturnToCuration(page === 'reviews');
+    setPage(destination);
   }
 
   function navigate(next: Page) {
@@ -323,6 +332,11 @@ export default function App() {
   async function saveSource(source: SourceRecord) {
     await commit(v => ({ ...v, sources: [...v.sources, source] }));
     setNotice('Source added to your reference library.');
+  }
+
+  async function saveSourceCheck(check: SourceCheck) {
+    if (IS_DEMO) throw new Error('Source checks are available in the local edition.');
+    await commit(v => ({ ...v, sourceChecks: [...(v.sourceChecks ?? []), check] }));
   }
 
   async function saveReview(review: ReviewRecord) {
@@ -509,6 +523,7 @@ export default function App() {
     setPage('explore');
   }
 
+  const sourceChecks = useMemo(() => indexSourceChecks(vault?.sourceChecks), [vault?.sourceChecks]);
   const tiers = useMemo(() => (vault ? getRecordedTiers(vault) : new Map()), [vault]);
   const { pendingReviewCount, pendingNodeIds } = useMemo(() => {
     const pendingNodeIds = new Set<string>();
@@ -621,7 +636,7 @@ export default function App() {
           ? 'Caching shell…'
           : 'Online session (shell uncached)';
 
-  return (
+  const shell = (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Skip to content</a>
       <aside className="sidebar">
@@ -864,6 +879,7 @@ export default function App() {
                       }
                     }}
                     onParkDraft={parkedDraft || recoverablePrivateDraft ? undefined : handleParkDraft}
+                    onOpenSource={id => openCatalogRecord('sources', id)}
                     onRecordEvidence={() => navigate('reviews')}
                     onSave={saveNode}
                     onSelect={(id, ver) => selectNode(id, ver ?? null)}
@@ -892,23 +908,12 @@ export default function App() {
                 initialSearch={catalogSearch}
                 onSaveGlossary={saveGlossary}
                 onSaveSource={saveSource}
+                onSaveSourceCheck={saveSourceCheck}
                 onSaveReview={saveReview}
                 onSaveTaxonomyProposal={saveTaxonomyProposal}
                 onOpenNode={(id, ver) => selectNode(id, ver ?? null, page === 'reviews')}
-                onOpenGlossaryTerm={termId => {
-                  if (!confirmLeaveIfDirty()) return;
-                  discardActiveForms();
-                  setCatalogSearch(termId);
-                  setReturnToCuration(page === 'reviews');
-                  setPage('glossary');
-                }}
-                onOpenSource={sourceId => {
-                  if (!confirmLeaveIfDirty()) return;
-                  discardActiveForms();
-                  setCatalogSearch(sourceId);
-                  setReturnToCuration(page === 'reviews');
-                  setPage('sources');
-                }}
+                onOpenGlossaryTerm={id => openCatalogRecord('glossary', id)}
+                onOpenSource={id => openCatalogRecord('sources', id)}
                 selectedRevisionId={activeDisplayedRevisionId}
                 curationState={curationState}
                 onCurationStateChange={setCurationState}
@@ -954,6 +959,7 @@ export default function App() {
       )}
     </div>
   );
+  return <SourceChecksContext.Provider value={sourceChecks}>{shell}</SourceChecksContext.Provider>;
 }
 
 function FieldGuide() {

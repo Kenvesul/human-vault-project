@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react';
 import type { Claim, SourceRecord } from '../model';
 import { appendModelVersion, claimMateriallyChanged } from '../domain';
 import { safeHttpUrl } from './workbenchUrls';
-import { isSourceVerified } from '../sourceStatus';
+import SourceVerification from './SourceVerification';
 
 interface ClaimEditorProps {
   label: string;
@@ -27,6 +27,7 @@ export default function ClaimEditor({ label, claim, onChange, sources, baselineC
       claimMateriallyChanged(claim, next)
     ) {
       next.acceptedBy = '';
+      delete next.acceptanceId;
       setAcceptanceClearedNote(true);
     } else if (patch.acceptedBy && patch.acceptedBy.trim()) {
       setAcceptanceClearedNote(false);
@@ -244,7 +245,7 @@ export function ClaimSources({ claim, sources }: Pick<ClaimEditorProps, 'claim' 
           <li key={sourceId}>
             {url ? <a href={url} target="_blank" rel="noopener noreferrer">{source?.title}</a> : source?.title ?? `Missing source: ${sourceId}`}
             {source?.locator && <span className="muted"> · {source.locator}</span>}
-            {source && !isSourceVerified(source) && <span className="muted"> · citation not yet checked by a person</span>}
+            {source && <SourceVerification source={source} compact />}
           </li>
         );
       })}

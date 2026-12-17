@@ -22,8 +22,8 @@ This document describes the implementation in `App`, not completion of every mil
 | [`src/App.tsx`](../src/App.tsx) | Workspace initialization, central commit path, navigation, stale-tab notifications, recovery download. |
 | [`src/routes.ts`](../src/routes.ts), [`useNodeRouting.ts`](../src/useNodeRouting.ts) | Resolve links against local revisions and the filtered reference index, handle moves, synchronize browser history and respect the unsaved-changes guard. |
 | [`src/components/AiReviewPanel.tsx`](../src/components/AiReviewPanel.tsx), [`useReviewerProfile.ts`](../src/components/useReviewerProfile.ts) | Source links, review notes and the profile used for node and glossary acceptance. |
-| [`src/components/NodeWorkbench.tsx`](../src/components/NodeWorkbench.tsx) | Node editor/reader, historical version selection, changed-section comparison, dependencies and archive operations. |
-| [`src/components/CatalogPanel.tsx`](../src/components/CatalogPanel.tsx) | Immutable sources, glossary proposals/revisions, local review/replication attestations. |
+| [`NodeWorkbench.tsx`](../src/components/NodeWorkbench.tsx) and [workbench components](../src/components/workbench/) | Selection, drafts, immutable saves and review actions. The reader composes revision history, resources, procedure, dependencies and evidence. Editing loads a separate form and field groups. |
+| [`CatalogPanel.tsx`](../src/components/CatalogPanel.tsx) and [catalogue components](../src/components/catalog/) | Loads glossary, sources and evidence separately. The source catalogue links citations to the latest claims. The evidence catalogue separates the review queue from the attestation form. |
 | [`src/components/ClaimEditor.tsx`](../src/components/ClaimEditor.tsx) | Claim text or explicit unknown, provenance entry and display. |
 | [`src/components/Explorer.tsx`](../src/components/Explorer.tsx) | Search/filter, list and graph, separately saved layout. |
 | [`src/components/BackupDialog.tsx`](../src/components/BackupDialog.tsx) | Download, pure import preview, explicit import commit. |
@@ -45,7 +45,7 @@ The normal write path is **editor → App commit → shared validation → repos
 | Node/glossary `version` | Consecutive integer sequence starting at 1 per logical ID, with no gaps or duplicate versions. Revision timestamps may not run backward. |
 | `workspaceId` | Identity of the destination workspace, retained across saves and imports. |
 | Workspace `revision` | Repository save counter used for optimistic concurrency; independent of any content version. |
-| Source/review `id` | Immutable record identity, unique within its collection. Sources and reviews do not have a separate version sequence. |
+| Source, source check or review `id` | Immutable record identity, unique within its collection. Sources and reviews do not have a separate version sequence. |
 
 New node and glossary content appends a revision. Old records cannot change or disappear during a repository save. Archive and restore append revisions with the new archive state; historical references remain present. Source corrections append new source records, with explanatory notes and new claim links; review corrections likewise retain the earlier evidence.
 
@@ -64,6 +64,14 @@ Nodes contain input/output quantities and units as strings, glossary IDs for too
 Confidence rationale (`confidenceRationale`), observed review dates (`observedAt`), measurement uncertainty (`uncertainty`), and contextual unverified ORCID iDs (`orcid`) are optional fields in schema 2 alongside taxonomy proposals (`taxonomyProposals`) and persisted legacy alias mappings (`legacyAliases`). Detailed claim-to-source applicability and signed author acceptance remain recorded outside the local app in [CONTENT_PILOT.md](CONTENT_PILOT.md).
 
 AI origin is lineage, separate from who last edited or accepted a claim. Claims carrying model provenance must stay AI-inferred and retain prior model identifiers (replacement models append via `prior -> next`). A model is identified by its name without a trailing description in brackets, so a later revision may drop or reword that description (`Gemini 4 Neon (Reputable-Source Distillation)` → `Gemini 4 Neon`) but not the model. Across revision histories the validator tracks AI ancestry by field location, stable step/failure IDs, resource identities, and moved matching text; later human editing cannot remove the label or erase existing model provenance. Material edits to an accepted AI claim clear `acceptedBy` (and any historical carried-over acceptance on changed wording is flagged and treated as pending human review by the tier check, queue, and strict publication export). No model is called by this app.
+
+An optional `acceptanceId` on each selected claim identifies the decision that recorded acceptance. A carried reviewer name on a materially changed claim remains pending until a fresh decision. This also works for a reviewer checking the same claim again. The reader excludes stale decisions from its history of accepted wording. Publication snapshots remove the local decision ID and clear superseded approvals because snapshots omit earlier revisions.
+
+### Citation checks
+
+The optional `Vault.sourceChecks` array stores append-only local decisions with a unique ID, source ID, reviewer name, calendar date, outcome and note. Older schema 2 workspaces can omit it. [Source status](../src/sourceStatus.ts) combines the original citation's confirmation fields with these decisions. A reported discrepancy takes precedence over any positive check on the same immutable citation. These checks leave evidence tiers and claim provenance unchanged.
+
+Full backups round-trip the history. The [source merger](../src/transfer/imports/sources.ts) follows a remapped source ID when importing a copy. It reports skipped checks if a different citation is retained or if the same check ID has conflicting contents. Publication exports and the bundled demo omit check histories. The publication preview warns about disputed citations and strips their original confirmation from the exported copy.
 
 ## Dependency semantics and historical context
 

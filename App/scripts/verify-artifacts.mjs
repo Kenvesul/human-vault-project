@@ -5,7 +5,7 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import { validateVault, latestGlossary, latestNodes, latestTaxonomyProposals } from '../src/domain.ts';
 import { validateAgainstJsonSchema, validateMetaSchemaShape } from '../src/schemaValidator.ts';
 import { serializePublicationExport, validatePublicationPackage } from '../src/transfer.ts';
-import { isSourceVerified } from '../src/sourceStatus.ts';
+import { hasDoiOrIsbn, isSourceVerified } from '../src/sourceStatus.ts';
 
 function sha256(buf) {
   return createHash('sha256').update(buf).digest('hex').toUpperCase();
@@ -78,7 +78,7 @@ for (const [group, count] of Object.entries(groups)) {
 }
 
 // A DOI or ISBN looks authoritative even when no person has opened it. Say so in CI.
-const bibliographic = kbEnvelope.vault.sources.filter(source => /\b10\.\d{4,9}\/|ISBN/i.test(`${source.url} ${source.locator}`));
+const bibliographic = kbEnvelope.vault.sources.filter(hasDoiOrIsbn);
 const unchecked = bibliographic.filter(source => !isSourceVerified(source));
 if (unchecked.length) {
   console.log(`::warning title=Unverified citations::${unchecked.length} of ${bibliographic.length} sources with a DOI or ISBN have no named human check (verifiedBy). Run npm run check:sources and see docs/SOURCE_CHECK.md.`);

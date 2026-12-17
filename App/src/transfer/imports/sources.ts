@@ -151,3 +151,22 @@ export function mergeSources(context: MergeContext) {
 }
 
 export type SourceMerge = ReturnType<typeof mergeSources>;
+
+/** Keep a check bound to the citation the reviewer actually saw, including on repeat imports. */
+export function mergeSourceChecks({ current, incoming }: MergeContext, sources: SourceMerge) {
+  const checks = new Map((current.sourceChecks ?? []).map(check => [check.id, check]));
+  const warnings: string[] = [];
+  for (const check of incoming.sourceChecks ?? []) {
+    const kept = sources.keptCollidingSourceIds.get(check.sourceId);
+    if (kept && !sourceDiffersOnlyInRecordKeeping(kept.existing, kept.incoming)) {
+      warnings.push(`Skipped check ${check.id} because the retained source ${check.sourceId} cites a different work.`);
+      continue;
+    }
+    const candidate = { ...check, sourceId: sources.sourceIdRemap.get(check.sourceId) ?? check.sourceId };
+    const previous = checks.get(check.id);
+    if (!previous) checks.set(check.id, candidate);
+    else if (!sameRecord(previous, candidate))
+      warnings.push(`Skipped check ${check.id} because a different local check already uses that ID.`);
+  }
+  return { records: [...checks.values()], warnings };
+}

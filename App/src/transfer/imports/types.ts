@@ -80,6 +80,7 @@ export interface AdditionCounts {
   nodes: number;
   glossary: number;
   sources: number;
+  sourceChecks: number;
   reviews: number;
   taxonomyProposals: number;
   legacyAliases: number;
