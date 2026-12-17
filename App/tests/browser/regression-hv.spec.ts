@@ -307,11 +307,37 @@ test('03B / 03D · browser: oversized file directs to bounded recovery; corrupt 
   await page.reload();
   await expect(page.getByText(/Workspace startup recovery/i)).toBeVisible();
   await expect(page.getByText(/Previous committed snapshot is intact/i)).toBeVisible();
+  await page.getByRole('button', { name: 'Test a restore' }).click();
+  await page.getByRole('button', { name: 'Test previous snapshot' }).click();
+  await expect(page.getByText('Saved checksum matches.')).toBeVisible();
+  await page.getByText('Inspect restored nodes (1)').click();
+  await expect(page.getByText('Snap 1', { exact: true })).toBeVisible();
+  // Simulate a save in another tab rotating the previous snapshot after the test.
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const req = indexedDB.open('human-vault', 1);
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction('snapshots', 'readwrite');
+      const store = tx.objectStore('snapshots');
+      const get = store.get('previous');
+      get.onsuccess = () => {
+        get.result.nodes[0].title = 'Other snapshot';
+        store.put(get.result, 'previous');
+      };
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    };
+  }));
   const recDlPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download recovery snapshot' }).click();
   const recDl = await recDlPromise;
   const recJson = JSON.parse(await readFile((await recDl.path())!, 'utf8'));
   expect(recJson.vault.nodes).toHaveLength(1);
+  expect(recJson.vault.nodes[0].title).toBe('Snap 1');
+  await page.getByLabel('Choose a backup to test').setInputFiles(await recDl.path());
+  await expect(page.getByRole('region', { name: 'Restore test result' })).toContainText('Saved checksum matches');
+  await expect(page.getByRole('alert')).toContainText('Cannot load');
 });
 
 test('04A / 04B · browser: tag taxonomy proposal roundtrips cleanly without conflict and exact duplicate backup is a no-op', async ({ page }) => {

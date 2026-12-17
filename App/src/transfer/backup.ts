@@ -24,11 +24,13 @@ export function serializeBackup(vault: Vault, options?: { exportedAt?: string })
   }, null, 2);
 }
 
-export function inspectBackupSize(vault: Vault): { json: string; byteLength: number; exceedsStandardLimit: boolean; maxStandardBytes: number } {
-  const json = serializeBackup(vault);
+export function inspectBackupSize(vault: Vault) {
+  const exportedAt = new Date().toISOString();
+  const json = serializeBackup(vault, { exportedAt });
   const byteLength = measureUtf8Bytes(json);
   return {
     json,
+    exportedAt,
     byteLength,
     exceedsStandardLimit: byteLength > MAX_IMPORT_BYTES,
     maxStandardBytes: MAX_IMPORT_BYTES,
@@ -42,7 +44,8 @@ function parseIncomingArchive(text: string, maxBytes: number): { incoming: Vault
   }
 
   let parsed: unknown;
-  try { parsed = JSON.parse(text); }
+  // A UTF-8 BOM belongs to the file checksum, but not to the JSON document.
+  try { parsed = JSON.parse(text.startsWith('\uFEFF') ? text.slice(1) : text); }
   catch { throw new Error('The selected file is not valid JSON. Choose an unmodified .json backup exported by Human Vault.'); }
   if (!isObject(parsed)) throw new Error('Expected a Human Vault backup object with nodes and glossary records.');
 
@@ -51,6 +54,9 @@ function parseIncomingArchive(text: string, maxBytes: number): { incoming: Vault
   if ('format' in parsed) {
     if (parsed.format === 'human-vault-publication') {
       throw new Error('This file is a FAIR publication package, not a workspace backup. Publication exports omit full history and private fields and cannot be imported as a workspace backup.');
+    }
+    if (parsed.format === 'human-vault-backup-manifest' || parsed.format === 'human-vault-backup-part') {
+      throw new Error('Select the multipart manifest and all part JSON files together.');
     }
     if (parsed.format !== 'human-vault-backup' || parsed.backupVersion !== 2) {
       throw new Error('Unsupported backup format or version. Use a Human Vault version 2 backup or a supported legacy export.');
@@ -80,8 +86,10 @@ function parseIncomingArchive(text: string, maxBytes: number): { incoming: Vault
 export function createImportSession(text: string, options?: { maxBytes?: number }): ImportSession {
   const maxBytes = options?.maxBytes ?? MAX_IMPORT_BYTES;
   const { incoming, migrated } = parseIncomingArchive(text, maxBytes);
+  const sha256 = sha256Hex(text);
   return {
-    sessionId: `sess-${sha256Hex(text).slice(0, 16)}`,
+    sessionId: `sess-${sha256.slice(0, 16)}`,
+    sha256,
     incoming,
     migrated,
     byteLength: measureUtf8Bytes(text),

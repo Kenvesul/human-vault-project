@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { Check, X } from 'lucide-react';
-import type { ImportPreview } from '../transfer';
-import BackupExport from './backup/BackupExport';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Check, ShieldCheck, X } from 'lucide-react';
+import { inspectBackupSize, type ImportPreview } from '../transfer';
+import BackupExport, { type BackupReceipt } from './backup/BackupExport';
+import RecoverySimulator from './backup/RecoverySimulator';
 import ConflictResolver from './backup/ConflictResolver';
 import ImportControls from './backup/ImportControls';
 import ImportSummary from './backup/ImportSummary';
@@ -16,6 +17,12 @@ export default function BackupDialog({ vault, onImport, onClose, busy, initialIm
   const [pending, setPending] = useState<PausedImportState | null>(initialImport ?? null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [testing, setTesting] = useState(false);
+  const [receipt, setReceipt] = useState<BackupReceipt | null>(null);
+  const backup = useMemo(() => {
+    try { return inspectBackupSize(vault); }
+    catch { return null; }
+  }, [vault]);
   const { conflicts, conflictError, preview, analysisError } = useImportPreview(vault, pending);
   const moved = !!pending && pending.baseRevision !== vault.revision;
   const feedback = { setError, setSuccess };
@@ -66,21 +73,28 @@ export default function BackupDialog({ vault, onImport, onClose, busy, initialIm
   return (
     <dialog
       ref={dialog}
-      className={`backup-dialog${conflictError ? ' has-conflicts' : ''}`}
+      className={`backup-dialog${conflictError && !testing ? ' has-conflicts' : ''}`}
       onCancel={e => { e.preventDefault(); if (!busy) onClose(); }}
       aria-labelledby="backup-title"
     >
-      <div className="panel-header">
-        <div>
-          <span className="eyebrow">DATA OWNERSHIP</span>
-          <h2 id="backup-title">Back up, publish &amp; restore</h2>
+      <div className="panel-header backup-header">
+        <div className="backup-heading">
+          <span className="eyebrow">{testing ? 'RECOVERY SIMULATOR' : 'DATA OWNERSHIP'}</span>
+          <h2 id="backup-title">{testing ? 'Test a restore' : 'Back up, publish & restore'}</h2>
         </div>
+        <button type="button" className="button secondary compact" disabled={busy} onClick={() => {
+          dialog.current?.scrollTo(0, 0);
+          setTesting(!testing);
+        }}>
+          {testing ? <><ArrowLeft size={16} /> Back to backups</> : <><ShieldCheck size={16} /> Test a restore</>}
+        </button>
         <button className="icon-button" aria-label="Close backup dialog" onClick={onClose} disabled={busy}><X size={20} /></button>
       </div>
-      <div className="stack dialog-body">
+      {testing && <RecoverySimulator json={backup?.json} lastChecksum={receipt?.sha256} />}
+      <div className="stack dialog-body" hidden={testing}>
         <p className="muted">Your collection lives in this browser. A full backup includes every revision, source, glossary entry, review, taxonomy proposal, legacy alias, and graph position. Keep it private because it also includes reviewer names and source check notes.</p>
 
-        <BackupExport vault={vault} {...feedback} />
+        <BackupExport vault={vault} backup={backup} receipt={receipt} onReceipt={setReceipt} {...feedback} />
         <PublicationExport vault={vault} {...feedback} />
         <ImportControls
           {...feedback}

@@ -5,7 +5,7 @@ import { downloadJson, downloadMultipartFiles } from '../download';
 import type { Vault } from '../model';
 import { IndexedDBRepository } from '../repository';
 import { makeInitialVault } from '../seed';
-import { inspectBackupSize, serializeBackup, serializeMultipartBackup } from '../transfer';
+import { convertOversizedBackupToMultipart, inspectBackupSize, verifyBackupExport } from '../transfer';
 import { readStoredPrivateDraft, type StoredPrivateDraft } from './privateDrafts';
 
 const DATABASE_NAME = IS_DEMO ? 'human-vault-demo' : 'human-vault';
@@ -16,6 +16,8 @@ export interface RecoveryInfo {
   revision?: number;
   updatedAt?: string;
   nodeCount?: number;
+  json?: string;
+  sha256?: string;
   byteLength?: number;
   exceedsStandard?: boolean;
   error?: string;
@@ -64,12 +66,15 @@ export function useWorkspace() {
             setRecoveryInfo({ checked: true, available: false });
           } else {
             const info = inspectBackupSize(rec);
+            const { sha256 } = verifyBackupExport(rec, info.json);
             setRecoveryInfo({
               checked: true,
               available: true,
               revision: rec.revision,
               updatedAt: rec.updatedAt,
               nodeCount: rec.nodes.length,
+              json: info.json,
+              sha256,
               byteLength: info.byteLength,
               exceedsStandard: info.exceedsStandardLimit,
             });
@@ -148,10 +153,13 @@ export function useWorkspace() {
 
   async function downloadRecovery(multipart = false) {
     try {
-      const old = await repo.current?.loadRecovery();
-      if (!old) throw new Error('No previous saved snapshot is available.');
-      if (multipart) downloadMultipartFiles(serializeMultipartBackup(old), 'human-vault-recovery.manifest.json');
-      else downloadJson(serializeBackup(old), 'human-vault-recovery.json');
+      // Keep the bytes shown and tested, even if another tab rotates the previous snapshot.
+      const { json, byteLength } = recoveryInfo;
+      if (!json) throw new Error('No previous saved snapshot is available.');
+      if (multipart) {
+        const bundle = convertOversizedBackupToMultipart(json, { maxArchiveBytes: byteLength });
+        downloadMultipartFiles(bundle, 'human-vault-recovery.manifest.json');
+      } else downloadJson(json, 'human-vault-recovery.json');
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Recovery snapshot could not be read.');
     }

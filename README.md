@@ -25,6 +25,8 @@ The demo omits [39 safety-critical nodes](App/demo/excluded-nodes.json), chosen 
 
 Both editions are single-user apps. Records stay in IndexedDB in the current browser profile. The demo and the PC app have separate workspaces. Use a JSON backup to transfer records between them.
 
+Choose **Back up / import → Test a restore** to [check a saved backup](App/README.md#test-a-restore) offline. The simulator restores the file into an empty workspace in memory and checks the records it reads back. Keep the SHA-256 checksum from the download separately to detect later changes to the file.
+
 ## Status
 
 Version 0.2.0 uses workspace schema 2. All 1,422 claims in the full collection are AI drafts marked `ai-inferred`: 1,385 at `low` confidence and 37 explicit unknowns. **No claim has been accepted by a named human reviewer yet.** Acceptance is one claim at a time, with a note on what the reviewer checked.

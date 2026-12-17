@@ -3,7 +3,7 @@ import { BookOpen, Upload } from 'lucide-react';
 import { IS_DEMO, PACK_NAME, REFERENCE_INDEX } from '../../demo';
 import { downloadMultipartFiles } from '../../download';
 import {
-  assembleMultipartBackup, convertOversizedBackupToMultipart, createImportSession, createLargeArchiveSession,
+  readBackupFiles, convertOversizedBackupToMultipart, createImportSession, createLargeArchiveSession,
   MAX_IMPORT_BYTES, MAX_LARGE_ARCHIVE_BYTES, measureUtf8Bytes, type ImportSession,
 } from '../../transfer';
 import { formatMiB, type Feedback } from './types';
@@ -61,7 +61,7 @@ export default function ImportControls({ busy, filename, reset, onPreview, setSu
       return;
     }
     try {
-      const contents = await file.text();
+      const [contents] = await readBackupFiles([file]);
       if (seq !== loadSeqRef.current) return;
       const byteLength = measureUtf8Bytes(contents);
       if (byteLength > MAX_IMPORT_BYTES) {
@@ -107,10 +107,9 @@ export default function ImportControls({ busy, filename, reset, onPreview, setSu
     if (!fileList || !fileList.length) return;
     const seq = startReading();
     try {
-      const contents = await Promise.all(Array.from(fileList, f => f.text()));
+      const contents = await readBackupFiles(fileList);
       if (seq !== loadSeqRef.current) return;
-      const assembled = assembleMultipartBackup(contents, { maxArchiveBytes: MAX_LARGE_ARCHIVE_BYTES });
-      const nextSession = createLargeArchiveSession(assembled);
+      const nextSession = createLargeArchiveSession(contents);
       applySessionPreview(nextSession, `Multipart archive (${fileList.length} files)`);
     } catch (e) {
       if (seq !== loadSeqRef.current) return;

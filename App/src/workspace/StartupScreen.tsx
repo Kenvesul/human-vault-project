@@ -1,5 +1,8 @@
-import { Archive, LoaderCircle } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
+import { Archive, LoaderCircle, ShieldCheck } from 'lucide-react';
 import type { RecoveryInfo } from './useWorkspace';
+
+const RecoverySimulator = lazy(() => import('../components/backup/RecoverySimulator'));
 
 interface Props {
   error: string;
@@ -8,12 +11,13 @@ interface Props {
 }
 
 export default function StartupScreen({ error, recoveryInfo, downloadRecovery }: Props) {
+  const [testing, setTesting] = useState(false);
   return (
     <main className="loading-screen">
       <div className="brand-mark"><Archive size={27} /></div>
       <h1>Human Vault</h1>
       {error ? (
-        <div className="stack" style={{ maxWidth: '650px', alignItems: 'center' }}>
+        <div className="stack" style={{ width: 'min(650px, 100%)', alignItems: 'center' }}>
           <p role="alert" className="notice error">{error}</p>
           {recoveryInfo.checked && (
             <div className="card stack" style={{ width: '100%' }}>
@@ -32,7 +36,7 @@ export default function StartupScreen({ error, recoveryInfo, downloadRecovery }:
           )}
           <div className="row">
             <button className="button primary" onClick={() => window.location.reload()}>Try again</button>
-            <button className="button secondary" disabled={recoveryInfo.checked && !recoveryInfo.available} onClick={() => void downloadRecovery()}>
+            <button className="button secondary" disabled={!recoveryInfo.available} onClick={() => void downloadRecovery()}>
               Download recovery snapshot
             </button>
             {recoveryInfo.exceedsStandard && (
@@ -40,7 +44,17 @@ export default function StartupScreen({ error, recoveryInfo, downloadRecovery }:
                 Download multipart recovery
               </button>
             )}
+            {recoveryInfo.checked && (
+              <button className="button secondary" aria-expanded={testing} onClick={() => setTesting(!testing)}>
+                <ShieldCheck size={16} /> {testing ? 'Close restore test' : 'Test a restore'}
+              </button>
+            )}
           </div>
+          {testing && (
+            <Suspense fallback={<p role="status">Opening recovery simulator…</p>}>
+              <RecoverySimulator startup json={recoveryInfo.json} lastChecksum={recoveryInfo.sha256} />
+            </Suspense>
+          )}
         </div>
       ) : (
         <p className="row muted"><LoaderCircle className="spin" size={18} /> Opening your local archive…</p>

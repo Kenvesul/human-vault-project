@@ -93,6 +93,27 @@ test('The demo can share a fixed version while preserving the ordinary latest li
   await expect(reader).toContainText('PB000002 · v1');
 });
 
+test('the recovery simulator reopens the filtered demo backup offline without another database', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#/node/PB000002');
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole('button', { name: 'Load & open' }).click();
+  await page.locator('.topbar-menu summary').click();
+  await page.getByRole('button', { name: 'Back up / import' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Test a restore' }).click();
+  await dialog.getByRole('button', { name: 'Test current backup' }).click();
+  await expect(dialog.getByText('Restore test passed')).toBeVisible();
+  await expect(dialog.getByText('Active nodes').locator('..')).toContainText('26');
+  await expect(dialog.getByText('Glossary terms').locator('..')).toContainText('51');
+  await expect(dialog.getByText('Sources', { exact: true }).locator('..')).toContainText('49');
+  expect(await page.evaluate(async () => (await indexedDB.databases()).map(db => db.name))).toEqual(['human-vault-demo']);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('region', { name: 'Node reader' })).toContainText('PB000002');
+});
+
 test('Direct connections and the review dashboard work offline with only the demo collection', async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('./#/node/PB000002/v1');

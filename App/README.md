@@ -145,13 +145,22 @@ Badges do not authenticate researchers, verify the linked evidence, certify safe
 ### Download and keep a backup
 
 1. Save pending forms and resolve errors. If a stale-tab banner is present, preserve unsaved text separately and load the latest workspace first.
-2. Choose **Back up / import → Download JSON**. Confirm the file arrived in Downloads; the in-app message means a download was prepared, not that a safe external copy has been verified.
+2. Choose **Back up / import → Download JSON** or **Download multipart archive**. The app reads the prepared JSON back and compares it with the saved workspace. Confirm the file arrived in Downloads. For multipart archives, check that you received the manifest and every part.
 3. Keep dated copies outside browser storage, for example in a chosen backup directory and a second storage location. The normal filename is `human-vault-YYYY-MM-DD-rN.json`.
-4. Periodically perform the restore drill below. A file you have not restored is an unverified backup.
+4. Choose **Copy checksum** and keep the SHA-256 value separately with the file name and date. Test the saved copy after moving it to its backup location.
 
 The version-2 JSON envelope includes all node and glossary revisions (including archived and rejected records), sources, source checks, reviews, graph positions, workspace metadata, and newly computed structural diagnostics. It excludes unsaved forms, external videos/documents/evidence files, browser caches, and temporary UI preferences. Linked resources remain links; preserve permitted external evidence separately. The JSON is plain text, not an encrypted backup or a public/redacted publication export.
 
 Browser records live in IndexedDB, **not in the project folder**. Synchronizing the project folder (for example with a cloud-sync service) does not synchronize or back up its browser workspace. Storage belongs to the browser profile and origin (scheme, hostname, and port). Another browser, private window, `localhost`, or different port can therefore show an empty workspace. Clearing site data, deleting the profile, or storage eviction can remove it.
+
+### Test a restore
+
+1. Open **Back up / import → Test a restore**. Select the saved JSON file or select a manifest and all its parts together. Files can be in any order. The assembled limit is 128 MiB. **Test current backup** checks the prepared JSON in memory before download.
+2. In the same dialog the last download's checksum is filled in automatically. For an older backup, replace it with the value saved for that file. The checksum covers the original JSON bytes, including whitespace and export time. For multipart archives it covers the assembled JSON. Without a saved value you can still test recovery and multipart consistency.
+3. Check the restored counts, search **Inspect restored nodes** for a familiar record and read the validation notes. The test imports into an empty temporary workspace, saves and reopens it, then checks every revision, source, review, source check, alias and graph position. A successful result can include content warnings. The test makes no decision about scientific accuracy or authorship.
+4. If a checksum differs, check the file and date against your saved value. Retrieve another copy if the discrepancy is unexplained. For a missing part, select the full set from the same export. **Back to backups** closes the test and keeps any pending import choices.
+
+All testing runs on the device and works offline after the app has cached its files. The test leaves the live workspace and previous snapshot alone. Use the [fresh-profile drill](#restore-drill-in-a-fresh-workspace) to check persistent storage on a particular device. Use import preview to check conflicts with existing records.
 
 ### Preview, merge, and verify
 
@@ -181,6 +190,8 @@ A save in another tab may show **Another tab saved a newer version**. The reposi
 A validation failure or aborted storage transaction leaves the prior committed workspace intact. Read the specific error, correct invalid fields or enable browser storage, and retry. Do not clear site data to troubleshoot a save failure before securing a backup. There is no silent in-memory persistence fallback.
 
 ## Recovery when the workspace will not open
+
+Choose **Test a restore** on the startup error screen. You can test an external file even if browser storage is unavailable. When a previous snapshot is readable, **Test previous snapshot** checks the same copy offered for download. Replace its checksum if you switch to an external backup.
 
 On the startup error screen, **Download recovery snapshot** attempts to export the previous committed workspace as `human-vault-recovery.json`. This is one prior snapshot, overwritten by later successful saves, including layout saves. It contains no pending form edits and is not a rotating backup archive. On the first successful save there may be no previous snapshot.
 

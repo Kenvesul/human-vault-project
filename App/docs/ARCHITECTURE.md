@@ -14,9 +14,10 @@ This document describes the implementation in `App`, not completion of every mil
 | [`domain/validation/`](../src/domain/validation) | Structural checks followed by history, claim, reference, graph and review validation. |
 | [`domain/evidence.ts`](../src/domain/evidence.ts), [`audit.ts`](../src/domain/audit.ts) | Evidence tiers, review queue and workspace audit counts. |
 | [`domain/dependencies.ts`](../src/domain/dependencies.ts), [`duplicates.ts`](../src/domain/duplicates.ts), [`legacy.ts`](../src/domain/legacy.ts) | Prerequisite chains, dependents, bills of materials, duplicate detection and migration. |
-| [`src/repository.ts`](../src/repository.ts) | Asynchronous persistence interface; transactional IndexedDB implementation; memory implementation for tests; immutable-record checks. |
+| [`src/repository.ts`](../src/repository.ts) | Asynchronous storage interface, transactional IndexedDB, isolated memory storage for tests and restore simulations, immutable-record checks. |
 | [`src/transfer.ts`](../src/transfer.ts) | Public transfer API for the UI, CLI scripts and tests. |
 | [`transfer/backup.ts`](../src/transfer/backup.ts), [`multipart.ts`](../src/transfer/multipart.ts), [`encoding.ts`](../src/transfer/encoding.ts) | Backup envelopes, import sessions, bounded recovery, UTF-8 sizes and SHA-256 checksums. |
+| [`transfer/recovery.ts`](../src/transfer/recovery.ts) and [`recovery.worker.ts`](../src/components/backup/recovery.worker.ts) | Compare generated backups with saved records and test imports in isolated storage. |
 | [`transfer/imports/preview.ts`](../src/transfer/imports/preview.ts) | Coordinates history comparison, conflict decisions, reference checks, collection merges and validation. |
 | [`transfer/publication/`](../src/transfer/publication) | Selects revisions, applies privacy filters, builds FAIR manifests and validates publication packages. |
 | [`transfer/citations.ts`](../src/transfer/citations.ts), [`bibtex.ts`](../src/transfer/bibtex.ts) | Collects cited source IDs and reads or writes BibTeX. |
@@ -133,9 +134,17 @@ The UI permits only one in-flight commit per tab. A `BroadcastChannel` named `hu
 
 `prepareImport` (and `createImportSession`) limits ordinary single-file input to `20 MiB` (`20,971,520` UTF-8 bytes); bounded multipart and large-archive recovery supports verified archives up to `128 MiB` with per-part SHA-256 checksums. Interactive conflict resolution runs a two-pass merge that remaps adopted dependency pins, copied source IDs, and ambiguous dependent/citation contexts without mutating existing records, skips incoming reviews whose targets changed or were kept local, and reports true no-op imports as `Already up to date` without rotating the recovery snapshot. Separate FAIR publication packages (`publicationVersion` 1 and 2) enforce AI exclusion filters across both nodes and glossary terms, close prerequisite chains by exact revision, support personal-identifier redaction and field allowlists, and are rejected if fed into workspace backup restore.
 
-`MemoryRepository` exists for tests and follows the save contract. It is never selected silently when IndexedDB fails. Blocked storage and invalid saved data surface as errors; startup does not replace invalid data with an empty seed.
+`MemoryRepository` implements the same save contract for tests and restore simulations. Blocked storage and invalid saved data surface as errors. Startup leaves the damaged workspace in place.
 
 Recovery exposes the previous validated snapshot as a downloadable backup on the startup error screen. It does not rewrite a damaged current snapshot and is not an undo function. Another successful save, including a layout save, advances this single recovery slot. If current cannot load, restore a valid recovery/external file into a fresh browser profile. See the [operating workflow](../README.md).
+
+### Backup verification and simulation
+
+`verifyBackupExport` reads the prepared JSON or reassembles every multipart file before download. It validates the workspace, checks the revision and identity, compares the stored records and returns the SHA-256 digest of the JSON bytes. The startup error screen retains a checked copy of the previous snapshot for testing and download even if the browser's recovery slot changes. No checksum or simulation report is written to the workspace.
+
+The simulator runs a dedicated worker per attempt. File sizes are bounded before reading. UTF-8 decoding rejects invalid bytes and preserves a single file's byte order mark for the digest. Multipart checks cover part sizes, payload hashes, assembly order, total size and the assembled hash. A checksum saved separately allows an independent byte comparison.
+
+`simulateRecovery` takes only archive data. It previews the normal import into a new empty workspace, saves changes in a fresh `MemoryRepository`, reloads and validates the result. It checks the migrated input against the recovered records. Histories are compared by revision ID because the importer groups revisions by record. Destination workspace identity, save counter and save time belong to the temporary workspace. Only the inventory, latest node labels, diagnostics and file metadata return to the UI. Changing files or leaving the simulator terminates the worker. The live import session and its conflict decisions stay separate.
 
 ## Transfer and migration contract
 

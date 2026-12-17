@@ -10,8 +10,8 @@ test('A corrected file can be retried by name and a late archive read cannot rep
   const commit = dialog.getByRole('button', { name: 'Import these records' });
   const legacy = await readFile('tests/fixtures/legacy-demo.json');
   await page.evaluate(() => {
-    const read = File.prototype.text;
-    File.prototype.text = async function () {
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = async function () {
       if (this.name !== 'slow.json') return read.call(this);
       const release = new Promise(resolve => window.addEventListener('finish-test-read', resolve, { once: true }));
       const contents = await read.call(this);
@@ -22,6 +22,8 @@ test('A corrected file can be retried by name and a late archive read cannot rep
   });
   await picker.setInputFiles({ name: 'slow.json', mimeType: 'application/json', buffer: legacy });
   const filename = { name: 'corrected.json', mimeType: 'application/json' };
+  await picker.setInputFiles({ ...filename, buffer: Buffer.from([0xff]) });
+  await expect(dialog.getByRole('alert')).toContainText('invalid UTF-8');
   await picker.setInputFiles({ ...filename, buffer: Buffer.from('{invalid') });
   await expect(dialog.getByRole('alert')).toBeVisible();
   await expect(picker).toHaveValue('');

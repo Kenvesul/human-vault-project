@@ -166,7 +166,7 @@ export class IndexedDBRepository implements VaultRepository {
   }
 }
 
-/** Explicit in-memory implementation for tests; never a silent persistence fallback. */
+/** Isolated storage for tests and restore simulations. Never a persistence fallback. */
 export class MemoryRepository implements VaultRepository {
   private current: Vault | null = null;
   private previous: Vault | null = null;

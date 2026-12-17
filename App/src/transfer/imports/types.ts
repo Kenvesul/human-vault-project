@@ -102,6 +102,7 @@ export interface ImportPreview {
 
 export interface ImportSession {
   readonly sessionId: string;
+  readonly sha256: string;
   readonly incoming: Vault;
   readonly migrated: boolean;
   readonly byteLength: number;
