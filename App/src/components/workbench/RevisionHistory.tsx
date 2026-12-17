@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { getRevisionDiff } from '../../domain';
 import type { VaultNode } from '../../model';
 
@@ -12,7 +13,7 @@ interface Props {
 
 export default function RevisionHistory({ shown, history, isReadingLatest, copied, readVersion, onCopy }: Props) {
   const previous = history.find(item => item.version === shown.version - 1);
-  const diffs = previous ? getRevisionDiff(previous, shown) : [];
+  const diffs = useMemo(() => previous ? getRevisionDiff(previous, shown) : [], [previous, shown]);
 
   return (
     <details open>
@@ -34,18 +35,11 @@ export default function RevisionHistory({ shown, history, isReadingLatest, copie
             {copied ? 'Version link copied' : 'Copy version link'}
           </button>
         </div>
-        <p className="muted">Revision identifier: {shown.revisionId}</p>
+        <p className="muted">Revision ID · {shown.revisionId}</p>
         {previous && (
           <div className="card stack">
             <h4>Changes since version {previous.version}</h4>
-            {diffs.length ? <ul className="source-links">{diffs.map((diff, i) => <li key={i}><strong>{diff.section}:</strong> {diff.summary}</li>)}</ul> : <p className="muted">Content is unchanged.</p>}
-            {previous.title !== shown.title && <p>Title: <del>{previous.title}</del> → {shown.title}</p>}
-            {previous.summary.text !== shown.summary.text && (
-              <>
-                <p><strong>Previous summary:</strong> {previous.summary.text ?? `Unknown — ${previous.summary.unknownReason}`}</p>
-                <p><strong>This summary:</strong> {shown.summary.text ?? `Unknown — ${shown.summary.unknownReason}`}</p>
-              </>
-            )}
+            {diffs.length ? <ul className="source-links">{diffs.map((diff, i) => <li key={i}><strong>{diff.section}</strong> · {diff.summary}</li>)}</ul> : <p className="muted">Content is unchanged.</p>}
             <button className="button secondary" type="button" onClick={() => readVersion(previous)}>Read version {previous.version}</button>
           </div>
         )}

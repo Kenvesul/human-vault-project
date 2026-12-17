@@ -14,6 +14,8 @@ Browse a branch or press `/` to search titles, tags and identifiers before impor
 
 To trace a dependency, open a record and choose **Graph → Focus connections**. **Direct connections** opens the exact revision when a link is pinned. **Evidence** groups pending claims by record and lets you search by source ID. The public demo keeps claim acceptance and citation checks read-only.
 
+Choose **Revision details** in the reader to see which records depend on this one and inspect its review history. After you save a second version, **Compare revisions** lets you choose any two versions, search their differences and follow changed links. The comparison works offline.
+
 | Edition | Bundled nodes | Glossary terms | Cited sources | Related standards | Total sources |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [GitHub Pages demo](https://kenvesul.github.io/human-vault-project/) | 26 | 51 | 31 | 18 | 49 |

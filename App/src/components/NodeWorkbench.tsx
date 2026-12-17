@@ -1,4 +1,5 @@
-import { lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { GitCompareArrows, History } from 'lucide-react';
 import {
   acceptAiClaimsInNode, findStaleAcceptedClaims, formatCitation, getClaimAcceptanceHistory,
   getTierFromDiagnostics, reconcileNodeAiAcceptance, reviseNode, validateNode,
@@ -20,6 +21,7 @@ import { Procedure, Resources } from './workbench/RecordContent';
 import RevisionHistory from './workbench/RevisionHistory';
 import type { NodeWorkbenchProps } from './workbench/types';
 
+const RevisionDialog = lazy(() => import('./workbench/revisions/RevisionDialog'));
 const NodeEditor = lazy(() => import('./workbench/NodeEditor'));
 
 function tierBadgeClass(tier: EvidenceTier): string {
@@ -47,6 +49,7 @@ export default function NodeWorkbench({
   onDirtyChange,
 }: NodeWorkbenchProps) {
   const [editing, setEditing] = useState(creating || Boolean(initialDraft));
+  const [inspecting, setInspecting] = useState(false);
   const [reviewDirty, setReviewDirty] = useState(false);
   const [draft, setDraft] = useState<VaultNode | null>(() => initialDraft ?? node);
   const [baselineNode, setBaselineNode] = useState<VaultNode | null>(() => node);
@@ -195,6 +198,13 @@ export default function NodeWorkbench({
           </p>
         </div>
         <div className="row">
+          {!editing && (
+            <button type="button" className="button secondary compact" aria-haspopup="dialog" onClick={() => setInspecting(true)}>
+              {history.length > 1
+                ? <><GitCompareArrows size={15} aria-hidden="true" /> Compare revisions</>
+                : <><History size={15} aria-hidden="true" /> Revision details</>}
+            </button>
+          )}
           {!editing && !creating && (
             <button className="button secondary compact" type="button" onClick={() => void copy('link')}>
               {copied === 'link' ? 'Link copied' : 'Copy link'}
@@ -210,6 +220,22 @@ export default function NodeWorkbench({
           </button>
         </div>
       </header>
+      {inspecting && !editing && (
+        <Suspense fallback={<p role="status" className="notice">Opening revision details…</p>}>
+          <RevisionDialog
+            key={shown.revisionId}
+            vault={vault}
+            shown={shown}
+            history={history}
+            stale={staleSet}
+            onDismiss={() => setInspecting(false)}
+            onRead={target => {
+              setInspecting(false);
+              if (target.revisionId !== shown.revisionId) onSelect(target.id, target.version);
+            }}
+          />
+        </Suspense>
+      )}
       {message && <p className="notice" role="alert">{message}</p>}
       {editing ? (
         <NodeEditor

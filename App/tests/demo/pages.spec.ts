@@ -114,3 +114,31 @@ test('Direct connections and the review dashboard work offline with only the dem
   await dashboard.locator('.review-entry').click();
   await expect(page.getByRole('region', { name: 'Human review' })).toContainText('Accepting claims is turned off');
 });
+
+test('The offline demo compares a local title edit and opens the original revision without recording a review', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 830 });
+  await page.goto('./#/node/PB000002');
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Load & open' }).click();
+  await page.getByRole('button', { name: 'Revision details' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Current downstream impact');
+  await expect(dialog).toContainText('PB000001');
+  await expect(dialog).not.toContainText('FA000002');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Edit latest revision' }).click();
+  const title = page.getByLabel('Title', { exact: true });
+  await title.fill((await title.inputValue()) + ' (example)');
+  await page.getByLabel('Revision note').fill('Offline comparison example');
+  await page.getByRole('button', { name: 'Save new revision' }).click();
+  await page.getByRole('button', { name: 'Compare revisions' }).click();
+  await expect(dialog.locator('ins')).toHaveText('(example)');
+  await expect(dialog.getByRole('status')).toHaveText('1 of 1 changed field');
+  await dialog.getByRole('button', { name: 'Review history' }).click();
+  await expect(dialog.getByText('0 attestations')).toHaveCount(2);
+  await dialog.getByRole('button', { name: 'Read v1' }).click();
+  await expect(page).toHaveURL(/#\/node\/PB000002\/v1$/);
+  await page.getByRole('button', { name: 'View latest v2' }).click();
+  await expect(page.getByRole('region', { name: 'Human review' })).toContainText('Accepting claims is turned off');
+});

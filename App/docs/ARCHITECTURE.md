@@ -8,7 +8,8 @@ This document describes the implementation in `App`, not completion of every mil
 |---|---|
 | [`src/model.ts`](../src/model.ts) | Canonical TypeScript contract, controlled vocabularies, evidence-tier names. |
 | [`src/domain.ts`](../src/domain.ts) | Public domain API used by the UI, repository, transfer modules and scripts. |
-| [`domain/revisions.ts`](../src/domain/revisions.ts), [`equality.ts`](../src/domain/equality.ts) | ID allocation, history grouping, pinned and latest revision lookups, diffs and shared record comparison. |
+| [`domain/revisions.ts`](../src/domain/revisions.ts), [`equality.ts`](../src/domain/equality.ts) | ID allocation, history grouping, pinned and latest revision lookups and shared record comparison. |
+| [`revisionChanges.ts`](../src/domain/revisionChanges.ts), [`revisionImpact.ts`](../src/domain/revisionImpact.ts), [`revisionReviews.ts`](../src/domain/revisionReviews.ts) | Match saved fields using claim lineage keys, trace current prerequisite dependencies through exact revisions, and group decisions and attestations by revision. |
 | [`domain/claims.ts`](../src/domain/claims.ts), [`lineage.ts`](../src/domain/lineage.ts), [`acceptance.ts`](../src/domain/acceptance.ts) | Claim paths, provenance history, material changes and explicit human acceptance. |
 | [`domain/validation/`](../src/domain/validation) | Structural checks followed by history, claim, reference, graph and review validation. |
 | [`domain/evidence.ts`](../src/domain/evidence.ts), [`audit.ts`](../src/domain/audit.ts) | Evidence tiers, review queue and workspace audit counts. |
@@ -24,6 +25,7 @@ This document describes the implementation in `App`, not completion of every mil
 | [`src/routes.ts`](../src/routes.ts), [`useNodeRouting.ts`](../src/useNodeRouting.ts) | Resolve links against local revisions and the filtered reference index, handle moves, synchronize browser history and respect the unsaved-changes guard. |
 | [`src/components/AiReviewPanel.tsx`](../src/components/AiReviewPanel.tsx), [`useReviewerProfile.ts`](../src/components/useReviewerProfile.ts) | Source links, review notes and the profile used for node and glossary acceptance. |
 | [`NodeWorkbench.tsx`](../src/components/NodeWorkbench.tsx) and [workbench components](../src/components/workbench/) | Selection, drafts, immutable saves and review actions. The reader composes revision history, resources, procedure, dependencies and evidence. Editing loads a separate form and field groups. |
+| [Revision dialog](../src/components/workbench/revisions/) | The dialog keeps its comparison pair separate from the routed reader. It loads on demand and renders plain text with bounded word highlighting. Only explicit record links navigate. |
 | [`CatalogPanel.tsx`](../src/components/CatalogPanel.tsx) and [catalogue components](../src/components/catalog/) | Loads glossary, sources and evidence separately. The source catalogue links citations to the latest claims. The evidence catalogue separates the review queue from the attestation form. |
 | [`src/components/ClaimEditor.tsx`](../src/components/ClaimEditor.tsx) | Claim text or explicit unknown, provenance entry and display. |
 | [`catalog/reviewQueue.ts`](../src/components/catalog/reviewQueue.ts) and [`CurationQueue.tsx`](../src/components/catalog/CurationQueue.tsx) | Group pending decisions by record and work type. Search, sort and paginate all rows with view state retained in App while inspecting records. |
@@ -68,6 +70,14 @@ Confidence rationale (`confidenceRationale`), observed review dates (`observedAt
 AI origin is lineage, separate from who last edited or accepted a claim. Claims carrying model provenance must stay AI-inferred and retain prior model identifiers (replacement models append via `prior -> next`). A model is identified by its name without a trailing description in brackets, so a later revision may drop or reword that description (`Gemini 4 Neon (Reputable-Source Distillation)` → `Gemini 4 Neon`) but not the model. Across revision histories the validator tracks AI ancestry by field location, stable step/failure IDs, resource identities, and moved matching text; later human editing cannot remove the label or erase existing model provenance. Material edits to an accepted AI claim clear `acceptedBy` (and any historical carried-over acceptance on changed wording is flagged and treated as pending human review by the tier check, queue, and strict publication export). No model is called by this app.
 
 An optional `acceptanceId` on each selected claim identifies the decision that recorded acceptance. A carried reviewer name on a materially changed claim remains pending until a fresh decision. This also works for a reviewer checking the same claim again. The reader excludes stale decisions from its history of accepted wording. Publication snapshots remove the local decision ID and clear superseded approvals because snapshots omit earlier revisions.
+
+### Comparing revisions
+
+The quick summary and comparison dialog use the same field list. Steps and failures have stable IDs. Inputs and outputs match by glossary ID within their list. Unkeyed lists such as safety claims match by slot. Version numbers, timestamps, revision IDs and change notes belong to history and stay out of field comparisons.
+
+Dependency impact uses the **current** workspace graph. A reverse traversal starts with revisions whose prerequisite follows the selected ID's latest version. It follows incoming prerequisite edges by resolved revision ID, including a pin to an older intermediate revision that still follows the selected ID. Only active latest records appear in the results. Each appears at its shortest distance. Pins directly to the selected ID and improvement links do not propagate through this traversal.
+
+The review timeline uses effective claim decisions from the lineage checks. It counts carried acceptances separately, marks stale decisions as pending and attaches local reviews only by exact `revisionId`.
 
 ### Citation checks
 

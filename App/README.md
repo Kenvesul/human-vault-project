@@ -103,7 +103,15 @@ In the local edition, choose **Record source check**. Open the original work, co
 
 ## Revisions, archive, and evidence
 
-A logical node ID remains stable. Every edit creates a new `revisionId` and increments that node's `version`. **Revision history → Read revision** opens an earlier record and shows changed sections relative to its predecessor, including title/summary comparisons. **Edit latest revision** always starts from the latest version, even while you are reading an older one.
+A logical node ID remains stable. Every edit creates a new `revisionId` and increments that node's `version`. **Revision history → Read revision** opens an earlier record and summarizes the changes since its predecessor. **Edit latest revision** always starts from the latest version, even while you are reading an older one.
+
+Open **Compare revisions** near the reader title. Choose an earlier and a later version. The reader and its URL stay on the original version until you choose **Read v…** or follow a record link. Press **Escape** to close the dialog.
+
+- **Changes** shows added, edited and removed fields. Search the old and new values or choose a section. Word highlights mark edits in context. Very long edits may highlight a whole passage. Reordering a procedure preserves the identities of steps and failure modes.
+- **Dependency impact** shows how the selected versions link to other records. A pin opens the specified version. An unpinned link resolves against the current workspace, including when viewed from a historical version. The downstream list shows active records following the latest version directly or through a chain of prerequisites. Direct pins and improvement links appear separately. A record with several paths may appear in more than one group.
+- **Review history** shows each version's note, new and retained claim acceptances, outstanding reviews and local attestations. Each attestation stays with its exact revision. A reviewer name carried forward with an edited claim cannot establish renewed acceptance.
+
+With one version saved, choose **Revision details** to inspect links and reviews. These views use local records and work offline.
 
 **Archive node** appends an archived revision; it does not erase earlier records or citations. If another active node follows that node's latest version, revise the dependent record first, either removing the relationship when justified or pinning an available earlier version. Check **Archived** in Explore to include archived nodes; **Restore node** appends another version. Active glossary references likewise prevent archiving or rejecting the term until their uses are revised. There is no destructive history-delete or workspace rollback button.
 

@@ -21,6 +21,11 @@ export default function FieldGuide() {
         <p>In Explore, choose Graph and use Jump to node. Move between cards with the arrow keys and press Enter to open a record. Focus connections temporarily shows its immediate neighbors. Use Direct connections to follow a link to a pinned revision.</p>
       </section>
       <section className="card">
+        <h2>Compare saved revisions</h2>
+        <p>In the reader, choose Compare revisions and select an earlier and a later version. Search the highlighted changes or filter by section. Choose Read to open a version.</p>
+        <p>With one saved version, choose Revision details. Dependency impact shows which active records follow the latest version and which use a pin. Review history lists claim decisions and attestations by version.</p>
+      </section>
+      <section className="card">
         <h2>Find your next review</h2>
         <p>Open Evidence to search pending claims by title, record ID, or source ID. One record can contain several claims. Choose Source checks for citations that still need attention. After inspecting an item, choose Return to curation queue to keep your search, sort order, and page.</p>
       </section>

@@ -11,6 +11,9 @@ export {
   formatCitation,
 } from './domain/revisions.ts';
 export type { RevisionDiffEntry } from './domain/revisions.ts';
+export { getRevisionChanges, type RevisionChange } from './domain/revisionChanges.ts';
+export { dependencyChanges, getRevisionImpact } from './domain/revisionImpact.ts';
+export { getRevisionReviews } from './domain/revisionReviews.ts';
 export { emptyClaim, appendModelVersion, claimMateriallyChanged } from './domain/claims.ts';
 export {
   reconcileClaimAcceptance,
