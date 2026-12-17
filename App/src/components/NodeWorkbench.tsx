@@ -21,6 +21,7 @@ import { Procedure, Resources } from './workbench/RecordContent';
 import RevisionHistory from './workbench/RevisionHistory';
 import type { NodeWorkbenchProps } from './workbench/types';
 
+const DraftPreview = lazy(() => import('./workbench/revisions/DraftPreview'));
 const RevisionDialog = lazy(() => import('./workbench/revisions/RevisionDialog'));
 const NodeEditor = lazy(() => import('./workbench/NodeEditor'));
 
@@ -198,6 +199,11 @@ export default function NodeWorkbench({
           </p>
         </div>
         <div className="row">
+          {editing && !creating && (
+            <button type="button" className="button secondary compact" aria-haspopup="dialog" disabled={disabled} onClick={() => setInspecting(true)}>
+              <GitCompareArrows size={15} aria-hidden="true" /> Preview changes
+            </button>
+          )}
           {!editing && (
             <button type="button" className="button secondary compact" aria-haspopup="dialog" onClick={() => setInspecting(true)}>
               {history.length > 1
@@ -220,6 +226,17 @@ export default function NodeWorkbench({
           </button>
         </div>
       </header>
+      {inspecting && editing && !creating && (
+        <Suspense fallback={<p role="status" className="notice">Preparing draft preview…</p>}>
+          <DraftPreview
+            vault={vault}
+            saved={baselineNode ?? node}
+            draft={draft}
+            errors={diagnostics.filter(item => item.severity === 'error').length}
+            onDismiss={() => setInspecting(false)}
+          />
+        </Suspense>
+      )}
       {inspecting && !editing && (
         <Suspense fallback={<p role="status" className="notice">Opening revision details…</p>}>
           <RevisionDialog

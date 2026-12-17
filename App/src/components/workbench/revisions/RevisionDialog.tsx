@@ -1,10 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, GitBranch, GitCompareArrows, History, X } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, GitBranch, GitCompareArrows, History } from 'lucide-react';
 import type { Vault, VaultNode } from '../../../model';
 import Changes from './Changes';
 import Impact from './Impact';
 import ReviewTimeline from './ReviewTimeline';
-import './revisions.css';
+import RevisionFrame from './RevisionFrame';
 
 interface Props {
   vault: Vault;
@@ -49,35 +49,15 @@ const sections = [
 ] as const;
 
 export default function RevisionDialog({ vault, shown, history, stale, onRead, onDismiss }: Props) {
-  const modal = useRef<HTMLDialogElement>(null);
   const canCompare = history.length > 1;
   const [section, setSection] = useState<typeof sections[number]['id']>(canCompare ? 'changes' : 'impact');
   const [earlier, setEarlier] = useState(() => history.find(item => item.version < shown.version) ?? shown);
   const [later, setLater] = useState(shown.version === 1 ? history[0] : shown);
   const comparing = canCompare && section !== 'history';
 
-  useLayoutEffect(() => {
-    const dialog = modal.current!;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
-
   return (
-    <dialog ref={modal} aria-labelledby="revision-heading" className="revision-dialog"
-      onCancel={event => { event.preventDefault(); onDismiss(); }}>
-      <header className="revision-heading">
-        <div>
-          <div className="row">
-            <span className="record-id">{shown.id}</span>
-            <span className="muted">Reading v{shown.version} of {history.length}</span>
-          </div>
-          <h2 id="revision-heading">{canCompare ? 'Compare revisions' : 'Revision details'}</h2>
-          <p className="muted revision-subtitle" title={shown.title}>{shown.title || 'Untitled draft'}</p>
-        </div>
-        <button type="button" className="icon-button" aria-label="Close revision details" onClick={onDismiss}>
-          <X size={18} aria-hidden="true" />
-        </button>
-      </header>
+    <RevisionFrame node={shown} heading={canCompare ? 'Compare revisions' : 'Revision details'}
+      context={`Reading v${shown.version} of ${history.length}`} closeLabel="Close revision details" onDismiss={onDismiss}>
       <div className="revision-sections" role="group" aria-label="Revision views">
         {sections.map(({ id, name, icon: Icon }) => (canCompare || id !== 'changes') && (
           <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>
@@ -100,6 +80,6 @@ export default function RevisionDialog({ vault, shown, history, stale, onRead, o
         {section === 'impact' && <Impact vault={vault} earlier={canCompare ? earlier : null} later={later} onRead={onRead} />}
         {section === 'history' && <ReviewTimeline vault={vault} shown={shown} stale={stale} onRead={onRead} />}
       </div>
-    </dialog>
+    </RevisionFrame>
   );
 }

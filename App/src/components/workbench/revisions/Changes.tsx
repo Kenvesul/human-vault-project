@@ -8,10 +8,11 @@ interface Props {
   earlier: VaultNode;
   later: VaultNode;
   stale: ReadonlySet<string>;
+  draft?: boolean;
 }
 
 function Value({ version, value, runs, side }: {
-  version: number;
+  version: string;
   value: string | null;
   runs: TextRun[];
   side: 'before' | 'after';
@@ -19,7 +20,7 @@ function Value({ version, value, runs, side }: {
   const Mark = side === 'before' ? 'del' : 'ins';
   return (
     <div className={'revision-value ' + side}>
-      <span className="revision-side">v{version}</span>
+      <span className="revision-side">{version}</span>
       {value ? (
         <p>{runs.map((part, index) => part.changed ? <Mark key={index}>{part.text}</Mark> : part.text)}</p>
       ) : <em className="muted">{value === null ? 'Absent' : 'Empty'}</em>}
@@ -27,7 +28,7 @@ function Value({ version, value, runs, side }: {
   );
 }
 
-function ChangeRow({ change, earlier, later }: { change: RevisionChange; earlier: number; later: number }) {
+function ChangeRow({ change, earlier, later }: { change: RevisionChange; earlier: string; later: string }) {
   const { label, earlierLabel, before, after } = change;
   const [left, right] = useMemo(() => highlights(before ?? '', after ?? ''), [before, after]);
   const action = before === null ? 'Added' : after === null ? 'Removed' : 'Edited';
@@ -45,7 +46,7 @@ function ChangeRow({ change, earlier, later }: { change: RevisionChange; earlier
   );
 }
 
-export default function Changes({ earlier, later, stale }: Props) {
+export default function Changes({ earlier, later, stale, draft = false }: Props) {
   const [section, setSection] = useState('');
   const [query, setQuery] = useState('');
   const changes = useMemo(() => getRevisionChanges(earlier, later, stale).map(change =>
@@ -62,7 +63,11 @@ export default function Changes({ earlier, later, stale }: Props) {
   }
 
   if (!changes.length) return (
-    <p className="revision-empty">The stored content matches. See Review history for notes and attestations on each version.</p>
+    <p className="revision-empty">
+      {draft
+        ? 'No content changes. A revision note alone can still be saved as a new version.'
+        : 'The stored content matches. See Review history for notes and attestations on each version.'}
+    </p>
   );
 
   return (
@@ -83,7 +88,7 @@ export default function Changes({ earlier, later, stale }: Props) {
       </div>
       <div className="row between">
         <p className="muted" role="status">{visible.length} of {changes.length} changed {changes.length === 1 ? 'field' : 'fields'}</p>
-        <div className="revision-key"><span>Earlier text</span><span>Later text</span></div>
+        <div className="revision-key"><span>{draft ? 'Saved' : 'Earlier text'}</span><span>{draft ? 'Draft' : 'Later text'}</span></div>
       </div>
       {!visible.length && (
         <div className="revision-empty">
@@ -96,7 +101,7 @@ export default function Changes({ earlier, later, stale }: Props) {
           <h3>{name}<span>{group.length}</span></h3>
           <ul>
             {group.map((change, index) => (
-              <ChangeRow key={index} change={change} earlier={earlier.version} later={later.version} />
+              <ChangeRow key={index} change={change} earlier={`v${earlier.version}`} later={draft ? 'Draft' : `v${later.version}`} />
             ))}
           </ul>
         </section>

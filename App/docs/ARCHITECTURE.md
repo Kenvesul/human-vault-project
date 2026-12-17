@@ -75,6 +75,8 @@ An optional `acceptanceId` on each selected claim identifies the decision that r
 
 The quick summary and comparison dialog use the same field list. Steps and failures have stable IDs. Inputs and outputs match by glossary ID within their list. Unkeyed lists such as safety claims match by slot. Version numbers, timestamps, revision IDs and change notes belong to history and stay out of field comparisons.
 
+[`previewNodeRevision`](../src/domain/revisionPreview.ts) applies the same claim acceptance rules as Save to a copy of the draft. The preview checks review history for that node, including the proposed revision, and traces incoming links in the current workspace. It shares the field comparison and dialog with the reader. Previewing does not write to the repository, change the selected revision or bypass the editor's validation.
+
 Dependency impact uses the **current** workspace graph. A reverse traversal starts with revisions whose prerequisite follows the selected ID's latest version. It follows incoming prerequisite edges by resolved revision ID, including a pin to an older intermediate revision that still follows the selected ID. Only active latest records appear in the results. Each appears at its shortest distance. Pins directly to the selected ID and improvement links do not propagate through this traversal.
 
 The review timeline uses effective claim decisions from the lineage checks. It counts carried acceptances separately, marks stale decisions as pending and attaches local reviews only by exact `revisionId`.

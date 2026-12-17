@@ -113,6 +113,12 @@ Open **Compare revisions** near the reader title. Choose an earlier and a later 
 
 With one version saved, choose **Revision details** to inspect links and reviews. These views use local records and work offline.
 
+### Preview an edit before saving
+
+Choose **Edit latest revision → Preview changes**. The editor compares the unsaved draft with the latest saved version, including when you started from a historical record or restored a private draft. The preview shows pending AI claims, earlier acceptances that would carry forward and claims that need renewed review. A change to a quantity, unit or failure severity can require a new decision even when the claim text stays the same.
+
+Expand **See affected records** to check which active records follow the latest version through prerequisites and which links remain pinned. Choose **Back to editing** or press **Escape** to keep editing. **Save new revision** remains in the editor and runs the usual checks. New nodes gain a comparison baseline after their first save.
+
 **Archive node** appends an archived revision; it does not erase earlier records or citations. If another active node follows that node's latest version, revise the dependent record first, either removing the relationship when justified or pinning an available earlier version. Check **Archived** in Explore to include archived nodes; **Restore node** appends another version. Active glossary references likewise prevent archiving or rejecting the term until their uses are revised. There is no destructive history-delete or workspace rollback button.
 
 | Evidence tier | What it means here |

@@ -131,6 +131,10 @@ test('The offline demo compares a local title edit and opens the original revisi
   const title = page.getByLabel('Title', { exact: true });
   await title.fill((await title.inputValue()) + ' (example)');
   await page.getByLabel('Revision note').fill('Offline comparison example');
+  await page.getByRole('button', { name: 'Preview changes' }).click();
+  await expect(dialog.locator('ins')).toHaveText('(example)');
+  await expect(dialog).not.toContainText('FA000002');
+  await dialog.getByRole('button', { name: 'Back to editing' }).click();
   await page.getByRole('button', { name: 'Save new revision' }).click();
   await page.getByRole('button', { name: 'Compare revisions' }).click();
   await expect(dialog.locator('ins')).toHaveText('(example)');

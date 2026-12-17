@@ -22,6 +22,7 @@ export default function FieldGuide() {
       </section>
       <section className="card">
         <h2>Compare saved revisions</h2>
+        <p>While editing an existing node, choose Preview changes to check your draft against the latest saved version. Look for claims needing renewed review and records that follow this node. Back to editing keeps your changes private until you save.</p>
         <p>In the reader, choose Compare revisions and select an earlier and a later version. Search the highlighted changes or filter by section. Choose Read to open a version.</p>
         <p>With one saved version, choose Revision details. Dependency impact shows which active records follow the latest version and which use a pin. Review history lists claim decisions and attestations by version.</p>
       </section>

@@ -5,6 +5,7 @@ import {
   getRevisionDiff, getRevisionImpact, getRevisionReviews, reviseNode,
 } from '../src/domain.ts';
 import { makeInitialVault } from '../src/seed.ts';
+import { previewNodeRevision } from '../src/domain/revisionPreview.ts';
 import { highlights } from '../src/components/workbench/revisions/highlights.ts';
 
 const human = text => ({ ...emptyClaim(), text, unknownReason: '' });
@@ -161,4 +162,47 @@ test('Timeline keeps exact attestations, distinguishes renewed acceptance and ne
   delete v6.summary.acceptanceId;
   vault.nodes.push(v6);
   assert.deepEqual(getRevisionReviews(vault, v1.id)[0].renewals, ['Summary']);
+});
+
+test('Draft previews reconcile quantity and severity changes without altering saved or private records', () => {
+  const vault = makeInitialVault();
+  const saved = add(vault);
+  const claim = { ...human('Fixture claim'), origin: 'ai-inferred', modelVersion: 'Fixture', acceptedBy: 'Test reviewer', acceptanceId: 'prior' };
+  saved.inputs = [{ glossaryId: 'G-00001', quantity: '1', unit: 'kg', specification: { ...claim } }];
+  saved.steps.push(step('s', 'Examine records'));
+  saved.steps[0].failures.push({ id: 'f', severity: 'Low', description: { ...claim }, cause: human('Cause'), resolution: human('Resolution') });
+  saved.summary = { ...claim };
+  const direct = add(vault, [link(saved)]);
+  const indirect = add(vault, [link(direct)]);
+  const fixed = add(vault, [link(saved, 1)]);
+  const draft = reviseNode(saved);
+  draft.inputs[0].quantity = '2';
+  draft.steps[0].failures[0].severity = 'High';
+  const snapshot = structuredClone({ vault, draft });
+  const { candidate, review, following, pinned } = previewNodeRevision(vault, saved, draft);
+  assert.deepEqual({ vault, draft }, snapshot);
+  assert.equal(candidate.inputs[0].specification.acceptedBy, '');
+  assert.equal(candidate.steps[0].failures[0].description.acceptanceId, undefined);
+  assert.equal(review.pending, 2);
+  assert.equal(review.carried, 1);
+  assert.deepEqual(review.renewals, ['Input 1: specification', 'Step 1, failure 1: description']);
+  assert.deepEqual(following.map(item => item.node.id), [direct.id, indirect.id]);
+  assert.deepEqual(pinned.map(item => item.node.id), [fixed.id]);
+  assert.equal(candidate.summary.acceptanceId, 'prior');
+});
+
+test('A draft keeps stale claims pending, and a new pending claim has no prior decision', () => {
+  const vault = makeInitialVault();
+  const v1 = add(vault);
+  v1.summary = { ...human('Original'), origin: 'ai-inferred', modelVersion: 'Fixture', acceptedBy: 'Reviewer' };
+  const saved = reviseNode(v1);
+  saved.summary.text = 'Unreviewed edit';
+  vault.nodes.push(saved);
+  const draft = reviseNode(saved, 'Added a criterion');
+  draft.successCriteria.push({ ...human('Pending'), origin: 'ai-inferred', modelVersion: 'Fixture' });
+  const { review, candidate, stale } = previewNodeRevision(vault, saved, draft);
+  assert.equal(review.carried, 0);
+  assert.equal(review.pending, 2);
+  assert.deepEqual(review.renewals, ['Summary']);
+  assert.equal(stale.has(candidate.revisionId + ':summary'), true);
 });

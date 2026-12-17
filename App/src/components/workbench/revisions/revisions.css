@@ -109,3 +109,25 @@
   .revision-timeline ol > li::before { left: -22px; }
   .revision-scroll .card { padding: 12px; }
 }
+
+.draft-preview { border-top: 1px solid var(--border); }
+.draft-note { white-space: pre-wrap; }
+.draft-note strong { color: var(--accent); margin-right: 8px; }
+.draft-effects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.draft-effects > div { background: var(--soft); border-radius: 9px; padding: 16px; }
+.draft-effects h3 { display: flex; align-items: center; gap: 7px; color: var(--accent); font-size: 14px; }
+.draft-effects p, .draft-effects details, .draft-renewals { margin-top: 9px; font-size: 13px; }
+.draft-effects details { background: var(--panel); }
+.draft-effects summary { padding: 8px 12px; }
+.draft-effects details ul { padding: 0 12px 10px; }
+.draft-effects details .muted { display: block; font-size: 12px; }
+.draft-effects li + li { margin-top: 6px; }
+.draft-renewals { background: #fff4d9; border: 1px solid #e8d8af; color: #714d14; padding: 10px 12px; border-radius: 7px; }
+.draft-renewals ul { padding: 4px 0 0 16px; list-style: disc; }
+.draft-preview-actions { border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; padding: 12px var(--inset); gap: 10px; }
+.draft-preview-actions button { flex-shrink: 0; }
+@media (max-width: 640px) {
+  .draft-effects { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .draft-effects > div { padding: 12px; }
+  .draft-preview-actions span { font-size: 12px; }
+}
