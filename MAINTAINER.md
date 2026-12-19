@@ -15,7 +15,7 @@
 | --- | --- | --- |
 | Repeatable release checks and a recoverable local workspace | Fix the friction you actually hit; repeat with a few more records, then finish the ten-record pilot | Accounts, synchronization, a larger draft corpus or a framework rewrite |
 
-[Implementation status](IMPLEMENTATION_STATUS.md) describes the current app. The numbered [improvement plan](Improvement-Plan/README.md) and its dated handoff are useful evidence, not a fresh list of broken features. Reproduce an old finding before assigning it again. The [content pilot](App/docs/CONTENT_PILOT.md) defines what qualifies for the human-authored corpus. A green software check is not validation of a technical claim; AI draft material stays separate from Genesis.
+[Implementation status](IMPLEMENTATION_STATUS.md) describes the current app. The numbered improvement plan in the local `Improvement-Plan/` folder (kept out of git) and its dated handoff are useful evidence, not a fresh list of broken features. Reproduce an old finding before assigning it again. The [content pilot](App/docs/CONTENT_PILOT.md) defines what qualifies for the human-authored corpus. A green software check is not validation of a technical claim; AI draft material stays separate from Genesis.
 
 ## Where to look when something fails
 
