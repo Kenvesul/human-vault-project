@@ -679,7 +679,7 @@ test('09A / 09B / 09C · compatibility & schema: historical 20->66 and divergent
   assert.deepEqual(countBy(err20.conflicts), { node: 20, glossary: 46, source: 6, 'taxonomy-proposal': 2 });
   assert.ok(err20.knownPackDivergence);
   const upgrade20 = prepareImport(currentKbText, dest20, acceptAll(err20.conflicts));
-  assert.equal(upgrade20.additionCounts?.nodes, 71); // 66 active nodes, PE000001 v1, and v1 and v2 of the two moved nodes
+  assert.equal(upgrade20.additionCounts?.nodes, 72); // 66 active nodes, v1 and v2 of PE000001, and v1 and v2 of the two moved nodes
   assert.equal(upgrade20.additionCounts?.glossary, 137);
   assert.equal(upgrade20.additionCounts?.sources, 113); // 84 new + 6 corrected copies + 23 international standards
   assert.equal(upgrade20.additionCounts?.reviews, 0);

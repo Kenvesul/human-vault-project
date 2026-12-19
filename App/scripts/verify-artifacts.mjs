@@ -50,7 +50,7 @@ const errors = diagnostics.filter(d => d.severity === 'error');
 const warnings = diagnostics.filter(d => d.severity === 'warning');
 assert.equal(errors.length, 0, 'KB must validate with 0 runtime errors');
 assert.equal(latestNodes(kbEnvelope.vault).length, 66, 'KB must have 66 active nodes');
-assert.equal(kbEnvelope.vault.nodes.length, 71, 'KB must have 71 node revisions: 66 active, the first revision of PE000001, and two moved nodes kept as archived v1 and v2');
+assert.equal(kbEnvelope.vault.nodes.length, 72, 'KB must have 72 node revisions: 66 active, two earlier revisions of PE000001, and two moved nodes kept as archived v1 and v2');
 assert.deepEqual(kbEnvelope.vault.legacyAliases.map(alias => `${alias.legacyId}->${alias.canonicalId}`), ['EA000001->CB000003', 'EA000002->FD000003'], 'Moved nodes must keep aliases');
 assert.equal(latestGlossary(kbEnvelope.vault, true).length, 136, 'KB must have 136 current glossary terms');
 assert.equal(kbEnvelope.vault.glossary.length, 137, 'KB must have 137 glossary revisions');

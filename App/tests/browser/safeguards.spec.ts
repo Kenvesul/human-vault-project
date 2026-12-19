@@ -22,7 +22,7 @@ test.describe('without the offline cache', () => {
     const downloading = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download saved data' }).click();
     const saved = JSON.parse(await readFile(await (await downloading).path(), 'utf8'));
-    expect(saved.nodes).toHaveLength(71);
+    expect(saved.nodes).toHaveLength(72);
 
     for (const width of [1280, 320]) {
       await page.setViewportSize({ width, height: 800 });

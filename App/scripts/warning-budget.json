@@ -1,9 +1,9 @@
 {
-  "description": "Upper bounds for validation warnings in data/human-vault-knowledge-base.json, by type. verify-artifacts fails if any group rises. Lower a number when review work brings it down. Raised on 2026-12-16 only because moving EA000001 and EA000002 to new IDs keeps both an archived revision and the new record, and each repeats its unreviewed claims. On 2026-12-19 documented-unknown rose by 4, and claims awaiting acceptance fell by 4, because four sensory cues without a source became explicit unknowns. Later that day ten more records were matched to sources: documented-unknown rose by 12 for statements no source supported, and claims awaiting acceptance fell by 9. PE000001, written by a person, added the last 2 unknowns and the 12 other warnings: both of its revisions lack tags, steps, outputs, safety notes, success criteria and a stated confidence.",
+  "description": "Upper bounds for validation warnings in data/human-vault-knowledge-base.json, by type. verify-artifacts fails if any group rises. Lower a number when review work brings it down. Raised on 2026-12-16 only because moving EA000001 and EA000002 to new IDs keeps both an archived revision and the new record, and each repeats its unreviewed claims. On 2026-12-19 documented-unknown rose by 4, and claims awaiting acceptance fell by 4, because four sensory cues without a source became explicit unknowns. Later that day ten more records were matched to sources: documented-unknown rose by 12 for statements no source supported, and claims awaiting acceptance fell by 9. PE000001, written by a person, added the last 2 unknowns and the 12 other warnings: both of its revisions lack tags, steps, outputs, safety notes, success criteria and a stated confidence. Its third revision states the confidence but repeats the other gaps: 1 more unknown and 5 more other warnings.",
   "warnings": {
     "ai-claim-awaiting-acceptance": 1720,
     "glossary-term-awaiting-review": 268,
-    "documented-unknown": 57,
-    "other": 12
+    "documented-unknown": 58,
+    "other": 17
   }
 }

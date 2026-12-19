@@ -47,6 +47,15 @@ test('the only human-written record and the only human source check are the ones
       assert.equal(claim.acceptedBy, '', path);
     }
   }
+  // Version 3 changes only what its author chose: the confidence of the summary and the reason for it.
+  const [, second, third] = HUMAN_NODES;
+  const { confidence, confidenceRationale, ...rest } = third.summary;
+  assert.equal(confidence, 'medium');
+  assert.equal(confidenceRationale, 'One peer-reviewed study, which tested flax, nettle and hemp.');
+  assert.deepEqual(
+    { ...third, summary: { ...rest, confidence: 'unknown' }, revisionId: '', version: 0, createdAt: '', changeNote: '' },
+    { ...second, revisionId: '', version: 0, createdAt: '', changeNote: '' },
+  );
   assert.deepEqual(kb.sources.filter((source) => source.verifiedBy), HUMAN_SOURCES);
 });
 

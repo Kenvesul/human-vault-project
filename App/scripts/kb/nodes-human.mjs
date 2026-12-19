@@ -1,5 +1,6 @@
-// Records written by a person, not drafted by an AI. The nodes are copied unchanged from the author's own workspace,
-// with the same revision IDs, so that the workspace they came from imports them without conflicts.
+// Records written by a person, not drafted by an AI. Versions 1 and 2 of PE000001 are copied unchanged from the author's
+// own workspace, with the same revision IDs, so that the workspace they came from imports them without conflicts.
+// Version 3 only adds the confidence level and its reason, both chosen by the author. Later changes need a new version too.
 //
 // PE000001: written by Ali Murat Ergan on 19 December 2026, who also checked its source that day. The public demo
 // leaves it out at the author's choice (see demo/excluded-nodes.json).
@@ -91,6 +92,49 @@ export const HUMAN_NODES = [
     archived: false,
     createdAt: '2026-12-19T14:36:16.871Z',
     changeNote: '',
+  },
+  {
+    id: 'PE000001',
+    revisionId: '6e083e84-82c3-4084-99fb-75a8149ef205',
+    version: 3,
+    title: 'Identifying bast fibres by shape',
+    epoch: 'Paleolithic',
+    tags: [],
+    summary: {
+      text: 'Lukešová & Holst (2020) study is about fibre cross-section and lumen shapes and it concluded that among the fibres tested, shape alone cannot be used to identify fibres , though some shape corresponding some fibre structure, it is not a sure way to define.',
+      unknownReason: '',
+      sourceIds: [
+        'source-bb4cd826-0b94-49f6-96ad-5d0a3d979d7d',
+      ],
+      origin: 'human',
+      confidence: 'medium',
+      confidenceRationale: 'One peer-reviewed study, which tested flax, nettle and hemp.',
+      contributor: 'ali murat ergan',
+      modelVersion: '',
+      acceptedBy: '',
+    },
+    inputs: [],
+    outputs: [],
+    tools: [],
+    steps: [],
+    safety: [],
+    successCriteria: [],
+    outputSpecification: {
+      text: null,
+      unknownReason: 'Not yet documented',
+      sourceIds: [],
+      origin: 'human',
+      confidence: 'unknown',
+      contributor: '',
+      modelVersion: '',
+      acceptedBy: '',
+    },
+    dependencies: [],
+    media: [],
+    author: 'Ali Murat Ergan',
+    archived: false,
+    createdAt: '2026-12-19T20:14:08.171Z',
+    changeNote: 'Set the confidence of the summary to medium and gave the reason.',
   }
 ];
 

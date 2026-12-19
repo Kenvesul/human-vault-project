@@ -57,7 +57,7 @@ test('downloaded bytes, pending choices and both workspace snapshots survive a t
   await expect(result).toContainText('Saved checksum matches');
   await expect(result.getByText(sha)).toBeVisible();
   await expect(result.getByText('Active nodes').locator('..')).toContainText('66');
-  await expect(result.getByText('Node revisions').locator('..')).toContainText('71');
+  await expect(result.getByText('Node revisions').locator('..')).toContainText('72');
   await expect(result.getByText('Archived nodes').locator('..')).toContainText('2');
   await result.getByText('Inspect restored nodes', { exact: false }).click();
   await result.getByLabel('Find a node by ID or title').fill('PB000002');

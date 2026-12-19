@@ -5,7 +5,7 @@
   "validation": {
     "scope": "Schema, references and dependency integrity only. This does not establish factual accuracy, safety, expert review or physical replication.",
     "errorCount": 0,
-    "warningCount": 2057,
+    "warningCount": 2063,
     "diagnostics": [
       {
         "severity": "warning",
@@ -9590,6 +9590,36 @@
       {
         "severity": "warning",
         "path": "nodes[70].outputSpecification",
+        "message": "Unknown: Not yet documented."
+      },
+      {
+        "severity": "warning",
+        "path": "nodes[71].tags",
+        "message": "Choose at least one approved tag."
+      },
+      {
+        "severity": "warning",
+        "path": "nodes[71].steps",
+        "message": "Document at least one procedure step."
+      },
+      {
+        "severity": "warning",
+        "path": "nodes[71].outputs",
+        "message": "Document at least one output."
+      },
+      {
+        "severity": "warning",
+        "path": "nodes[71].safety",
+        "message": "Document safety considerations or explain why none apply."
+      },
+      {
+        "severity": "warning",
+        "path": "nodes[71].successCriteria",
+        "message": "Document measurable success criteria."
+      },
+      {
+        "severity": "warning",
+        "path": "nodes[71].outputSpecification",
         "message": "Unknown: Not yet documented."
       },
       {
@@ -33088,6 +33118,49 @@
         "archived": false,
         "createdAt": "2026-12-19T14:36:16.871Z",
         "changeNote": ""
+      },
+      {
+        "id": "PE000001",
+        "revisionId": "6e083e84-82c3-4084-99fb-75a8149ef205",
+        "version": 3,
+        "title": "Identifying bast fibres by shape",
+        "epoch": "Paleolithic",
+        "tags": [],
+        "summary": {
+          "text": "Lukešová & Holst (2020) study is about fibre cross-section and lumen shapes and it concluded that among the fibres tested, shape alone cannot be used to identify fibres , though some shape corresponding some fibre structure, it is not a sure way to define.",
+          "unknownReason": "",
+          "sourceIds": [
+            "source-bb4cd826-0b94-49f6-96ad-5d0a3d979d7d"
+          ],
+          "origin": "human",
+          "confidence": "medium",
+          "confidenceRationale": "One peer-reviewed study, which tested flax, nettle and hemp.",
+          "contributor": "ali murat ergan",
+          "modelVersion": "",
+          "acceptedBy": ""
+        },
+        "inputs": [],
+        "outputs": [],
+        "tools": [],
+        "steps": [],
+        "safety": [],
+        "successCriteria": [],
+        "outputSpecification": {
+          "text": null,
+          "unknownReason": "Not yet documented",
+          "sourceIds": [],
+          "origin": "human",
+          "confidence": "unknown",
+          "contributor": "",
+          "modelVersion": "",
+          "acceptedBy": ""
+        },
+        "dependencies": [],
+        "media": [],
+        "author": "Ali Murat Ergan",
+        "archived": false,
+        "createdAt": "2026-12-19T20:14:08.171Z",
+        "changeNote": "Set the confidence of the summary to medium and gave the reason."
       }
     ],
     "glossary": [
