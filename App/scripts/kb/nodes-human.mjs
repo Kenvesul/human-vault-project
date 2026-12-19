@@ -1,10 +1,11 @@
 // Records written by a person, not drafted by an AI. The nodes are copied unchanged from the author's own workspace,
 // with the same revision IDs, so that the workspace they came from imports them without conflicts.
 //
-// PE000001: written by Ali Murat Ergan on 19 December 2026, who also recorded checking its source on
-// 12 December 2026. The public demo leaves it out at the author's choice (see demo/excluded-nodes.json).
-// Its source gained the journal, licence and reuse status on 19 December 2026 at the author's request, from the
-// publisher's Crossref record. A workspace holding the earlier source record is asked about that one difference.
+// PE000001: written by Ali Murat Ergan on 19 December 2026, who also checked its source that day. The public demo
+// leaves it out at the author's choice (see demo/excluded-nodes.json).
+// On 19 December 2026, at the author's request, its source gained the journal, licence and reuse status from the
+// publisher's Crossref record, and the author corrected the date of the check, first entered as 12 December.
+// A workspace holding the earlier source record is asked about these differences.
 
 export const HUMAN_NODES = [
   {
@@ -106,6 +107,6 @@ export const HUMAN_SOURCES = [
     accessedAt: '2026-12-19T14:08:42.613Z',
     notes: '',
     verifiedBy: 'Ali Murat Ergan',
-    verifiedAt: '2026-12-12',
+    verifiedAt: '2026-12-19',
   }
 ];
