@@ -1,7 +1,7 @@
 import type { SourceRecord } from '../../model';
 import { accessedLabel } from '../../sourceStatus';
 import SourceVerification from '../SourceVerification';
-import { safeHttpUrl } from '../workbenchUrls';
+import { safeHttpUrl } from '../../domain';
 import type { NodeWorkbenchProps } from './types';
 
 interface Props extends Pick<NodeWorkbenchProps, 'vault' | 'onOpenSource'> {

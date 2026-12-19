@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import type { Claim, SourceRecord } from '../model';
 import { appendModelVersion, claimMateriallyChanged } from '../domain';
-import { safeHttpUrl } from './workbenchUrls';
+import { safeHttpUrl } from '../domain';
 import SourceVerification from './SourceVerification';
 
 interface ClaimEditorProps {

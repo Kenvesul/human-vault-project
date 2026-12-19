@@ -36,3 +36,4 @@ export type { PendingAiClaim, PendingReviewQueue, AuditSummary } from './domain/
 export { detectNearDuplicates } from './domain/duplicates.ts';
 export type { DuplicateCandidate } from './domain/duplicates.ts';
 export { migrateLegacy } from './domain/legacy.ts';
+export { safeHttpUrl } from './domain/validation/fields.ts';

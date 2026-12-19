@@ -1,5 +1,5 @@
 import type { ReviewRecord } from '../../model';
-import { safeHttpUrl } from '../workbenchUrls';
+import { safeHttpUrl } from '../../domain';
 
 const outcomes = {
   approved: 'Approved',

@@ -1,10 +1,15 @@
-export function safeUrl(value: string): boolean {
+/** The normalised URL when it is a plain HTTP(S) link without embedded credentials, otherwise null. */
+export function safeHttpUrl(value: string): string | null {
   try {
     const url = new URL(value);
-    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password;
+    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function safeUrl(value: string): boolean {
+  return safeHttpUrl(value) !== null;
 }
 
 export type RecordValue = Record<string, unknown>;

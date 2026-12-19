@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { latestNodes, validateVault } from '../../domain';
 import type { Diagnostic, ReviewRecord } from '../../model';
 import { useUnsavedChanges } from '../useUnsavedChanges';
-import { safeHttpUrl } from '../workbenchUrls';
+import { safeHttpUrl } from '../../domain';
 import AttestationForm from './AttestationForm';
 import CurationQueue from './CurationQueue';
 import type { CatalogPanelProps } from './types';

@@ -2,7 +2,7 @@ import type { SourceCheck, SourceRecord } from '../../model';
 import { IS_DEMO } from '../../demo';
 import { accessedLabel, isSourceVerified, sourceStatus } from '../../sourceStatus';
 import SourceVerification from '../SourceVerification';
-import { safeHttpUrl } from '../workbenchUrls';
+import { safeHttpUrl } from '../../domain';
 import SourceCheckForm from './SourceCheckForm';
 import type { SourceUse } from './sourceUsage';
 import type { CatalogPanelProps } from './types';
