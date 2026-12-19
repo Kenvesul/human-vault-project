@@ -211,3 +211,33 @@ These stages follow the project's [existing roadmap](../COMPLETION_PLAN.md). Kee
 | 6. Institutional delivery | Maintainer and partners define stable citations, versioned releases, translations and permitted uses. | A recipient can retrieve and reproduce a specific approved release. The operator documents the applicable permissions and agreements before distribution. |
 
 **Decision point after each delivery.** Use the [recheck form](04-Recheck.md). A passing software review clears only the tested software scope. Human owners decide corpus acceptance, publication rights and public operations.
+
+## Possible improvement · Risk field (not scheduled)
+
+**Status: idea only, added 19 December 2026.** Nothing in the app, schema or data changes yet. Revisit after the human pilot, when schema 3 is decided.
+
+**Idea.** Give each node a field that says whether the skill is still practised, or survives only in records and reconstructions. A reader could then tell a living craft from a lost one at a glance, and the project could point reviewers and funders at the skills most at risk.
+
+**Model to follow.** The Heritage Crafts *Red List of Endangered Crafts* (UK, https://heritagecrafts.org.uk/categories-of-risk/) marks each craft with one of four statuses:
+
+| Status | Meaning on their list |
+|---|---|
+| Extinct in the UK | No longer practised in the UK (they count only crafts lost within the past generation) |
+| Critically endangered | Serious risk of no longer being practised: shrinking practitioner base, little training, poor financial viability |
+| Endangered | Enough practitioners to pass skills on now, but serious concerns about the future |
+| Currently viable | Enough practitioners to pass skills to the next generation; not the same as risk-free |
+
+Their method adapts the IUCN Red List approach. A review panel of staff, trustees and craft-sector experts updates the list every two years, using practitioner counts, interviews and surveys (https://heritagecrafts.org.uk/redlistfaqs/).
+
+**How it could fit the Vault.**
+
+1. A controlled value with an explicit `unknown`, like every other Vault field (FOUNDATION §3.4), plus a region (their list covers only the UK) and an "assessed on" date, because a status goes stale.
+2. The status is a claim like any other: it needs a source and counts only after a named human accepts it. AI may draft it; it may not set it.
+3. Add a fifth value the Red List does not need: **documented only**, for skills known from texts or archaeology with no living practitioner anywhere (for example Roman concrete). That separates "lost in one country" from "lost everywhere".
+4. Show it as a badge on the node and as a filter in the catalogue and graph.
+
+**Licence caution.** Heritage Crafts says its list is "freely available for anyone to use" but gives no open licence, and its pages carry "Copyright 2025 Heritage Crafts Association". Cite and link their profiles as sources; do not copy their text into CC BY 4.0 Vault content without written permission.
+
+**Scope limits.** UK only; food, farming and mechanical trades are largely outside their list. Other regions need other sources (for example UNESCO's Intangible Cultural Heritage lists).
+
+**Possible partner.** Their makers directory links to living practitioners, who could act as named human reviewers for craft nodes, alongside EXARC. Outreach stays paused until the maintainer decides otherwise.
