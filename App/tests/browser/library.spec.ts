@@ -69,7 +69,7 @@ test('Shared node links open the record, and Back and Forward follow the open re
   await expect(page).toHaveURL(/#\/node\/PB000002$/);
   await reader.getByRole('button', { name: 'Copy link' }).click();
   await expect(reader.getByRole('button', { name: 'Link copied' })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^http:\/\/127\.0\.0\.1:4173\/#\/node\/PB000002$/);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL('/#/node/PB000002', page.url()).href);
 
   await page.goBack();
   await expect(reader.getByRole('heading', { name: /Boolean Logic Gates/ })).toBeVisible();
@@ -77,7 +77,7 @@ test('Shared node links open the record, and Back and Forward follow the open re
   await expect(reader.getByRole('heading', { name: /Cordage/ })).toBeVisible();
   await reader.getByRole('button', { name: 'Close node workbench' }).click();
   await expect(reader).toHaveCount(0);
-  await expect(page).toHaveURL('http://127.0.0.1:4173/');
+  await expect(page).toHaveURL('/');
   await page.goBack();
   await expect(reader.getByRole('heading', { name: /Cordage/ })).toBeVisible();
 

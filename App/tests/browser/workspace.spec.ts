@@ -78,7 +78,7 @@ test('backup restores all revisions into a separate browser workspace', async ({
   expect(archive.validation.errorCount).toBe(0);
   const context = await browser.newContext();
   const restored = await context.newPage();
-  await restored.goto('http://127.0.0.1:4173/');
+  await restored.goto(new URL('/', page.url()).href);
   await restored.getByRole('button', { name: 'Back up / import' }).click();
   await restored.getByLabel('Choose JSON archive').setInputFiles(archivePath!);
   await expect(restored.getByText('Import preview', { exact: true })).toBeVisible();

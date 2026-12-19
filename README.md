@@ -50,6 +50,8 @@ Open [the local app](http://127.0.0.1:4173/). A new workspace starts empty. Use 
 
 ## Documents
 
+- [Maintainer quickstart](MAINTAINER.md): what to do next and how to accept a change.
+
 - [FOUNDATION.md](FOUNDATION.md): vision, principles, decisions and open questions
 - [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md): what the software does today
 - [App/docs/ARCHITECTURE.md](App/docs/ARCHITECTURE.md): data model and behaviour

@@ -31,14 +31,15 @@ For source development, use `npm run dev`. Development usually runs on a differe
 
 ### Checks and browser tests
 
-From `App`, run:
+From `App`, run the same checks used in GitHub Actions:
 
 ```powershell
-npm run check
-npm run test:e2e
+npm.cmd run check:release
 ```
 
-`check` runs lint, domain/repository/import tests, the production build and the release artifact checks. The artifact checks validate the knowledge base and publication export with both the built-in JSON Schema validator and Ajv, and fail if any type of validation warning rises above its budget in `scripts/warning-budget.json`; lower a budget when review work brings a count down. It does **not** include browser tests. `test:e2e` uses Playwright and the existing production build; it starts preview on `127.0.0.1:4173` or reuses an existing local preview server. Stop an outdated preview first if necessary. The default browser channel is installed Google Chrome. To use Playwright's downloaded Chromium instead:
+This runs lint, unit tests, a fresh production build, release artifact validation, and the browser tests for both editions. The browser tests start their own preview servers on ports 4174 (demo) and 4175 (local app); they do not reuse the normal preview on 4173. Each test uses a separate browser workspace. For a quicker pass without browser tests, run `npm.cmd run check`. Use `npm.cmd run test:e2e` by itself only after building the local app.
+
+The default browser channel is installed Google Chrome. To use Playwright's downloaded Chromium instead:
 
 ```powershell
 npx playwright install chromium
