@@ -23,7 +23,7 @@ async function openBackups(page: Page, load = true) {
   await page.goto('/');
   if (load) {
     await page.getByRole('button', { name: 'Load reference knowledge database' }).click();
-    await expect(page.locator('.node-card')).toHaveCount(65);
+    await expect(page.locator('.node-card')).toHaveCount(66);
   }
   await page.getByRole('button', { name: 'Back up / import' }).click();
   return page.getByRole('dialog');
@@ -56,8 +56,8 @@ test('downloaded bytes, pending choices and both workspace snapshots survive a t
   const result = dialog.getByRole('region', { name: 'Restore test result' });
   await expect(result).toContainText('Saved checksum matches');
   await expect(result.getByText(sha)).toBeVisible();
-  await expect(result.getByText('Active nodes').locator('..')).toContainText('65');
-  await expect(result.getByText('Node revisions').locator('..')).toContainText('69');
+  await expect(result.getByText('Active nodes').locator('..')).toContainText('66');
+  await expect(result.getByText('Node revisions').locator('..')).toContainText('71');
   await expect(result.getByText('Archived nodes').locator('..')).toContainText('2');
   await result.getByText('Inspect restored nodes', { exact: false }).click();
   await result.getByLabel('Find a node by ID or title').fill('PB000002');
@@ -74,7 +74,7 @@ test('downloaded bytes, pending choices and both workspace snapshots survive a t
   expect(await snapshots(page)).toEqual(before);
   await dialog.getByRole('button', { name: 'Close backup dialog' }).click();
   await page.reload();
-  await expect(page.locator('.node-card')).toHaveCount(65);
+  await expect(page.locator('.node-card')).toHaveCount(66);
   expect(await snapshots(page)).toEqual(before);
 });
 
@@ -188,5 +188,5 @@ test('a workspace that fails validation can still be downloaded, corrected and r
   await page.getByRole('button', { name: 'Test a restore' }).click();
   await page.getByLabel('Choose a backup to test').setInputFiles({ name: 'corrected.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(raw)) });
   await expect(page.getByText('Restore test passed')).toBeVisible();
-  await expect(page.getByText('Active nodes').locator('..')).toContainText('65');
+  await expect(page.getByText('Active nodes').locator('..')).toContainText('66');
 });

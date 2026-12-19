@@ -56,7 +56,7 @@ test('Reviewers can inspect citations, keep unsaved notes and cancel an identity
 test('One reviewer profile covers the glossary and unsaved review notes survive cancelled navigation', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Load reference knowledge database' }).click();
-  await expect(page.locator('.node-card')).toHaveCount(65);
+  await expect(page.locator('.node-card')).toHaveCount(66);
   await page.getByRole('button', { name: /^Glossary/ }).click();
   await expect(page.getByLabel('Reviewer name')).toHaveCount(1);
   await page.getByLabel('Reviewer name').fill('Glossary Reviewer');

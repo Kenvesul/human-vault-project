@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 async function loadReference(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Load reference knowledge database' }).click();
-  await expect(page.locator('.node-card')).toHaveCount(65);
+  await expect(page.locator('.node-card')).toHaveCount(66);
 }
 
 test.describe('without the offline cache', () => {
@@ -22,14 +22,14 @@ test.describe('without the offline cache', () => {
     const downloading = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download saved data' }).click();
     const saved = JSON.parse(await readFile(await (await downloading).path(), 'utf8'));
-    expect(saved.nodes).toHaveLength(69);
+    expect(saved.nodes).toHaveLength(71);
 
     for (const width of [1280, 320]) {
       await page.setViewportSize({ width, height: 800 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
     }
     await page.getByRole('button', { name: 'Reload Human Vault' }).click();
-    await expect(page.locator('.node-card')).toHaveCount(65);
+    await expect(page.locator('.node-card')).toHaveCount(66);
     await expect(page).toHaveURL(/\/$/);
   });
 });
@@ -72,7 +72,7 @@ test('the first save asks the browser to protect the workspace, once', async ({ 
   await expect(page.getByRole('button', { name: 'Load reference knowledge database' })).toBeVisible();
   expect(await requests()).toBe(0);
   await page.getByRole('button', { name: 'Load reference knowledge database' }).click();
-  await expect(page.locator('.node-card')).toHaveCount(65);
+  await expect(page.locator('.node-card')).toHaveCount(66);
   expect(await requests()).toBe(1);
   await page.getByRole('button', { name: 'Sources', exact: true }).click();
   await page.getByRole('button', { name: 'Add source', exact: true }).click();

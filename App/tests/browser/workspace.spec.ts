@@ -223,7 +223,7 @@ test('form dependency editing rejects cycles and preserves saved versions', asyn
 test('bundled knowledge database loads cleanly with chain BOM and AI acceptance workflow', async ({ page }) => {
   await openWorkspace(page);
   await page.getByRole('button', { name: /Load reference knowledge database/ }).click();
-  await expect(page.locator('.node-card')).toHaveCount(65);
+  await expect(page.locator('.node-card')).toHaveCount(66);
   await page.locator('.node-card').filter({ hasText: 'Solar Water Disinfection (SODIS)' }).click();
   await expect(page.getByRole('region', { name: 'Node reader' })).toBeVisible();
   await page.locator('summary').filter({ hasText: /Build sequence, dependents & full bill of materials/ }).click();
@@ -242,7 +242,7 @@ test('bundled knowledge database loads cleanly with chain BOM and AI acceptance 
   await expect(page.getByText('Accepted by Dr. Test Curator').first()).toBeVisible();
   await expect(page.getByText(/Human acceptance by Dr\. Test Curator \(ORCID 0000-0002-1825-0097\) · Summary: checked Eawag SODIS manual, section 3/)).toBeVisible();
   await page.getByRole('button', { name: 'Graph', exact: true }).click();
-  await expect(page.locator('.graph-node')).toHaveCount(65);
+  await expect(page.locator('.graph-node')).toHaveCount(66);
 });
 
 test('import conflicts identify affected nodes, link directly to workspace, compare diffs, and adopt new versions', async ({ page }) => {

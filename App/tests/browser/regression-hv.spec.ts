@@ -469,14 +469,14 @@ test('08C / 11A (zero-node) / 11D · browser: zero-node glossary queue, private 
   await page.getByRole('button', { name: 'Close backup dialog' }).click();
 });
 
-test('07A / 11A (reference pack) / 11C · browser: 65-node baseline queue counts, selective AI claim acceptance, and smooth attestation typing', async ({ page }) => {
+test('07A / 11A (reference pack) / 11C · browser: 66-node baseline queue counts, selective AI claim acceptance, and smooth attestation typing', async ({ page }) => {
   await openWorkspace(page);
   await page.getByRole('button', { name: /Load reference knowledge database/ }).click();
-  await expect(page.locator('.node-card')).toHaveCount(65);
+  await expect(page.locator('.node-card')).toHaveCount(66);
 
-  // 11A: Baseline reference pack counts reconcile to 1,241 node AI, 139 glossary AI, 136 proposed terms, 6 taxonomy.
+  // 11A: Baseline reference pack counts reconcile to 1,232 node AI, 139 glossary AI, 136 proposed terms, 6 taxonomy.
   await page.getByRole('button', { name: /^Evidence/ }).click();
-  await expect(page.getByText(/1241 node AI · 139 glossary AI · 136 proposed terms · 6 taxonomy/)).toBeVisible();
+  await expect(page.getByText(/1232 node AI · 139 glossary AI · 136 proposed terms · 6 taxonomy/)).toBeVisible();
 
   // 07A: Follow PA000001 from queue and selectively accept ONLY summary.
   await page.getByRole('button', { name: /^PA000001/ }).first().click();
@@ -496,9 +496,9 @@ test('07A / 11A (reference pack) / 11C · browser: 65-node baseline queue counts
   await expect(reader.getByLabel('Read revision').locator('option')).toHaveCount(2);
   await expect(page.locator('.node-card.selected')).toContainText('Unreviewed AI claims');
 
-  // 11C: Return to Evidence, verify node AI count dropped by 1 (1241 -> 1240), and type 30 chars into attestation form.
+  // 11C: Return to Evidence, verify node AI count dropped by 1 (1232 -> 1231), and type 30 chars into attestation form.
   await page.getByRole('button', { name: /^Evidence/ }).click();
-  await expect(page.getByText(/1240 node AI · 139 glossary AI/)).toBeVisible();
+  await expect(page.getByText(/1231 node AI · 139 glossary AI/)).toBeVisible();
   await page.getByRole('button', { name: 'Record attestation', exact: true }).click();
   const reviewerInput = page.getByLabel('Reviewer / experimenter name');
   await reviewerInput.pressSequentially('Dr. Typing Performance Tester!');

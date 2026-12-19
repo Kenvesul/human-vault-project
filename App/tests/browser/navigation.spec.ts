@@ -5,7 +5,7 @@ import type { Vault } from '../../src/model';
 async function loadReference(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Load reference knowledge database' }).click();
-  await expect(page.locator('.node-card')).toHaveCount(65);
+  await expect(page.locator('.node-card')).toHaveCount(66);
 }
 
 test('Reviewers can work past the old cutoffs and return to the same search, sort and page', async ({ page }) => {
@@ -13,7 +13,7 @@ test('Reviewers can work past the old cutoffs and return to the same search, sor
   await page.getByRole('button', { name: /^Evidence/ }).click();
   const dashboard = page.getByRole('region', { name: 'Review dashboard' });
   await expect(dashboard.getByRole('progressbar')).toHaveCount(3);
-  await expect(dashboard.getByRole('status')).toHaveText(/343 items · 1522 tasks/);
+  await expect(dashboard.getByRole('status')).toHaveText(/343 items · 1513 tasks/);
   await dashboard.getByRole('button', { name: /^Glossary AI/ }).click();
   await dashboard.getByLabel('Sort queue').selectOption('title');
   await dashboard.getByLabel('Filter queue items').fill('G-00');
@@ -47,7 +47,7 @@ test('A narrow review dashboard can filter, clear and open a citation by DOI', a
   await filter.fill('no-results-expected');
   await expect(dashboard.getByRole('status')).toHaveText('No matching items');
   await dashboard.getByRole('button', { name: 'Clear search' }).click();
-  await expect(dashboard.getByRole('status')).toContainText('99 items');
+  await expect(dashboard.getByRole('status')).toContainText('128 items');
   await filter.fill('10.1038/srep00664');
   await expect(dashboard.locator('.review-entry')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -83,7 +83,7 @@ test('Graph jump, arrow navigation and filtering keep keyboard focus and selecti
   await expect(cards).toHaveCount(1);
   await expect(frame.locator('.dimmed')).toHaveCount(0);
   await page.getByRole('button', { name: 'Show selected node' }).click();
-  await expect(cards).toHaveCount(65);
+  await expect(cards).toHaveCount(66);
   await page.getByRole('button', { name: 'Center selected node' }).click();
   await expect(card).toBeFocused();
   await expect(card).toBeInViewport();
@@ -114,7 +114,7 @@ test('The direct connections view fits on mobile and preserves the saved layout 
   await expect(page.locator('.graph-node')).toHaveCount(1);
   await page.getByLabel('Prereqs', { exact: true }).check();
   await page.getByRole('button', { name: 'Show full graph' }).click();
-  await expect(page.locator('.graph-node')).toHaveCount(65);
+  await expect(page.locator('.graph-node')).toHaveCount(66);
   expect(await left()).toBe(original + 16);
   await page.reload();
   await graph.click();

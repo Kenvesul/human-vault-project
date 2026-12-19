@@ -1,4 +1,4 @@
-import { aiClaim, makeFailure, makeNode, makeResource, makeStep, unknownClaim } from './helpers.mjs';
+import { aiClaim, makeFailure, makeNode, makeResource, makeStep, revisedUnknownClaim, unknownClaim } from './helpers.mjs';
 
 export const AG_COMPUTING_NODES = [
   // Agriculture & Resilient Food/Water (6 nodes)
@@ -255,39 +255,39 @@ export const AG_COMPUTING_NODES = [
     title: 'Boolean Logic Gates, Binary Adders & Flip-Flops from Discrete Switches',
     epoch: 'Information',
     tags: ['Computing', 'Energy'],
-    sources: ['src-mit-ocw-6004-arrl', 'src-nasa-workmanship-solder'],
-    summary: 'Construct universal NAND/NOR Boolean logic gates from discrete transistors or relays, verify static voltage noise margins, combine gates into half/full binary adders, and implement a cross-coupled clocked D/SR flip-flop for 1-bit sequential memory per MIT 6.004 Computation Structures.',
+    sources: ['src-mit-6004-notes', 'src-mit-6004-ocw', 'src-ti-floating-inputs', 'src-adafruit-debounce', 'src-sparkfun-capacitors'],
+    summary: 'Build NAND gates from transistors, combine gates into a full adder, and make a one-bit memory that stores its input on a clock edge. Two-input NAND gates alone are enough to build any logic function.',
     inputs: [
-      makeResource('G-00103', '1', 'kit discrete MOSFETs/BJTs, resistors & breadboard', 'Matched switching transistors, 10 kOhm pull-up/down resistors, decoupling capacitors, and LED logic probes.', ['src-mit-ocw-6004-arrl']),
-      makeResource('G-00068', '5.0', 'V regulated DC logic supply', 'Clean current-limited 5 V or 3.3 V DC power rail.', ['src-mit-ocw-6004-arrl']),
+      makeResource('G-00103', '1', 'kit discrete MOSFETs/BJTs, resistors & breadboard', 'Switching transistors, resistors that hold unused inputs at a fixed level, and decoupling capacitors for the supply.', ['src-mit-6004-notes', 'src-ti-floating-inputs', 'src-sparkfun-capacitors']),
+      makeResource('G-00068', '5.0', 'V regulated DC logic supply', 'Steady DC supply, with decoupling capacitors that suppress noise and cover brief dips.', ['src-sparkfun-capacitors']),
     ],
-    outputs: [makeResource('G-00104', '1', 'verified binary adder & 1-bit memory circuit', 'Tested combinational logic + sequential flip-flop module demonstrating universal NAND computation.', ['src-mit-ocw-6004-arrl'])],
+    outputs: [makeResource('G-00104', '1', 'verified binary adder & 1-bit memory circuit', 'A full adder checked against its truth table, and a one-bit memory that holds its value between clock edges.', ['src-mit-6004-notes', 'src-mit-6004-ocw'])],
     tools: ['G-00067', 'G-00130'],
     steps: [
-      makeStep('SA000001-s1', 'Build universal NAND gate and verify static digital voltage discipline',
-        'Wire two series switching transistors with a pull-up resistor (or complementary CMOS pair) to implement a 2-input NAND gate, tie all unused inputs via pull resistors (never floating), place 0.1 µF decoupling capacitors across Vcc-GND, and verify all 4 truth-table combinations satisfy valid high (VOH) and low (VOL) voltage thresholds.',
-        ['src-mit-ocw-6004-arrl'],
+      makeStep('SA000001-s1', 'Build a NAND gate and check its four input combinations',
+        'Build a two-input CMOS NAND gate from two networks of transistors: one connects the output to the supply, the other connects it to ground. For every input combination, exactly one network must conduct. If neither does, the output floats. If both do, they form a low-resistance path that wastes power and can damage the circuit. Hold every unused input at a valid level, place decoupling capacitors across the supply, and then check all four input combinations.',
+        ['src-mit-6004-notes', 'src-ti-floating-inputs', 'src-sparkfun-capacitors'],
         {
-          visual: aiClaim('Output LED/probe extinguishes sharply ONLY when both inputs A and B are driven cleanly high.', ['src-mit-ocw-6004-arrl']),
-          tactile: aiClaim('Transistors and pull-up resistors stay cold; warm components indicate direct Vcc-to-GND shoot-through short.', ['src-mit-ocw-6004-arrl']),
+          visual: aiClaim('The output is low only when both inputs are high.', ['src-mit-6004-notes']),
+          tactile: aiClaim('A part that gets hot may have an input floating between valid levels.', ['src-ti-floating-inputs']),
         },
-        [makeFailure('SA000001-f1', 'Medium', 'Logic output flickers erratically when a hand approaches the board.', 'Floating CMOS/MOSFET gate input picked up ambient 50/60 Hz electrostatic noise.', 'Tie every digital input cleanly to Vcc or GND through a pull-up/pull-down resistor or switch—never leave high-impedance inputs floating.', ['src-mit-ocw-6004-arrl'])]
+        [makeFailure('SA000001-f1', 'Medium', 'The output changes or oscillates although nobody changed the inputs.', 'An input was left floating. A CMOS input that is not held at a valid level can make the output oscillate and raise the supply current.', 'Hold every input, including unused ones, at a valid level, for example with a pull-up or pull-down resistor.', ['src-ti-floating-inputs'])]
       ),
-      makeStep('SA000001-s2', 'Compose XOR + AND half/full adder and cross-coupled clocked latch',
-        'Synthesize NOT, AND, OR, and XOR functions exclusively from NAND building blocks to assemble a 1-bit Full Adder (Sum = A ⊕ B ⊕ Cin; Cout = AB + Cin(A ⊕ B)), then cross-couple two NAND gates with a clean debounced clock enable to store 1 bit stably across clock cycles.',
-        ['src-mit-ocw-6004-arrl'],
+      makeStep('SA000001-s2', 'Build a full adder and a clocked one-bit memory',
+        'Make a half adder from an XOR gate, which gives the sum bit, and an AND gate, which gives the carry. Two half adders make a full adder, which adds three bits: two inputs and the carry from the position below. For the memory, build a latch: its output feeds back to its own input, so it holds its value while its gate signal is low. Two latches in a row make a register, which stores its input on the rising clock edge. Keep the input stable for the setup time before the edge and the hold time after it.',
+        ['src-mit-6004-notes', 'src-mit-6004-ocw'],
         {
-          visual: aiClaim('All 8 input combinations of the Full Adder match the binary sum/carry truth table, and latched bit holds steady after removing data input.', ['src-mit-ocw-6004-arrl']),
+          visual: aiClaim('All eight input combinations give the right sum and carry, and the stored bit stays the same when the input changes between clock edges.', ['src-mit-6004-notes', 'src-mit-6004-ocw']),
           auditory: unknownClaim('Solid-state transistor logic is silent; mechanical relay logic produces crisp relay clicks matching clock transitions.'),
         },
-        [makeFailure('SA000001-f2', 'Medium', 'Flip-flop toggles unpredictably multiple times on one push-button press.', 'Mechanical switch contact bounce produced dozens of rapid voltage edges in a few milliseconds.', 'Add an RC Schmitt-trigger or cross-coupled SR debounce circuit on manual clock buttons.', ['src-mit-ocw-6004-arrl'])]
+        [makeFailure('SA000001-f2', 'Medium', 'The memory changes several times when the clock button is pressed once.', 'The button bounced: a mechanical switch can make and break contact for a few milliseconds before it settles.', 'Debounce the button, so that one press gives one clock edge.', ['src-adafruit-debounce'])]
       ),
     ],
     safety: [
-      'Use a current-limited bench or fused 5 V supply during prototyping so wiring mistakes cannot overheat breadboard tracks or burst electrolytic capacitors.',
+      'Check the wiring before the first power-up. If a mistake lets the path to the supply and the path to ground conduct at the same time, the circuit wastes power and is likely to be damaged.',
     ],
-    successCriteria: ['NAND gate truth table and voltage margins verified; Full Adder matches all 8 binary truth states; clocked flip-flop retains 0 and 1 states stably without bounce glitches.'],
-    outputSpecification: 'Documented breadboard/PCB digital logic module implementing universal NAND, 1-bit Full Adder, and debounced 1-bit register.',
+    successCriteria: ['The NAND gate passes its four input combinations, the full adder passes all eight, and the one-bit memory holds both 0 and 1 until the next clock edge.'],
+    outputSpecification: 'A documented logic module with a NAND gate, a one-bit full adder and a one-bit clocked memory, with the truth tables that were measured.',
     dependencies: [],
   }),
 
@@ -296,39 +296,43 @@ export const AG_COMPUTING_NODES = [
     title: 'Emergency HF/VHF Radio & Resonant Half-Wave Dipole Tuning',
     epoch: 'Information',
     tags: ['Computing', 'Energy', 'Survival'],
-    sources: ['src-mit-ocw-6004-arrl', 'src-osha-electrical'],
-    summary: 'Construct and tune a field-expedient resonant half-wave wire dipole antenna (total length in feet ≈ 468 / f_MHz) fed with 50-ohm coaxial cable, verify Standing Wave Ratio (SWR < 2.0:1) at low power, and integrate battery power and lightning-arrestor safety per ARRL emergency practices.',
+    sources: ['src-arrl-dipole', 'src-ncvec-question-pools', 'src-rsgb-antenna-safety', 'src-nws-lightning-indoors', 'src-cfr-47-97-403'],
+    summary: 'Build a half-wave wire dipole antenna for one band and trim it with a standing wave ratio (SWR) meter. The starting length in feet is 468 divided by the frequency in MHz, plus about six inches for trimming.',
     inputs: [
-      makeResource('G-00058', '1', '12V DC battery supply (13.8V nominal)', 'Clean high-current DC battery bank capable of supplying transceiver transmit peaks without voltage sag.', ['src-mit-ocw-6004-arrl']),
+      {
+        ...makeResource('G-00058', '1', '12 V DC battery supply', '', []),
+        specification: revisedUnknownClaim('No source has been read yet on the battery capacity and cable size that a transceiver needs. Follow the manual of the transceiver.'),
+      },
     ],
-    outputs: [makeResource('G-00105', '1', 'tuned HF/VHF field radio station', 'Resonant dipole antenna (<2:1 SWR) and battery-powered transceiver station.', ['src-mit-ocw-6004-arrl'])],
+    outputs: [makeResource('G-00105', '1', 'tuned HF/VHF field radio station', 'A dipole trimmed to the wanted frequency, with an SWR of 1.5:1 or less at the centre of the band.', ['src-arrl-dipole'])],
     tools: ['G-00105', 'G-00106', 'G-00067'],
     steps: [
-      makeStep('SA000002-s1', 'Calculate and cut resonant half-wave dipole legs slightly long for trimming',
-        'Calculate overall resonant half-wave length L_total (ft) = 468 / f_MHz (each leg L_leg = 234 / f_MHz, or ~71.3 / f_MHz meters per leg), cut two equal copper wire legs ~3–5% longer for tuning margin, solder cleanly to a center insulator/balun, and hoist ≥1/4–1/2 wavelength above ground clear of metal roofs and power lines.',
-        ['src-mit-ocw-6004-arrl'],
+      makeStep('SA000002-s1', 'Cut the dipole slightly long and hang it clear of power lines',
+        'Work out the full length in feet as 468 divided by the frequency in MHz, and add about six inches for trimming. Cut the wire into two equal halves, join them at a centre insulator and fit an insulator at each end. Solder the centre conductor of the coaxial cable to one half and the braid to the other. Hang the dipole as high and as straight as you can. Keep it at least twice its height away from power lines.',
+        ['src-arrl-dipole', 'src-rsgb-antenna-safety'],
         {
-          visual: aiClaim('Both dipole legs hang symmetrically taut with weatherproof center feed and zero contact against conductive gutters or utility lines.', ['src-mit-ocw-6004-arrl']),
-          tactile: aiClaim('Coaxial PL-259/BNC connectors thread firmly tight without center-pin-to-shield whiskers.', ['src-mit-ocw-6004-arrl']),
+          visual: aiClaim('The wire hangs nearly straight, and no part of it could come within 10 feet (3 m) of a power line if it fell.', ['src-arrl-dipole', 'src-ncvec-question-pools']),
+          tactile: revisedUnknownClaim('The sources read for this step give no touch cue.'),
         },
-        [makeFailure('SA000002-f1', 'High', 'High reflected power (>3:1 SWR) causes transmitter power foldback or final-amplifier damage.', 'Dipole legs are resonant far off-frequency, feedline shorted, or metal roof detuned the antenna severely.', 'Check coax center-to-shield open circuit with DMM, measure minimum SWR frequency with an analyzer/low-power SWR meter, and fold/trim both legs symmetrically.', ['src-mit-ocw-6004-arrl'])]
+        [makeFailure('SA000002-f1', 'High', 'The SWR is too high at the wanted frequency.', 'The dipole has the wrong length. If the SWR falls as you go lower in frequency, the dipole is too long. If it rises, the dipole is too short.', 'If it is too long, trim a couple of inches from each end and measure again. If it is too short, add wire to both ends.', ['src-arrl-dipole'])]
       ),
-      makeStep('SA000002-s2', 'Sweep low-power SWR (<2:1), ground coax arrestor, and match propagation mode',
-        'Transmit brief low-power test carriers into the SWR meter across the band edge-to-edge to confirm SWR ≤1.5:1–2.0:1 at target frequency, bond an inline coaxial lightning arrestor to an earth rod before indoor entry, and choose VHF line-of-sight elevated positioning vs HF NVIS (~1/4 wavelength height for regional skywave).',
-        ['src-mit-ocw-6004-arrl', 'src-osha-electrical'],
+      makeStep('SA000002-s2', 'Measure the SWR, fit the lightning arrester and choose the height',
+        'Check the SWR at many points across the band. Expect 1.5:1 or less at the centre, and 2:1 or somewhat more at the ends. Fit a lightning arrester in the coaxial cable, on a grounded panel near the place where the cable enters the building. For short-distance contacts on 40 metres by day, hang the dipole between 1/10 and 1/4 wavelength above the ground.',
+        ['src-arrl-dipole', 'src-ncvec-question-pools'],
         {
-          auditory: aiClaim('Clean voice/CW audio modulation without RF hum or squealing feedback on monitor.', ['src-mit-ocw-6004-arrl']),
+          auditory: revisedUnknownClaim('The sources read for this step give no sound cue.'),
           olfactory: unknownClaim('No normal odor cue; burnt coax or choke core smell indicates excessive reflected power or faulty feedline.'),
         },
-        [makeFailure('SA000002-f2', 'Medium', 'Transceiver shuts down mid-transmission even though battery reads 12.6 V at rest.', 'Thin or oxidized power leads dropped voltage below ~11 V under 10–20 A transmit draw.', 'Use heavy fused DC power leads directly to the battery terminals and clean all crimp lugs.', ['src-mit-ocw-6004-arrl'])]
+        [makeFailure('SA000002-f2', 'High', 'Someone is burned by the antenna.', 'They touched the antenna during a transmission, which can cause a radio-frequency burn to the skin.', 'Put the antenna where nobody can touch it, and do not transmit while someone works on it.', ['src-ncvec-question-pools'])]
       ),
     ],
     safety: [
-      'CRITICAL ELECTROCUTION HAZARD: NEVER throw or erect wire antennas anywhere near overhead AC utility power lines—maintain clearance ≥2× maximum wire/mast height.',
-      'Disconnect exterior coax feedlines and earth-ground equipment before approaching thunderstorms; do not touch bare antenna tips while transmitting (RF burns). Operate only on authorized frequencies/licenses or true life-safety emergencies per local law.',
+      'ELECTROCUTION HAZARD: never put up an antenna near power lines, and treat every overhead line as lethal. Keep a distance of at least twice the height of the antenna or pole, and make sure that no part could come within 10 feet (3 m) of the wires if it fell.',
+      'Lightning can enter a building through wires that run outside, and it can travel through radio equipment. Do not touch the radio or its cables during a thunderstorm.',
+      'Transmit only as your licence and local law allow. US rules let an amateur station use any means of radio when human life is in immediate danger and normal systems are not available. Other countries have their own rules.',
     ],
-    successCriteria: ['Coax shows zero shorts, antenna achieves ≤2.0:1 SWR across target operating channel, station transmits cleanly on battery power without voltage sag, and arrestor is earth-bonded.'],
-    outputSpecification: 'Field-tuned dipole antenna and battery radio station with logged resonant frequency, leg lengths, height, and measured SWR.',
+    successCriteria: ['The SWR is 1.5:1 or less at the centre of the wanted band, the lightning arrester is on a grounded panel near the cable entry, and no part of the antenna could reach a power line if it fell.'],
+    outputSpecification: 'A trimmed dipole antenna and radio station, with a record of the frequency, wire length, height and measured SWR.',
     dependencies: [{ nodeId: 'EB000002', type: 'prerequisite', version: null }],
   }),
 
@@ -337,38 +341,38 @@ export const AG_COMPUTING_NODES = [
     title: 'Microcontroller Environmental Sensing & Two-Point Calibration',
     epoch: 'Information',
     tags: ['Computing', 'Tools', 'Energy'],
-    sources: ['src-nist-fips180-tn1297-loc', 'src-mit-ocw-6004-arrl', 'src-nasa-workmanship-solder'],
-    summary: 'Instrument physical engineering and replication trials using a low-power microcontroller, stable sensor interfaces, two-point physical reference calibration (0.0°C ice bath & boiling point / known masses), and explicit NIST TN 1297 uncertainty bounds logged cleanly to non-volatile storage.',
+    sources: ['src-adafruit-two-point', 'src-nist-tn-1297', 'src-ti-thermocouple', 'src-arduino-sd', 'src-esp-idf-recovery'],
+    summary: 'Record temperature or other measurements with a microcontroller: correct the sensor against two known points, state the uncertainty of the result, and save each reading so that a power cut does not lose it.',
     inputs: [
-      makeResource('G-00068', '3.3-5.0', 'V regulated DC logic power', 'Clean regulated supply powering MCU, ADC reference, and sensors.', ['src-doe-solar-pv']),
+      makeResource('G-00068', '3.3-5.0', 'V regulated DC logic power', 'Steady supply within the range that the microcontroller and the sensors accept. If it falls too low, a brownout detector can reset the microcontroller.', ['src-esp-idf-recovery']),
     ],
-    outputs: [makeResource('G-00107', '1', 'calibrated environmental data logger', 'Timestamped CSV/JSON measurement logger with verified calibration offset/slope and uncertainty budget.', ['src-nist-fips180-tn1297-loc'])],
+    outputs: [makeResource('G-00107', '1', 'calibrated environmental data logger', 'A logger with its offset and slope corrections and a stated uncertainty.', ['src-adafruit-two-point', 'src-nist-tn-1297'])],
     tools: ['G-00107', 'G-00108', 'G-00067'],
     steps: [
-      makeStep('SA000003-s1', 'Perform two-point physical calibration (0.0°C ice slurry & ambient/boiling check)',
-        'Submerge waterproof temperature probes in a well-stirred crushed-ice + distilled-water slurry (0.0°C reference) until readings stabilize, then measure an upper reference (altitude-corrected boiling water or calibrated reference thermometer), fitting linear offset/gain correction and recording both Type A repeatability variance and Type B sensor tolerance per NIST TN 1297.',
-        ['src-nist-fips180-tn1297-loc'],
+      makeStep('SA000003-s1', 'Calibrate the sensor at two known points',
+        'Check that the sensor is reasonably linear over the range you need. Measure two known points, one near each end of that range. For temperature, use an ice-water bath (about 0°C) and boiling water (100°C, but only at normal sea-level pressure). Correct each reading: corrected = (raw − raw low) × reference range ÷ raw range + reference low. Estimate the uncertainty from the scatter of repeated readings (Type A) and from other information, such as the specifications of the maker (Type B).',
+        ['src-adafruit-two-point', 'src-nist-tn-1297'],
         {
-          visual: aiClaim('Logged ice-bath time series settles flat within sensor resolution (±0.1–0.5°C) with no single-sample outlier spikes.', ['src-nist-fips180-tn1297-loc']),
-          tactile: aiClaim('Crushed ice slurry feels uniformly slushy with excess water drained just below ice tops so sensor touches 0.0°C equilibrium zone.', ['src-nist-fips180-tn1297-loc']),
+          visual: aiClaim('After the correction, the readings at both reference points match the known values.', ['src-adafruit-two-point']),
+          tactile: revisedUnknownClaim('The sources read for this step give no touch cue.'),
         },
-        [makeFailure('SA000003-f1', 'Medium', 'Thermocouple readings drift by 5–15°C when ambient room temperature shifts.', 'Cold-junction compensation sensor was heated by nearby voltage regulators or lacked thermal coupling to thermocouple terminal block.', 'Mount cold-junction reference directly on the isothermal terminal block away from heat-dissipating power regulators.', ['src-nist-fips180-tn1297-loc'])]
+        [makeFailure('SA000003-f1', 'Medium', 'Thermocouple readings drift when the room temperature changes.', 'The cold-junction sensor did not measure the block that joins the thermocouple leads, or air currents changed the temperature of that block.', 'Measure the temperature of the block itself and keep both leads at the same temperature. Put an enclosure around the block if air currents reach it.', ['src-ti-thermocouple'])]
       ),
-      makeStep('SA000003-s2', 'Implement hardware watchdog, brownout protection, and flush-safe CSV/JSON logging',
-        'Enable MCU brownout reset and watchdog timer so power glitches never freeze logging silently, sample and average oversampled readings with timestamps and ISO units, and flush/close SD or FRAM log files cleanly after each write.',
-        ['src-nist-fips180-tn1297-loc'],
+      makeStep('SA000003-s2', 'Save each reading and recover from faults',
+        'Write each reading to the SD card, then call flush() or close the file, so that the data is physically saved. Turn on the watchdog timer, which restarts the microcontroller if it stops responding, and the brownout detector, which can reset it when the supply voltage falls too low. The ESP32 has its brownout detector on by default. Check the documentation of other microcontrollers.',
+        ['src-arduino-sd', 'src-esp-idf-recovery'],
         {
-          visual: aiClaim('Status LED heartbeat confirms periodic write-and-flush cycles without SD filesystem corruption across power-cycle tests.', ['src-nist-fips180-tn1297-loc']),
+          visual: aiClaim('After the power is cut and restored, every reading that was flushed is still in the file.', ['src-arduino-sd']),
           auditory: unknownClaim('Solid-state loggers operate silently unless an optional piezo error buzzer is attached.'),
         },
-        [makeFailure('SA000003-f2', 'High', 'Log file appears 0 bytes or corrupted after sudden battery loss.', 'Buffered SD file handle was left open without periodic sync/flush or power failed mid-FAT write.', 'Buffer short blocks, flush/close files atomically per interval, and add a small supercapacitor or brownout interrupt to halt writes cleanly.', ['src-nist-fips180-tn1297-loc'])]
+        [makeFailure('SA000003-f2', 'High', 'The last readings are missing from the file after a sudden loss of power.', 'The readings were written but not yet flushed, so they were not physically saved to the card.', 'Call flush() after each reading or short group of readings, or close the file each time.', ['src-arduino-sd'])]
       ),
     ],
     safety: [
-      'Ensure electrical isolation between high-temperature kiln/boiler probes or mains-powered heaters and low-voltage microcontroller ground planes; use sealed probes when calibrating in boiling water.',
+      revisedUnknownClaim('No source has been read yet on isolating a low-voltage logger from mains-powered heaters, or on handling probes in boiling water. Ask a qualified person before you connect a logger to mains equipment.'),
     ],
-    successCriteria: ['Two-point calibration curve lowers residual error within stated combined uncertainty (k=2), and power-loss cycling preserves prior flushed log records cleanly.'],
-    outputSpecification: 'Calibrated microcontroller logger with documented offset/gain table, combined NIST TN 1297 uncertainty (±), and clean sample dataset.',
+    successCriteria: ['The corrected readings at both reference points agree with the known values within the stated uncertainty, and the readings that were flushed before a power cut are still in the file.'],
+    outputSpecification: 'A calibrated logger with its offset and slope, its combined uncertainty and coverage factor, and a sample data file.',
     dependencies: [
       { nodeId: 'EB000001', type: 'prerequisite', version: null },
       { nodeId: 'EE000002', type: 'prerequisite', version: null },
@@ -421,39 +425,39 @@ export const AG_COMPUTING_NODES = [
     title: 'Von Neumann CPU Architecture: ALU, Registers & Fetch-Decode-Execute Cycle',
     epoch: 'Information',
     tags: ['Computing'],
-    sources: ['src-mit-ocw-6004-arrl'],
-    summary: 'Organize digital logic blocks into a stored-program Von Neumann processor comprising an Arithmetic Logic Unit (ALU), multi-bit register file, Program Counter (PC), instruction decoder, and finite-state control executing sequential Fetch-Decode-Execute cycles per MIT 6.004 Computation Structures.',
+    sources: ['src-mit-6004-ocw', 'src-mit-6004-notes'],
+    summary: 'Connect logic blocks into a simple stored-program processor. One memory holds both the program and the data, the program counter points to the next instruction, and each instruction is fetched, decoded and executed in turn.',
     inputs: [
-      makeResource('G-00104', '1', 'set binary adders & clocked registers', 'Verified combinational logic and edge-triggered D-register modules.', ['src-mit-ocw-6004-arrl']),
-      makeResource('G-00068', '5.0', 'V regulated DC logic supply', 'Decoupled digital power rail with steppable manual/oscillator clock.', ['src-mit-ocw-6004-arrl']),
+      makeResource('G-00104', '1', 'set binary adders & clocked registers', 'Adders and clocked registers that already work on their own.', ['src-mit-6004-notes', 'src-mit-6004-ocw']),
+      makeResource('G-00068', '5.0', 'V regulated DC logic supply', 'Logic supply, and a clock with a period long enough for the slowest path through the logic.', ['src-mit-6004-ocw']),
     ],
-    outputs: [makeResource('G-00129', '1', '4- or 8-bit educational CPU datapath', 'Single-stepped stored-program processor executing arithmetic, memory load/store, and conditional branch instructions.', ['src-mit-ocw-6004-arrl'])],
+    outputs: [makeResource('G-00129', '1', '4- or 8-bit educational CPU datapath', 'A processor that runs arithmetic, memory and branch instructions from a stored program.', ['src-mit-6004-ocw'])],
     tools: ['G-00130', 'G-00067'],
     steps: [
-      makeStep('SC000001-s1', 'Connect ALU, register file, and Program Counter to shared tri-state/MUX buses',
-        'Assemble an ALU capable of ADD, SUB (via two’s-complement inversion + carry-in), AND, and comparison flags (Zero/Carry/Negative); connect register outputs through multiplexers to ALU inputs and wire the Program Counter (PC) to increment (+1) or load a branch target address cleanly on rising clock edges.',
-        ['src-mit-ocw-6004-arrl'],
+      makeStep('SC000001-s1', 'Connect the ALU, register file and program counter',
+        'Feed two operands from the register file to the arithmetic logic unit (ALU), and write its result back to the register file. Use multiplexers wherever a value can come from more than one place. At each clock edge, the program counter takes the address of the next instruction, or a new address for a branch. Connect the same clock to every register. To keep a value, use the enable input of the register. Never put logic in the clock line, because a glitch there can load a register at the wrong time.',
+        ['src-mit-6004-ocw'],
         {
-          visual: aiClaim('LED bus indicators show clean binary opcode, PC address, and ALU result updating strictly on clock edges without bus-contention dim LEDs.', ['src-mit-ocw-6004-arrl']),
-          tactile: aiClaim('IC packages or discrete stages stay cool; hot chips indicate two outputs fighting each other on a shared bus.', ['src-mit-ocw-6004-arrl']),
+          visual: aiClaim('The registers and the program counter change only at the rising clock edge.', ['src-mit-6004-ocw']),
+          tactile: revisedUnknownClaim('The sources read for this step give no touch cue.'),
         },
-        [makeFailure('SC000001-f1', 'High', 'Bus contention overheats outputs and produces mid-voltage garbage logic levels.', 'Two tri-state drivers or register outputs enabled onto the shared data bus simultaneously.', 'Use strict one-hot control decode or multiplexer trees (preferred over tri-state buses) so at most one source ever drives a bus.', ['src-mit-ocw-6004-arrl'])]
+        [makeFailure('SC000001-f1', 'High', 'A register loads a new value at the wrong time.', 'Logic was added to the clock line, and a glitch there made a false clock edge.', 'Connect the clock directly. Use an enable input, so that the register reloads its own value until a new one is wanted.', ['src-mit-6004-ocw'])]
       ),
-      makeStep('SC000001-s2', 'Single-step Fetch-Decode-Execute cycles and verify setup/hold timing',
-        'Load a minimal test program (e.g. counter loop with conditional branch) into ROM/RAM, step the clock manually while checking control signals across Fetch (IR ← Mem[PC]), Decode (control MUX select), and Execute/Writeback phases, and ensure combinational propagation delay settles safely before the next clock edge (setup-time discipline).',
-        ['src-mit-ocw-6004-arrl'],
+      makeStep('SC000001-s2', 'Step through instructions and check the timing',
+        'Load a short test program that has a loop with a conditional branch. Step the clock and follow each instruction: fetch it from the address in the program counter, decode it, read the registers, execute the operation, and write the result back. The clock period must be longer than the register delay, the delay through the logic and the setup time added together.',
+        ['src-mit-6004-ocw', 'src-mit-6004-notes'],
         {
-          visual: aiClaim('Logic analyzer traces show stable data lines prior to every rising clock edge and deterministic branch loop execution.', ['src-mit-ocw-6004-arrl']),
+          visual: aiClaim('The program counter moves to the next instruction at each step, and takes the branch address when a branch is taken.', ['src-mit-6004-ocw']),
           auditory: unknownClaim('Electronic CPU stepping is silent unless relay-based or hooked to an audio clock monitor.'),
         },
-        [makeFailure('SC000001-f2', 'Medium', 'Processor executes incorrect instruction after conditional jump or high clock frequency.', 'Combinational ALU/RAM path exceeded clock period (setup violation) or PC incremented mid-branch.', 'Lower clock speed while single-stepping with a logic analyzer and latch instruction/address registers strictly on verified clock edges.', ['src-mit-ocw-6004-arrl'])]
+        [makeFailure('SC000001-f2', 'Medium', 'The processor works when it is stepped slowly but gives wrong results at a higher clock speed.', 'The clock period is shorter than the slowest path: register delay, logic delay and setup time together.', 'Lower the clock speed, or shorten the slowest path through the logic.', ['src-mit-6004-notes'])]
       ),
     ],
     safety: [
-      'Ensure current limiting on the DC logic bench supply before powering multi-chip datapath builds to prevent bus-contention damage.',
+      'Check the wiring before the first power-up. If the path to the supply and the path to ground conduct at the same time, the circuit wastes power and is likely to be damaged.',
     ],
-    successCriteria: ['Processor reliably executes arithmetic, memory read/write, and conditional branch test loops across single-stepped and continuous clock runs.'],
-    outputSpecification: 'Documented educational CPU ISA table, datapath schematic, and verified test-program execution trace.',
+    successCriteria: ['The test program gives the right results, both when it is stepped by hand and at the planned clock speed.'],
+    outputSpecification: 'A table of the instructions, a drawing of the datapath, and a record of the test program running step by step.',
     dependencies: [{ nodeId: 'SA000001', type: 'prerequisite', version: null }],
   }),
 
@@ -462,39 +466,39 @@ export const AG_COMPUTING_NODES = [
     title: 'Embedded Serial Buses: UART, SPI, I2C Pull-Ups & CRC Integrity',
     epoch: 'Information',
     tags: ['Computing', 'Energy'],
-    sources: ['src-mit-ocw-6004-arrl', 'src-nasa-workmanship-solder', 'src-nist-fips180-tn1297-loc'],
-    summary: 'Interface sensors, displays, and microcontrollers reliably over UART, SPI, and I2C serial buses by matching logic voltage levels, sizing open-drain I2C pull-up resistors, keeping common ground references intact, and validating frames with CRC checksums.',
+    sources: ['src-sparkfun-serial', 'src-sparkfun-spi', 'src-sparkfun-i2c', 'src-nxp-um10204', 'src-ti-i2c-pullup', 'src-linux-crc'],
+    summary: 'Connect sensors, displays and microcontrollers over UART, SPI or I2C. Match the settings and voltage levels at both ends, calculate the I2C pull-up resistors, and add a cyclic redundancy check (CRC) so that damaged messages are detected.',
     inputs: [
-      makeResource('G-00131', '1', 'matched serial interconnect & 2.2-10 kOhm pull-ups', 'Short shielded or twisted-pair bus wires with shared GND and voltage-level shifters when mixing 3.3 V and 5 V devices.', ['src-mit-ocw-6004-arrl']),
-      makeResource('G-00068', '3.3-5.0', 'V regulated logic supply', 'Clean decoupled supply shared or level-translated between controller and peripheral.', ['src-mit-ocw-6004-arrl']),
+      makeResource('G-00131', '1', 'serial bus wiring & pull-up resistors', 'Short wires, and one pull-up resistor on each of the two I2C lines. I2C is usually used with runs of up to 2 to 3 m.', ['src-sparkfun-i2c']),
+      makeResource('G-00068', '3.3-5.0', 'V regulated logic supply', 'A supply that suits every device on the bus. If the devices use different voltages, use a level shifter unless each one accepts the signals of the others.', ['src-sparkfun-i2c']),
     ],
-    outputs: [makeResource('G-00131', '1', 'verified serial sensor/MCU link', 'Oscilloscope/logic-analyzer validated serial communication bus with CRC frame verification.', ['src-mit-ocw-6004-arrl'])],
+    outputs: [makeResource('G-00131', '1', 'verified serial sensor/MCU link', 'A link with the same settings at both ends, whose messages pass their CRC check.', ['src-sparkfun-serial', 'src-linux-crc'])],
     tools: ['G-00130', 'G-00115'],
     steps: [
-      makeStep('SC000002-s1', 'Match voltage domains, verify TX-RX crossover, and size I2C pull-ups',
-        'Confirm TX connects to RX (UART), MOSI→MOSI / MISO→MISO / SCLK→SCLK / unique CS per peripheral (SPI), and SDA/SCL share common pull-up resistors to Vcc (typically 2.2–4.7 kΩ at 400 kHz fast mode, 4.7–10 kΩ at 100 kHz standard mode) with a mandatory common GND wire and level shifter if mixing 3.3 V and 5 V logic.',
-        ['src-mit-ocw-6004-arrl'],
+      makeStep('SC000002-s1', 'Wire the bus, match the voltages and size the I2C pull-ups',
+        'UART: connect the transmit pin (TX) of each device to the receive pin (RX) of the other. SPI: share the clock and data lines, and give each device its own chip-select line. I2C: put one pull-up resistor on each line. For supplies above 2 V, the smallest value is (supply voltage − 0.4 V) ÷ 3 mA. The largest value is the longest allowed rise time ÷ (0.8473 × bus capacitance). At 3.3 V in Fast-mode with 200 pF, this gives about 970 Ω to 1.77 kΩ.',
+        ['src-sparkfun-serial', 'src-sparkfun-spi', 'src-sparkfun-i2c', 'src-ti-i2c-pullup'],
         {
-          visual: aiClaim('Oscilloscope shows crisp square rising edges on I2C SDA/SCL (rise time <300 ns for 400 kHz) and clean full-swing 3.3 V / 5 V pulses.', ['src-mit-ocw-6004-arrl']),
-          tactile: aiClaim('MCU GPIO pins remain cold; warm I/O pins warn of 5 V driving unprotected 3.3 V silicon or TX-to-TX contention.', ['src-mit-ocw-6004-arrl']),
+          visual: aiClaim('On an oscilloscope, each I2C line rises within 1000 ns in Standard-mode (100 kHz) or 300 ns in Fast-mode (400 kHz).', ['src-nxp-um10204']),
+          tactile: revisedUnknownClaim('The sources read for this step give no touch cue.'),
         },
-        [makeFailure('SC000002-f1', 'Medium', 'I2C bus hangs permanently or drops ACK bytes on longer wires.', 'Missing pull-up resistors, excessive wire capacitance (>400 pF) rounding clock edges, or slave holding SDA low after interrupted reset.', 'Install proper 2.2–4.7 kΩ pull-ups, keep I2C bus runs short (<0.5–1 m), and clock 9 SCL pulses on boot to release stuck slaves.', ['src-mit-ocw-6004-arrl'])]
+        [makeFailure('SC000002-f1', 'Medium', 'The I2C bus hangs, or devices stop answering.', 'A device is holding the data line low, or the pull-up resistors are missing or too large for the capacitance of the wires.', 'If the data line is stuck low, send nine clock pulses. If that does not free it, reset the device or switch its power off and on. Otherwise, calculate the pull-up resistors again and keep each line at or below 400 pF.', ['src-nxp-um10204', 'src-ti-i2c-pullup'])]
       ),
-      makeStep('SC000002-s2', 'Verify baud/clock mode and append CRC error-detection frames',
-        'Match UART baud rate, parity, and stop bits (e.g., 115200 8N1) or SPI clock polarity/phase (CPOL/CPHA), capture sample transactions on a logic analyzer, and append CRC-8/CRC-16 frame checksums on multi-byte telemetry links so corrupted packets are rejected deterministically.',
-        ['src-mit-ocw-6004-arrl', 'src-nist-fips180-tn1297-loc'],
+      makeStep('SC000002-s2', 'Match the settings and add a CRC',
+        'UART: set the same baud rate, data bits, parity and stop bits at both ends, for example 9600 8N1. SPI: take the clock edge and the bit order from the datasheet of the device. For longer messages, add a CRC, which is the remainder of a long division of the message. The receiver calculates it again and rejects the message if the two do not match.',
+        ['src-sparkfun-serial', 'src-sparkfun-spi', 'src-linux-crc'],
         {
-          visual: aiClaim('Protocol decoder parses valid device IDs, sensor payloads, and passing CRC checks continuously without framing errors.', ['src-mit-ocw-6004-arrl']),
+          visual: aiClaim('Received text is readable, and the CRC that the receiver calculates matches the one that was sent.', ['src-sparkfun-serial', 'src-linux-crc']),
           auditory: unknownClaim('Serial data buses emit no audible cues during normal operation.'),
         },
-        [makeFailure('SC000002-f2', 'Medium', 'UART prints garbled symbols or SPI returns bit-shifted values.', 'Baud rate clock mismatch (>2% drift) or wrong SPI CPOL/CPHA clock-edge sampling mode.', 'Inspect exact bit timing on an oscilloscope/logic analyzer and match crystal/baud divisor and SPI mode to datasheet.', ['src-mit-ocw-6004-arrl'])]
+        [makeFailure('SC000002-f2', 'Medium', 'UART prints garbled characters, or SPI returns wrong values.', 'The two ends use different baud rates, or the SPI settings do not match the device.', 'Set the same baud rate at both ends, and take the SPI clock edge and bit order from the datasheet.', ['src-sparkfun-serial', 'src-sparkfun-spi'])]
       ),
     ],
     safety: [
-      'NEVER share unprotected serial wires directly with mains-referenced equipment; use optocouplers or galvanic digital isolators whenever bridging different power grounds.',
+      revisedUnknownClaim('No source has been read yet on isolating a serial link from mains-powered equipment. Do not connect the two until a qualified person has checked the isolation.'),
     ],
-    successCriteria: ['Clean square-wave edges verified on oscilloscope/logic analyzer, zero voltage-domain violations, and 100% packet CRC validation across stress tests.'],
-    outputSpecification: 'Verified embedded serial link specification documenting bus type, pull-up value, voltage level, baud/clock rate, and CRC polynomial.',
+    successCriteria: ['Both ends use the same settings, each I2C line rises within the allowed time, and every test message passes its CRC check.'],
+    outputSpecification: 'A record of the bus type, wiring, pull-up value, supply voltage, speed, settings and CRC polynomial.',
     dependencies: [
       { nodeId: 'SA000001', type: 'prerequisite', version: null },
       { nodeId: 'EE000002', type: 'prerequisite', version: null },
@@ -506,22 +510,22 @@ export const AG_COMPUTING_NODES = [
     title: 'Public-Key Cryptography: Ed25519 Digital Signatures & Provenance Attestation',
     epoch: 'Information',
     tags: ['Computing'],
-    sources: ['src-nist-fips186-5', 'src-nist-fips180-tn1297-loc'],
+    sources: ['src-nist-fips186-5', 'src-nist-fips-180-4', 'src-rfc-8785'],
     summary: 'Generate Ed25519 asymmetric signing keypairs per NIST FIPS 186-5 to attach compact, deterministic 64-byte digital signatures to canonical knowledge revisions and SHA-256 manifests, proving cryptographic integrity without requiring central online servers.',
     inputs: [
-      makeResource('G-00110', '1', 'canonical serialized record or SHA-256 manifest', 'Deterministic canonical UTF-8 payload or revision hash ready to sign.', ['src-nist-fips180-tn1297-loc', 'src-nist-fips186-5']),
+      makeResource('G-00110', '1', 'canonical serialized record or SHA-256 manifest', 'The exact bytes to sign: a record in canonical JSON, or the SHA-256 digest of a file.', ['src-rfc-8785', 'src-nist-fips-180-4']),
     ],
     outputs: [makeResource('G-00132', '1', 'Ed25519 public key & 64-byte detached signature', 'FIPS 186-5 verifiable signature bundle binding a canonical record revision to a cryptographic public key.', ['src-nist-fips186-5'])],
     tools: ['G-00109'],
     steps: [
       makeStep('SC000003-s1', 'Generate Ed25519 keypair from CSPRNG and canonicalize payload before signing',
-        'Generate a 32-byte private seed from a hardware/OS cryptographically secure random number generator (CSPRNG), derive the corresponding 32-byte Ed25519 public key, and serialize the target knowledge record deterministically (sorted keys, UTF-8, or SHA-256 digest) so formatting whitespace changes never break signature verification.',
-        ['src-nist-fips186-5', 'src-nist-fips180-tn1297-loc'],
+        'Generate a 32-byte private key with a cryptographically secure random number generator, and derive the 32-byte Ed25519 public key from it. Before signing, write the record in one fixed form, so that a change of spacing or property order cannot break the signature. The JSON Canonicalization Scheme (RFC 8785) defines such a form: no spaces between tokens, properties sorted at every level, and UTF-8. Or sign the SHA-256 digest of the exact file.',
+        ['src-nist-fips186-5', 'src-rfc-8785', 'src-nist-fips-180-4'],
         {
           visual: aiClaim('Public key fingerprint and deterministic signature verify identically across independent offline CLI implementations.', ['src-nist-fips186-5']),
           tactile: unknownClaim('Cryptographic key strength and signature validity cannot be perceived physically; verify strictly via standards-compliant verification software.'),
         },
-        [makeFailure('SC000003-f1', 'High', 'Valid signatures fail verification after JSON export/import roundtrip.', 'Object property order changed during serialization or line endings shifted between LF and CRLF.', 'Always canonicalize JSON (recursive sorted keys) or sign the exact immutable file bytes/SHA-256 digest.', ['src-nist-fips186-5', 'src-nist-fips180-tn1297-loc'])]
+        [makeFailure('SC000003-f1', 'High', 'Valid signatures fail verification after JSON export/import roundtrip.', 'The JSON was written again with other spacing or another property order, so the signed bytes changed.', 'Put the JSON in the same canonical form before signing and before checking, or sign the SHA-256 digest of the exact file.', ['src-rfc-8785', 'src-nist-fips-180-4'])]
       ),
       makeStep('SC000003-s2', 'Verify detached signature independently and separate identity from authority',
         'Distribute the detached 64-byte Ed25519 signature alongside the public key and canonical payload; verify deterministically using any FIPS 186-5 compliant verifier, while clearly recording human qualification and authorization separately (a valid key proves key continuity, not scientific expertise).',

@@ -1,5 +1,5 @@
 {
-  "purpose": "Nodes left out of the public demo until a qualified person reviews them. A wrong instruction in these areas could hurt someone. Remove an id from this list only after a named, qualified reviewer has accepted its claims.",
+  "purpose": "Nodes left out of the public demo until a qualified person reviews them. A wrong instruction in these areas could hurt someone. Remove an id from this list only after a named, qualified reviewer has accepted its claims. PE000001 is the exception: nothing in it is dangerous, and its author decides whether it appears in the demo.",
   "checklist": [
     "Leave a node out if following a wrong version of it could put someone at risk through any of the following.",
     "First aid, medicine or anything taken into the body.",
@@ -52,6 +52,7 @@
     { "id": "EE000001", "reason": "Battery banks and fault currents (12–48 V DC bus, fusing)" },
     { "id": "CD000001", "reason": "Caustic and acidic chemicals (lye, acids)" },
     { "id": "CB000003", "reason": "Drinking-water treatment (moved from EA000001)" },
-    { "id": "FD000003", "reason": "Pressure and steam: relief valves, scalding water above 100 °C, and a roof-mounted tank over 170 kg (moved from EA000002)" }
+    { "id": "FD000003", "reason": "Pressure and steam: relief valves, scalding water above 100 °C, and a roof-mounted tank over 170 kg (moved from EA000002)" },
+    { "id": "PE000001", "reason": "Held back at its author's choice: a human-written draft, not a safety matter" }
   ]
 }

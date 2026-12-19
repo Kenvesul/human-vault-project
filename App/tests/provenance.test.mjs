@@ -8,10 +8,13 @@ import { makeInitialVault } from '../src/seed.ts';
 import { prepareImport } from '../src/transfer.ts';
 import { MODEL_VERSION, REVISED_MODEL_VERSION, CONTRIBUTOR } from '../scripts/kb/helpers.mjs';
 import { CORRECTION_SOURCES } from '../scripts/kb/correction-sources.mjs';
+import { HUMAN_NODES, HUMAN_SOURCES } from '../scripts/kb/nodes-human.mjs';
 
 const kbEnvelope = JSON.parse(await readFile(new URL('../data/human-vault-knowledge-base.json', import.meta.url), 'utf8'));
 const kb = kbEnvelope.vault;
-const allClaims = [...kb.nodes, ...kb.glossary].flatMap((entry) => claimsOf(entry).map(([path, claim]) => ({ id: entry.id, path, claim })));
+// Records a person wrote are checked on their own below; every other record is an AI draft.
+const humanIds = new Set(HUMAN_NODES.map((node) => node.id));
+const allClaims = [...kb.nodes.filter((node) => !humanIds.has(node.id)), ...kb.glossary].flatMap((entry) => claimsOf(entry).map(([path, claim]) => ({ id: entry.id, path, claim })));
 const isProvenance = (d) => /capped at low confidence|is an AI pipeline/.test(d.message);
 
 const aiClaim = (overrides = {}) => ({
@@ -26,11 +29,25 @@ const aiClaim = (overrides = {}) => ({
   ...overrides,
 });
 
-test('every claim in the bundled collection is labelled ai-inferred with the model recorded', () => {
-  // 1,422 drafted claims, plus the claims of the two moved nodes repeated in their new and archived revisions.
-  assert.equal(allClaims.length, 1504);
+test('every AI-drafted claim in the bundled collection is labelled ai-inferred with the model recorded', () => {
+  // 1,425 drafted claims, plus the claims of the two moved nodes repeated in their new and archived revisions.
+  assert.equal(allClaims.length, 1507);
   const mislabelled = allClaims.filter(({ claim }) => claim.origin !== 'ai-inferred' || ![MODEL_VERSION, REVISED_MODEL_VERSION].includes(claim.modelVersion) || claim.contributor !== CONTRIBUTOR);
   assert.deepEqual(mislabelled.map(({ id, path }) => `${id}.${path}`), []);
+});
+
+test('the only human-written record and the only human source check are the ones their author made', () => {
+  assert.deepEqual([...humanIds], ['PE000001']);
+  for (const node of HUMAN_NODES) {
+    assert.deepEqual(kb.nodes.find((other) => other.revisionId === node.revisionId), node, 'Copied into the pack unchanged');
+    assert.equal(node.author, 'Ali Murat Ergan');
+    for (const [path, claim] of claimsOf(node)) {
+      assert.equal(claim.origin, 'human', path);
+      assert.equal(claim.modelVersion, '', path);
+      assert.equal(claim.acceptedBy, '', path);
+    }
+  }
+  assert.deepEqual(kb.sources.filter((source) => source.verifiedBy), HUMAN_SOURCES);
 });
 
 test('claims revised for their sources name both AI assistants, and nothing claims a human check', () => {

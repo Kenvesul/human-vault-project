@@ -12,7 +12,7 @@ test('The public index and the imported demo contain exactly the permitted refer
   const hidden = new Set(excluded.map(node => node.id));
   const full = referencePack(false);
   const demo = referencePack(true);
-  assert.equal(full.index.length, 65);
+  assert.equal(full.index.length, 66);
   assert.equal(full.demoJson, null);
   assert.deepEqual(demo.index, full.index.filter(node => !hidden.has(node.id)));
   const { vault } = prepareImport(demo.demoJson, makeInitialVault());

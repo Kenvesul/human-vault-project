@@ -36,6 +36,7 @@ const stepanov = {
 test('extracts DOIs and ISBNs from URLs and locators', () => {
   assert.equal(extractDoi({ url: 'https://doi.org/10.3390/min10010033', locator: '' }), '10.3390/min10010033');
   assert.equal(extractDoi({ url: 'https://example.org', locator: 'DOI: 10.1007/s41982-021-00086-5 (2021)' }), '10.1007/s41982-021-00086-5');
+  assert.equal(extractDoi({ url: 'https://onlinelibrary.wiley.com/doi/x', locator: ' https://doi.org/10.1111/arcm.12604' }), '10.1111/arcm.12604');
   assert.equal(extractDoi({ url: 'https://www.fao.org/x.htm', locator: 'FAO Forestry Paper 41' }), null);
   assert.equal(extractIsbn({ locator: 'ISBN 978-0-9602822-2-7 (Taraxacum, 1981)' }), '9780960282227');
   assert.equal(extractIsbn({ locator: 'ISBN 0-9602822-2-X' }), '096028222X');

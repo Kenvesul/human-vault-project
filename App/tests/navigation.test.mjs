@@ -13,7 +13,7 @@ test('Review decisions reconcile with the full reference queue, including the la
   const { counts, rows, audit } = reviewDashboard(reference());
   assert.equal(counts.all, audit.unacceptedAiClaims + audit.unacceptedGlossaryAiClaims +
     audit.proposedGlossaryCount + audit.pendingTaxonomyCount);
-  assert.equal(counts.all, 1522);
+  assert.equal(counts.all, 1513);
   assert.equal(counts['glossary-ai'], 139);
   for (const scope of Object.keys(queueLabels)) {
     const state = { scope, query: '', page: 1 };
@@ -55,16 +55,19 @@ test('Queue search includes citation references, claim paths and diagnostic path
 test('Review progress excludes confirmed citations and puts a discrepancy first, even after a recheck', () => {
   const vault = reference();
   const [, matched, flagged] = vault.sources;
+  // PE000001's author recorded checking its source, so one source starts out confirmed.
+  const confirmed = vault.sources.filter(source => source.verifiedBy).length;
+  assert.equal(confirmed, 1);
   const check = (source, outcome, day) => ({
     id: 'test-check-' + day, sourceId: source.id, checkedBy: 'Test reviewer',
     checkedOn: '2026-01-0' + day, outcome, notes: 'Isolated dashboard fixture',
   });
   vault.sourceChecks = [check(matched, 'matched', 1), check(flagged, 'mismatch', 2), check(flagged, 'matched', 3)];
   const { counts, checked, flagged: discrepancies, rows } = reviewDashboard(vault);
-  assert.equal(checked, 1);
+  assert.equal(checked, confirmed + 1);
   assert.equal(discrepancies, 1);
-  assert.equal(counts.sources, vault.sources.length - 1);
-  assert.equal(counts.all, 1522);
+  assert.equal(counts.sources, vault.sources.length - confirmed - 1);
+  assert.equal(counts.all, 1513);
   const state = { scope: 'sources', page: 1, query: '' };
   assert.equal(reviewPage(rows, state).items[0].target.id, flagged.id);
   assert.equal(reviewPage(rows, { ...state, query: matched.id }).total, 0);

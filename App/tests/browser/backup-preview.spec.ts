@@ -45,7 +45,7 @@ test('A corrected file can be retried by name and a late archive read cannot rep
 test('A paused conflict requires acknowledgement after a save even if the record is inspected twice', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Load reference knowledge database' }).click();
-  await expect(page.locator('.node-card')).toHaveCount(65);
+  await expect(page.locator('.node-card')).toHaveCount(66);
   const { vault }: { vault: Vault } = JSON.parse(await readFile('data/human-vault-knowledge-base.json', 'utf8'));
   for (const source of vault.sources.slice(0, 2)) source.title += ' (test update)';
   await page.getByRole('button', { name: 'Back up / import' }).click();

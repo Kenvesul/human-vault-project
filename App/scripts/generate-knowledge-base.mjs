@@ -10,6 +10,7 @@ import { CORE_NODES } from './kb/nodes-core.mjs';
 import { HEALTH_POWER_NODES } from './kb/nodes-health-power.mjs';
 import { TRANSPORT_MATERIALS_NODES } from './kb/nodes-transport-materials.mjs';
 import { AG_COMPUTING_NODES } from './kb/nodes-ag-computing.mjs';
+import { HUMAN_NODES, HUMAN_SOURCES } from './kb/nodes-human.mjs';
 
 const DRAFTED = [
   ...CORE_NODES,
@@ -47,8 +48,8 @@ const movedNodes = MOVES.flatMap(({ from, to, why }) => {
     },
   ];
 });
-const NODES = [...DRAFTED, ...movedNodes];
-const ACTIVE_NODES = NODES.filter(node => !node.archived && !MOVES.some(move => move.from === node.id));
+const NODES = [...DRAFTED, ...movedNodes, ...HUMAN_NODES];
+const ACTIVE_NODES = NODES.filter(node => !node.archived && !NODES.some(other => other.id === node.id && other.version > node.version));
 
 function computePositions(nodes) {
   const byId = new Map(nodes.map(n => [n.id, n]));
@@ -104,7 +105,7 @@ const vault = {
   updatedAt: GENERATED_AT,
   nodes: NODES,
   glossary: GLOSSARY,
-  sources: [...SOURCES, ...INTERNATIONAL_STANDARDS],
+  sources: [...SOURCES, ...HUMAN_SOURCES, ...INTERNATIONAL_STANDARDS],
   reviews: [],
   positions: computePositions(ACTIVE_NODES),
   legacyAliases: MOVES.map(({ from, to }) => ({ legacyId: from, canonicalId: to, kind: 'node', migratedAt: MOVED_AT })),

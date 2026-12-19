@@ -270,12 +270,12 @@ test('03B · transfer: exact UTF-8 20 MiB boundary (20,971,519 / 20,971,520 / 20
   assert.equal(restored.vault.nodes.length, 1);
 });
 
-test('03C · transfer & storage: 65 nodes x 17 versions (1,109 revisions with two moved nodes, >21 MiB) multipart roundtrip and corruption/reorder/missing-part handling', async () => {
+test('03C · transfer & storage: 66 nodes x 17 versions (1,126 revisions with two moved nodes, >21 MiB) multipart roundtrip and corruption/reorder/missing-part handling', async () => {
   const kbEnvelope = JSON.parse(await readFile(new URL('../data/human-vault-knowledge-base.json', import.meta.url), 'utf8'));
   const bigVault = structuredClone(kbEnvelope.vault);
-  const moved = new Set(kbEnvelope.vault.legacyAliases.map(alias => alias.legacyId));
-  for (const orig of kbEnvelope.vault.nodes.filter(node => !moved.has(node.id))) {
-    for (let v = 2; v <= 17; v += 1) {
+  // latestNodes leaves out the two moved nodes, whose last revision is archived.
+  for (const orig of latestNodes(kbEnvelope.vault)) {
+    for (let v = orig.version + 1; v <= 17; v += 1) {
       bigVault.nodes.push({
         ...structuredClone(orig),
         revisionId: `${orig.revisionId}-${v}`,
@@ -285,7 +285,7 @@ test('03C · transfer & storage: 65 nodes x 17 versions (1,109 revisions with tw
       });
     }
   }
-  assert.equal(bigVault.nodes.length, 1109);
+  assert.equal(bigVault.nodes.length, 1126);
   const serialized = serializeBackup(bigVault);
   assert.ok(Buffer.byteLength(serialized, 'utf8') > MAX_IMPORT_BYTES);
 
@@ -296,7 +296,7 @@ test('03C · transfer & storage: 65 nodes x 17 versions (1,109 revisions with tw
   // Reordered parts succeed and match source record-for-record.
   const reversed = [bundle.parts[bundle.parts.length - 1].json, ...bundle.parts.slice(0, -1).map(p => p.json).reverse(), bundle.manifestJson];
   const restored = prepareLargeArchiveImport(reversed, makeInitialVault());
-  assert.equal(restored.vault.nodes.length, 1109);
+  assert.equal(restored.vault.nodes.length, 1126);
   // Compare indexed by revisionId (mergeVersionedCollection orders by logical id then version).
   const byRev = list => new Map(list.map(item => [item.revisionId, item]));
   const restNodes = byRev(restored.vault.nodes);
@@ -656,7 +656,7 @@ test('08A / 08B / 08C / 08D · transfer: strict publication AI filter, self-cont
   assert.match(parsed[1].fields.title, /Kömür Üretimi/);
 });
 
-test('09A / 09B / 09C · compatibility & schema: historical 20->65 and divergent 65->65 packs plus Draft 2020-12 parity', async () => {
+test('09A / 09B / 09C · compatibility & schema: historical 20->66 and divergent 65->66 packs plus Draft 2020-12 parity', async () => {
   const currentKbText = await readFile(new URL('../data/human-vault-knowledge-base.json', import.meta.url), 'utf8');
   const schema = JSON.parse(await readFile(new URL('../schema/human-vault-v2.schema.json', import.meta.url), 'utf8'));
 
@@ -673,26 +673,28 @@ test('09A / 09B / 09C · compatibility & schema: historical 20->65 and divergent
   };
   const countBy = (conflicts) => conflicts.reduce((acc, c) => ({ ...acc, [c.entityType]: (acc[c.entityType] ?? 0) + 1 }), {});
 
-  // The first 20-node pack: 45 nodes are new; the 20 shared nodes and 46 terms were corrected since.
+  // The first 20-node pack: 46 nodes are new; the 20 shared nodes and 46 terms were corrected since.
   const dest20 = prepareImport(await pack('pack-0b5b0f2-20-nodes.json.gz'), makeInitialVault()).vault;
   const err20 = conflictsOf(currentKbText, dest20);
   assert.deepEqual(countBy(err20.conflicts), { node: 20, glossary: 46, source: 6, 'taxonomy-proposal': 2 });
   assert.ok(err20.knownPackDivergence);
   const upgrade20 = prepareImport(currentKbText, dest20, acceptAll(err20.conflicts));
-  assert.equal(upgrade20.additionCounts?.nodes, 69); // 65 active nodes plus archived v2s of the two moved nodes
+  assert.equal(upgrade20.additionCounts?.nodes, 71); // 66 active nodes, PE000001 v1, and v1 and v2 of the two moved nodes
   assert.equal(upgrade20.additionCounts?.glossary, 137);
-  assert.equal(upgrade20.additionCounts?.sources, 83); // 54 new + 6 corrected copies + 23 international standards
+  assert.equal(upgrade20.additionCounts?.sources, 113); // 84 new + 6 corrected copies + 23 international standards
   assert.equal(upgrade20.additionCounts?.reviews, 0);
   assert.equal(upgrade20.diagnostics.filter(d => d.severity === 'error').length, 0);
   assert.equal(prepareImport(currentKbText, upgrade20.vault).noChanges, true);
 
-  // The 65-node packs: every node and term changed. Sources whose only difference is the
+  // The 65-node packs: every node and term changed, except in the last pack. Sources whose only difference is the
   // generated access date are kept silently; corrected sources arrive as copies.
   for (const [name, expected, copies, standards] of [
-    ['pack-c44c06c-65-nodes.json.gz', { node: 65, glossary: 136, source: 11, 'taxonomy-proposal': 6 }, 11, 23],
-    ['pack-4965f3a-65-nodes.json.gz', { node: 65, glossary: 137, source: 7, 'taxonomy-proposal': 6 }, 7, 23],
-    // This pack already held the 23 standards; two now also parallel a new national source, so they arrive as copies.
-    ['pack-9b9054b-65-nodes.json.gz', { node: 69, glossary: 137, source: 2, 'taxonomy-proposal': 6 }, 2, 25],
+    ['pack-c44c06c-65-nodes.json.gz', { node: 65, glossary: 136, source: 16, 'taxonomy-proposal': 6 }, 16, 23],
+    ['pack-4965f3a-65-nodes.json.gz', { node: 65, glossary: 137, source: 12, 'taxonomy-proposal': 6 }, 12, 23],
+    // These two packs already held the 23 standards. Three of them now parallel other national sources, so they arrive as copies.
+    ['pack-9b9054b-65-nodes.json.gz', { node: 69, glossary: 137, source: 8, 'taxonomy-proposal': 6 }, 8, 23],
+    // Only the ten records, fifteen terms and eight sources corrected later on 19 December 2026 differ.
+    ['pack-46d097b-65-nodes.json.gz', { node: 10, glossary: 15, source: 8 }, 8, 25],
   ]) {
     const dest = prepareImport(await pack(name), makeInitialVault()).vault;
     const divErr = conflictsOf(currentKbText, dest);
@@ -705,7 +707,7 @@ test('09A / 09B / 09C · compatibility & schema: historical 20->65 and divergent
     const publication = JSON.parse(previewPublicationExport(reconciled.vault, { publicationVersion: 2 }).json);
     assert.equal(publication.sources.filter(s => s.counterpartOf).length, standards, name);
     // Moved nodes: the old ID ends archived and points to the new one, so old links still resolve.
-    assert.equal(latestNodes(reconciled.vault).length, 65, name);
+    assert.equal(latestNodes(reconciled.vault).length, 66, name);
     for (const [from, to] of [['EA000001', 'CB000003'], ['EA000002', 'FD000003']]) {
       const latestOld = latestNodes(reconciled.vault, true).find(node => node.id === from);
       assert.ok(latestOld?.archived && latestOld.changeNote.startsWith(`Moved to ${to}.`), `${name}: ${from}`);

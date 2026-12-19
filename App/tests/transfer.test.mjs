@@ -313,7 +313,11 @@ test('bundled knowledge base validates with zero errors and imports cleanly', as
   assert.ok(preview.vault.sources.length >= 50, 'Expected at least 50 sources');
   assert.equal(new Set(preview.vault.nodes.map(n => n.id[0])).size, 7, 'Expected all 7 major branches P, A, F, M, C, E, S');
   assert.equal(preview.vault.reviews.length, 0, 'Must never fabricate human expert reviews or physical replications');
-  assert.ok(preview.vault.nodes.every(n => n.summary.origin === 'ai-inferred' && n.summary.modelVersion && !n.summary.acceptedBy));
+  // PE000001 was written by a person. Every other record is an AI draft that nobody has accepted.
+  assert.ok(preview.vault.nodes.every(n => n.id === 'PE000001'
+    ? n.summary.origin === 'human' && !n.summary.modelVersion
+    : n.summary.origin === 'ai-inferred' && n.summary.modelVersion));
+  assert.ok(preview.vault.nodes.every(n => !n.summary.acceptedBy));
   // Re-importing the bundled KB into a workspace that already contains it must remain conflict-free.
   const reimport = prepareImport(kbText, preview.vault);
   assert.equal(reimport.vault.nodes.length, preview.vault.nodes.length);

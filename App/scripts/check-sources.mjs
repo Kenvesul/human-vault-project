@@ -49,7 +49,7 @@ export function containment(part, whole) {
 export function extractDoi(source) {
   const fromUrl = /doi\.org\/(10\.\d{4,9}\/[^\s?#]+)/i.exec(source.url ?? '');
   if (fromUrl) return decodeURIComponent(fromUrl[1]).replace(/[.,;)]+$/, '');
-  const fromLocator = /\bDOI:?\s*(10\.\d{4,9}\/[^\s,;]+)/i.exec(source.locator ?? '');
+  const fromLocator = /(?:\bDOI:?\s*|doi\.org\/)(10\.\d{4,9}\/[^\s,;]+)/i.exec(source.locator ?? '');
   return fromLocator ? fromLocator[1].replace(/[.,;)]+$/, '') : null;
 }
 

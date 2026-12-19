@@ -13,7 +13,7 @@ test('Branch previews leave the workspace empty until a chosen node is loaded', 
   const reader = page.getByRole('region', { name: 'Node reader' });
   await expect(reader).toBeFocused();
   await expect(reader.getByRole('heading', { name: /Boolean Logic Gates/ })).toBeVisible();
-  await expect(page.locator('.node-card')).toHaveCount(65);
+  await expect(page.locator('.node-card')).toHaveCount(66);
   await reader.getByRole('button', { name: 'Close node workbench' }).click();
   await expect(page.locator('.node-card').filter({ hasText: 'SA000001' })).toBeFocused();
   await page.getByLabel('Search nodes').fill('computing gates');
@@ -29,7 +29,7 @@ test('Fit graph keeps the entire collection in the viewport on desktop and mobil
   await page.getByRole('button', { name: 'Load reference knowledge database' }).click();
   await page.getByRole('button', { name: 'Graph', exact: true }).click();
   const frame = page.locator('.graph-viewport');
-  await expect(frame.locator('.graph-node')).toHaveCount(65);
+  await expect(frame.locator('.graph-node')).toHaveCount(66);
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 840 });
     await page.getByRole('button', { name: 'Fit graph' }).click();
@@ -99,7 +99,7 @@ test('First-time visitors get a dismissable introduction with links to start fro
   await intro.getByRole('button', { name: 'Dismiss introduction' }).click();
   await expect(intro).toHaveCount(0);
   await page.reload();
-  await expect(page.locator('.node-card')).toHaveCount(65);
+  await expect(page.locator('.node-card')).toHaveCount(66);
   await expect(intro).toHaveCount(0);
 });
 
@@ -125,7 +125,7 @@ test('The reader lists international standards before the national source they p
   const reader = page.getByRole('region', { name: 'Node reader' });
   await expect(reader.getByRole('heading', { name: /Precision Metrology/ })).toBeVisible();
   const sources = reader.locator('details').filter({ has: page.locator('summary', { hasText: 'Cited sources' }) });
-  await expect(sources.locator('summary')).toContainText('6 international standards');
+  await expect(sources.locator('summary')).toContainText('4 international standards');
   await sources.locator('summary').click();
   const headings = await sources.locator('h4, h5').allTextContents();
   const iso = headings.findIndex(text => text.startsWith('ISO 3611:2023'));
@@ -172,7 +172,7 @@ test('Missing or malformed version links never substitute a different revision',
   await expect(page.getByRole('button', { name: 'Load & open' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Dismiss link' }).click();
   await page.getByRole('button', { name: 'Load reference knowledge database' }).click();
-  await expect(page.locator('.node-card')).toHaveCount(65);
+  await expect(page.locator('.node-card')).toHaveCount(66);
   await page.goto('/#/node/PB000002/v99');
   await expect(page.getByRole('alert')).toContainText('PB000002 · v99');
   await expect(page.getByRole('region', { name: 'Node reader' })).toHaveCount(0);

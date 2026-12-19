@@ -121,7 +121,8 @@ export function makeNode(config) {
     outputs: config.outputs,
     tools: config.tools,
     steps: config.steps,
-    safety: config.safety.map(text => aiClaim(text, config.sources)),
+    // A plain string cites every source of the node; a ready-made claim keeps its own sources or its stated gap.
+    safety: config.safety.map(entry => typeof entry === 'string' ? aiClaim(entry, config.sources) : entry),
     successCriteria: config.successCriteria.map(text => aiClaim(text, config.sources)),
     outputSpecification: aiClaim(config.outputSpecification, config.sources),
     dependencies: config.dependencies ?? [],

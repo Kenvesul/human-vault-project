@@ -34,7 +34,10 @@ test('a local check follows its citation between the reader, the catalogue and a
   await expect(reader.getByRole('region', { name: 'Human review' })).toContainText('awaiting human review');
   await page.reload();
   await page.getByRole('button', { name: 'Sources', exact: true }).click();
-  await page.getByRole('button', { name: /^Checked 1$/ }).click();
+  // The bundled source of PE000001 was already checked by its author.
+  await page.getByRole('button', { name: /^Checked 2$/ }).click();
+  await expect(cards).toHaveCount(2);
+  await page.getByLabel('Find a source').fill('src-bergfjord-nettle-2012');
   await expect(cards).toHaveCount(1);
   await cards.locator('summary').filter({ hasText: 'Check history' }).click();
   await expect(cards.getByText('Sample comparison of title, authors and section 3.')).toBeVisible();
@@ -56,19 +59,19 @@ test('a local check follows its citation between the reader, the catalogue and a
 test('the source queue combines identifier, status, rights and text filters on small screens', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Load reference knowledge database' }).click();
-  await expect(page.locator('.node-card')).toHaveCount(65);
+  await expect(page.locator('.node-card')).toHaveCount(66);
   await page.getByRole('button', { name: 'Sources', exact: true }).click();
   const cards = page.locator('.source-card');
-  await expect(cards).toHaveCount(99);
-  await page.getByLabel('DOI or ISBN (21)').check();
-  await page.getByRole('button', { name: /^To check 21$/ }).click();
-  await expect(cards).toHaveCount(21);
+  await expect(cards).toHaveCount(129);
+  await page.getByLabel('DOI or ISBN (23)').check();
+  await page.getByRole('button', { name: /^To check 22$/ }).click();
+  await expect(cards).toHaveCount(22);
   await page.getByLabel('Find a source').fill('10.1038/srep00664');
   await expect(cards).toHaveCount(1);
   await page.getByLabel('Rights filter').selectOption('unknown');
   await expect(page.getByText('No matching sources')).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
-  await expect(cards).toHaveCount(99);
+  await expect(cards).toHaveCount(129);
   await page.getByLabel('Find a source').fill('src-bergfjord-nettle-2012');
   await cards.getByRole('button', { name: 'Record source check' }).click();
   for (const width of [320, 390, 768, 1280]) {
