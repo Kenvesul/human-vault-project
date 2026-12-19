@@ -1,12 +1,10 @@
-# Human Vault — local edition
+# Human Vault — user guide
 
-Human Vault is a local application for recording human-authored knowledge, its sources, dependencies, revision history, and evidence. The application uses React, TypeScript, Vite, Tailwind, and browser IndexedDB. A new workspace starts empty: it does not ship a reviewed research corpus.
+How to run, use, back up and test the local app (version `0.2.0`, workspace schema `2`). It is built with React, TypeScript, Vite, Tailwind and browser IndexedDB. A new workspace starts empty; the bundled reference collection is unreviewed drafts you can load.
 
-This documentation describes the existing local application, version `0.2.0`, using workspace schema `2`. Public publishing, accounts, authentication, reviewer authorization, remote synchronization, and an AI ingestion pipeline are not implemented. Local evidence records are user-supplied attestations, not verified identities or safety certification.
+There are no accounts, public publishing, reviewer authorisation, synchronisation or AI pipeline. Local evidence records are user-supplied attestations, not verified identities or safety certification.
 
-- [Architecture and data contract](docs/ARCHITECTURE.md)
-- [Human-authored 10-node research pilot and templates](docs/CONTENT_PILOT.md)
-- [Project completion plan](../COMPLETION_PLAN.md) — staged project scope; its initial inspection describes the earlier prototype.
+See also the [architecture and data contract](docs/ARCHITECTURE.md), the [reviewed pilot and its templates](docs/CONTENT_PILOT.md) and the project [roadmap](../ROADMAP.md).
 
 ## Windows setup
 
@@ -25,7 +23,7 @@ npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 
 `node --version` should report `v24.x`. `npm ci` installs the lockfile's dependencies. The build type-checks the application, writes `dist`, and generates its offline service worker. Preview serves that production build; keep the terminal open and visit [Human Vault locally](http://127.0.0.1:4173/). Use Ctrl+C to stop the server. Rebuild before previewing source changes. Opening `dist/index.html` directly is not the supported workflow.
 
-If PowerShell blocks `npm.ps1`, use `npm.cmd` for the same commands, for example `npm.cmd ci`; `npx.cmd` is available for the browser-install command below. If Node is not on PATH, its usual Windows executable is `C:\Program Files\nodejs\node.exe`. The corresponding WSL path is `/mnt/c/Program Files/nodejs/node.exe`. Prefer the Windows terminal for this setup and keep one Node/npm environment for installation and execution.
+If PowerShell blocks `npm.ps1`, use `npm.cmd` for the same commands, for example `npm.cmd ci`; `npx.cmd` is available for the browser-install command below. Keep one Node and npm installation for both installing and running.
 
 For source development, use `npm run dev`. Development usually runs on a different origin and **does not register the production offline worker**. Its browser workspace is separate from preview unless you deliberately use the same origin. Keep production preview on `127.0.0.1:4173` to avoid accidentally opening an empty workspace on a different port or hostname.
 
@@ -48,7 +46,7 @@ npm run test:e2e
 Remove-Item Env:PLAYWRIGHT_CHANNEL
 ```
 
-Individual scripts are `npm run lint`, `npm test`, and `npm run build`. Browser checks cover durable authoring, history, source/glossary entry, backup/import, legacy import, invalid import, offline save/reload, stale tabs, and narrow-screen use.
+Individual scripts are `npm run lint`, `npm test` and `npm run build`.
 
 ### GitHub Pages demo
 
@@ -60,7 +58,7 @@ npm run test:demo
 npm run preview -- --host 127.0.0.1 --port 4174 --strictPort --outDir dist-demo --base /human-vault-project/
 ```
 
-Open [the demo preview](http://127.0.0.1:4174/human-vault-project/). The local demo build writes to `dist-demo` and leaves the full `dist` build alone. The title index, branch counts and downloadable pack all come from [the same filter](scripts/reference-pack.ts). The Pages job in its clean GitHub Actions checkout uses the workflow's `dist` upload path and verifies the filtered file before caching it. On a push to `main`, the Pages workflow first runs the CI checks (`npm run check:release`) on the same commit and publishes only if they pass. Pull requests run those checks without publishing. Use `npm run test:demo` to check just the served demo, warning, mobile layout and offline import.
+Open [the demo preview](http://127.0.0.1:4174/human-vault-project/). The local demo build writes to `dist-demo` and leaves the full `dist` build alone. The title index, branch counts and downloadable pack all come from [the same filter](scripts/reference-pack.ts). On a push to `main`, the Pages workflow runs the CI checks on the same commit and publishes only if they pass.
 
 Both editions start with an empty workspace and a short introduction, which can be dismissed. Browse by branch or press `/` to search the preview. Choosing **Load & open** imports the whole bundled collection and opens that node. Once you have records, use **Back up / import → Preview knowledge pack** to review a merge. In the demo, **Back up / import** and **New node** sit in the **Workspace** menu. Browser data does not travel with a Git checkout.
 
@@ -75,7 +73,7 @@ The knowledge base (`data/human-vault-knowledge-base.json`) and the two schemas 
 1. Open **Sources → Add source**. Record the authors or institution, title, precise locator, URL, access date, reuse rights and notes. Fill in **Checked by** and **Checked on** only after you have opened the work and confirmed the citation. The original record stays unchanged after saving.
 2. Open **Glossary → Propose term** for materials, tools, processes, or concepts. Definitions and substitutions carry claim provenance. Add aliases and regional variants when documented. Accepting or rejecting a term locally requires a named human maintainer. Revising a term starts a new proposal; previous versions remain in **Immutable history**.
 3. Choose **New node**. Select a branch and sub-block for the automatically allocated identifier; supply a title and author, then document the scope and revision note. Each claim can contain sourced text or **Not yet known** with a reason. Its **Provenance** section records supporting sources, contributor, origin, and confidence. Save incomplete work as a draft instead of inventing missing information.
-4. Add documented inputs, outputs, tools, claims, cues, failure descriptions/causes/resolutions, safety considerations, output specifications, and success criteria as appropriate to the human-authored record. Quantities and units are text fields; state unknown or not applicable explicitly and explain the limitation in the resource specification. This guide supplies no physical procedures.
+4. Add documented inputs, outputs, tools, claims, cues, failure descriptions/causes/resolutions, safety considerations, output specifications, and success criteria as appropriate. Quantities and units are text fields; state unknown or not applicable explicitly and explain the limitation in the resource specification. This guide supplies no physical procedures.
 5. Add dependencies deliberately in the editor. **Prerequisite** links must be acyclic; **Improves** links may form feedback loops. Choose an exact version where a reproducible reference matters. **Follow latest revision** is a moving reference.
 6. Click **Save draft** or **Save new revision** and wait for the save result. Unsaved form text is not autosaved or included in a backup. The header distinguishes unsaved work and a save in progress; an error message takes precedence over any general saved-status label.
 7. In **Explore**, combine search terms across the title, identifier, tags, branch, epoch and summary. Press **Escape** to clear the search. Switch between **List** and **Graph**.
@@ -139,7 +137,7 @@ When an older backup carries a reviewer’s name onto changed text or changed co
 
 Full backups include acceptance notes. In **FAIR Publication Export**, selecting **Redact personal names & ORCID iDs** also excludes source notes and revision change notes, and replaces the qualifications, notes, conditions and deviations in review records, because any of these can identify a reviewer. Measurements and uncertainty stay. Inspect the remaining text and links for identifying details before sharing.
 
-Badges do not authenticate researchers, verify the linked evidence, certify safety, or establish general validity. New content revisions do not inherit approvals. AI-derived claims retain their origin and model provenance after human acceptance; there is no AI generation service in the application. Genesis requires actual human authorship; setting an origin field is not proof that this requirement was met.
+Badges do not authenticate researchers, verify the linked evidence, certify safety, or establish general validity. New content revisions do not inherit approvals. AI-derived claims keep their origin and model provenance after human acceptance; the app has no AI generation service. Setting an origin field is not proof of who wrote a claim.
 
 ## Complete backup and import workflow
 
@@ -182,13 +180,9 @@ Use a separate ordinary browser profile with persistent storage and open the sam
 
 ## Stale tabs and failed saves
 
-A save in another tab may show **Another tab saved a newer version**. The repository also checks the saved workspace revision inside its transaction, so stale writes fail even if the notification was missed.
+A save in another tab shows **Another tab saved a newer version**, and the repository checks the saved workspace revision inside each transaction, so a stale write fails even if the notice was missed. Copy any unsaved text somewhere safe (a backup holds saved records only), choose **Load latest workspace**, then reopen the record and reapply your changes as a new revision.
 
-1. Copy every unsaved field you need to a separate document. A JSON backup contains saved records, not the pending editor form.
-2. Click **Load latest workspace** and accept discarding the form only after preserving it. If a conflict error appears without a banner, preserve the text and reload the page.
-3. Reopen the current record, create a new revision, reapply the intended changes, and save. Preview an import again against the refreshed destination before committing it.
-
-A validation failure or aborted storage transaction leaves the prior committed workspace intact. Read the specific error, correct invalid fields or enable browser storage, and retry. Do not clear site data to troubleshoot a save failure before securing a backup. There is no silent in-memory persistence fallback.
+A failed validation or storage transaction leaves the previous committed workspace intact. Read the error, fix the fields or enable browser storage, and retry. Don't clear site data to troubleshoot a save before you have a backup.
 
 ## Recovery when the workspace will not open
 
@@ -216,11 +210,4 @@ After updating the code, save work, back up, rebuild and serve the new build. Op
 
 ## Library illustration
 
-The [watermill illustration](src/assets/watermill.webp) was generated with the built-in OpenAI image tool and encoded as WebP (1000 × 500 px, about 79 kB) for the offline app. It is decorative. The [README screenshot](docs/demo.webp) comes from the Pages browser test.
-
-<details>
-<summary>Image generation prompt</summary>
-
-Wide 2:1 editorial woodcut for a practical knowledge archive. An old timber watermill with a prominent spoked waterwheel in a pine mountain valley, river ripples and rocks, warm golden sun behind distant ridges. Delicate engraved hatching in ivory, sage and ochre on deep evergreen paper. Keep the mill and wheel fully visible in the right half, landscape fading to solid dark evergreen at the left edge. Vintage field guide, crisp, quiet and luminous. No text, border, people or watermark.
-
-</details>
+The [watermill illustration](src/assets/watermill.webp) is decorative and was generated with an AI image tool. The [README screenshot](docs/demo.webp) comes from the Pages browser test.

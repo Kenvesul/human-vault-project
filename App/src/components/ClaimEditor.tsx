@@ -149,7 +149,7 @@ export default function ClaimEditor({ label, claim, onChange, sources, baselineC
           </label>
           {claim.origin === 'ai-inferred' && (
             <>
-              <p className="notice">AI origin remains attached after human editing or acceptance. Retain historical model provenance in later revisions. The Genesis corpus requires human-authored claims.</p>
+              <p className="notice">AI origin remains attached after human editing or acceptance. Retain historical model provenance in later revisions. A claim counts only once a named human accepts it.</p>
               {baselineClaim?.modelVersion.trim() ? (
                 <div className="stack">
                   <label className="field">

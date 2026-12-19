@@ -1,6 +1,6 @@
 # Human Vault local architecture
 
-This document describes the implementation in `App`, not completion of every milestone in [COMPLETION_PLAN.md](../../COMPLETION_PLAN.md). The local app uses workspace schema `2`, backup envelope version `2`, and IndexedDB database version `1`; these are different version counters.
+This document describes the implementation in `App`; plans are in the [roadmap](../../ROADMAP.md). The local app uses workspace schema `2`, backup envelope version `2`, and IndexedDB database version `1`; these are different version counters.
 
 ## Responsibility map
 
@@ -177,7 +177,7 @@ Production builds carry a [content security policy](../scripts/content-security-
 
 ## Design grounding and remaining work
 
-These are the sources already established by the project plan. Their application below is a project design choice, not a claim of standards certification:
+These sources guide the design. Their application below is a project design choice, not a claim of standards certification:
 
 | Established source | Application and boundary |
 |---|---|
@@ -188,6 +188,6 @@ These are the sources already established by the project plan. Their application
 | Kleppmann et al., [Local-first software: You own your data, in spite of the cloud](https://www.inkandswitch.com/essay/local-first/), Onward! (2019) | Informs local ownership, offline operation, portability, and longevity. The app has no collaborative synchronization; a repository interface does not solve distributed conflicts. |
 | ORCID, [Does an ORCID iD assure my identity?](https://support.orcid.org/hc/en-us/articles/360006972413-Does-an-ORCID-iD-assure-my-identity) | An ORCID iD is not identity verification. Future authenticated linkage must remain distinct from qualification assessment and reviewer authorization; none is implemented locally. |
 
-The public API/server repository, server-side authorization and validation, accounts, authenticated ORCID integration, submission/moderation queues, stable public citations, managed evidence storage, remote backup operations, and conflict-aware synchronization remain future platform work. AI source/transcript ingestion, extraction, deduplication suggestions, review queues and evaluation on a human corpus are also future work; provenance fields alone do not constitute that pipeline. A human-authored and independently reviewed/replicated corpus, institutional agreements, and commercial delivery remain separate research and organizational deliverables.
+The public API/server repository, server-side authorization and validation, accounts, authenticated ORCID integration, submission/moderation queues, stable public citations, managed evidence storage, remote backup operations, and conflict-aware synchronization remain future platform work. AI source/transcript ingestion, extraction, deduplication suggestions, review queues and evaluation on human-accepted claims are also future work; provenance fields alone do not constitute that pipeline. A human-accepted, independently reviewed and replicated corpus, institutional agreements, and commercial delivery remain separate research and organizational deliverables.
 
-Validation commands and recovery procedures are in [README.md](../README.md). Documentation does not mark milestones complete or substitute for the integration owner's code and browser test results.
+Validation commands and recovery procedures are in [README.md](../README.md).

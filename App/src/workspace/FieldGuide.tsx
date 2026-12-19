@@ -46,7 +46,7 @@ export default function FieldGuide() {
       </section>
       <section className="card">
         <h2>Human knowledge, visible assistance</h2>
-        <p>The Genesis corpus is authored by humans. AI-assisted candidates must keep their origin, model, and source information and require recorded human acceptance. Neither a source link nor a completed form is proof that an instruction works.</p>
+        <p>AI may draft, but a claim counts only once a named human accepts it. AI-assisted candidates must keep their origin, model, and source information and require recorded human acceptance. Neither a source link nor a completed form is proof that an instruction works.</p>
         <p>Store unsuccessful replications and disagreements too. They help the next contributor understand where knowledge stops.</p>
       </section>
       <section className="card">
