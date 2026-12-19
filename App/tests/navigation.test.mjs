@@ -13,7 +13,7 @@ test('Review decisions reconcile with the full reference queue, including the la
   const { counts, rows, audit } = reviewDashboard(reference());
   assert.equal(counts.all, audit.unacceptedAiClaims + audit.unacceptedGlossaryAiClaims +
     audit.proposedGlossaryCount + audit.pendingTaxonomyCount);
-  assert.equal(counts.all, 1526);
+  assert.equal(counts.all, 1522);
   assert.equal(counts['glossary-ai'], 139);
   for (const scope of Object.keys(queueLabels)) {
     const state = { scope, query: '', page: 1 };
@@ -64,7 +64,7 @@ test('Review progress excludes confirmed citations and puts a discrepancy first,
   assert.equal(checked, 1);
   assert.equal(discrepancies, 1);
   assert.equal(counts.sources, vault.sources.length - 1);
-  assert.equal(counts.all, 1526);
+  assert.equal(counts.all, 1522);
   const state = { scope: 'sources', page: 1, query: '' };
   assert.equal(reviewPage(rows, state).items[0].target.id, flagged.id);
   assert.equal(reviewPage(rows, { ...state, query: matched.id }).total, 0);

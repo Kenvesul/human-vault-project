@@ -54,7 +54,7 @@ assert.equal(kbEnvelope.vault.nodes.length, 69, 'KB must have 69 node revisions:
 assert.deepEqual(kbEnvelope.vault.legacyAliases.map(alias => `${alias.legacyId}->${alias.canonicalId}`), ['EA000001->CB000003', 'EA000002->FD000003'], 'Moved nodes must keep aliases');
 assert.equal(latestGlossary(kbEnvelope.vault, true).length, 136, 'KB must have 136 current glossary terms');
 assert.equal(kbEnvelope.vault.glossary.length, 137, 'KB must have 137 glossary revisions');
-assert.equal(kbEnvelope.vault.sources.length, 78, 'KB must have 78 sources: 55 cited, plus 23 international standards listed as counterparts');
+assert.equal(kbEnvelope.vault.sources.length, 99, 'KB must have 99 sources: 76 cited, plus 23 international standards listed as counterparts');
 assert.equal(kbEnvelope.vault.sources.filter(source => source.counterpartOf?.length).length, 23, 'KB must list 23 international counterparts');
 assert.equal(kbEnvelope.vault.reviews.length, 0, 'KB must have 0 reviews');
 assert.equal(latestTaxonomyProposals(kbEnvelope.vault).length, 6, 'KB must have 6 taxonomy proposals');
@@ -90,4 +90,4 @@ bothValidators('Publication export', pubObj, pubSchema, ajvPub);
 assert.deepEqual(validatePublicationPackage(pubObj), [], 'Publication export failed internal package consistency check');
 bothValidators('Publication package read as a workspace backup', pubObj, v2Schema, ajvV2, false);
 
-console.log(`Artifacts verified: KB SHA-256 ${sha256(dataKbBuf)} · 65 active nodes (2 moved) · 136/137 glossary · 78 sources (23 international counterparts) · 0 errors · ${warnings.length} warnings within budget · built-in and Ajv schema validation agree.`);
+console.log(`Artifacts verified: KB SHA-256 ${sha256(dataKbBuf)} · 65 active nodes (2 moved) · 136/137 glossary · 99 sources (23 international counterparts) · 0 errors · ${warnings.length} warnings within budget · built-in and Ajv schema validation agree.`);

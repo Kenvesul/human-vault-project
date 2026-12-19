@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('a local check follows its citation between the reader, the catalogue and a reopened workspace', async ({ page }) => {
-  await page.goto('/#/node/PB000002/v1');
+  await page.goto('/#/node/PB000001/v1');
   await page.getByRole('button', { name: 'Load & open' }).click();
   const reader = page.getByRole('region', { name: 'Node reader' });
   await reader.locator('summary').filter({ hasText: 'Cited sources' }).click();
@@ -29,7 +29,7 @@ test('a local check follows its citation between the reader, the catalogue and a
   await expect(cards).toContainText('Checked by Test Reader · 2024-02-29');
   await expect(page.locator('.save-status')).toHaveText('Saved locally');
   await cards.locator('summary').filter({ hasText: 'Used in' }).click();
-  await cards.getByRole('button', { name: /PB000002/ }).click();
+  await cards.getByRole('button', { name: /PB000001/ }).click();
   await expect(reader).toContainText('citation checked by Test Reader');
   await expect(reader.getByRole('region', { name: 'Human review' })).toContainText('awaiting human review');
   await page.reload();
@@ -48,7 +48,7 @@ test('a local check follows its citation between the reader, the catalogue and a
   await expect(cards).toContainText('Citation discrepancy reported');
   await expect(cards).toContainText('Check history · 2');
   await cards.locator('summary').filter({ hasText: 'Used in' }).click();
-  await cards.getByRole('button', { name: /PB000002/ }).click();
+  await cards.getByRole('button', { name: /PB000001/ }).click();
   await expect(reader).toContainText('citation discrepancy reported');
   await expect(reader).not.toContainText('citation checked by Test Reader');
 });
@@ -59,16 +59,16 @@ test('the source queue combines identifier, status, rights and text filters on s
   await expect(page.locator('.node-card')).toHaveCount(65);
   await page.getByRole('button', { name: 'Sources', exact: true }).click();
   const cards = page.locator('.source-card');
-  await expect(cards).toHaveCount(78);
-  await page.getByLabel('DOI or ISBN (16)').check();
-  await page.getByRole('button', { name: /^To check 16$/ }).click();
-  await expect(cards).toHaveCount(16);
+  await expect(cards).toHaveCount(99);
+  await page.getByLabel('DOI or ISBN (21)').check();
+  await page.getByRole('button', { name: /^To check 21$/ }).click();
+  await expect(cards).toHaveCount(21);
   await page.getByLabel('Find a source').fill('10.1038/srep00664');
   await expect(cards).toHaveCount(1);
   await page.getByLabel('Rights filter').selectOption('unknown');
   await expect(page.getByText('No matching sources')).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
-  await expect(cards).toHaveCount(78);
+  await expect(cards).toHaveCount(99);
   await page.getByLabel('Find a source').fill('src-bergfjord-nettle-2012');
   await cards.getByRole('button', { name: 'Record source check' }).click();
   for (const width of [320, 390, 768, 1280]) {

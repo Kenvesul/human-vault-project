@@ -1,4 +1,4 @@
-import { aiClaim, makeCoreNode, makeFailure, makeResource, makeStep, unknownClaim } from './helpers.mjs';
+import { aiClaim, makeCoreNode, makeFailure, makeResource, makeStep, revisedUnknownClaim, unknownClaim } from './helpers.mjs';
 
 export const CORE_NODES = [
   // R01
@@ -131,34 +131,34 @@ export const CORE_NODES = [
     title: 'Two-Ply Reverse-Wrap Fiber Cordage',
     epoch: 'Paleolithic',
     tags: ['Materials', 'Tools', 'Survival'],
-    sources: ['src-bergfjord-nettle-2012', 'src-bodros-nettle-tensile', 'src-bergfjord-bast-microscopy'],
-    summary: 'Construct load-bearing, non-unravelling two-ply cordage from prepared plant bast fibers using opposing strand and ply twists (reverse-wrap / counter-twist) and staggered splices.',
-    inputs: [makeResource('G-00004', '30-100', 'grams bast fiber', 'Long, combed bast fiber bundles lightly dampened for flexibility.', ['src-bodros-nettle-tensile'])],
-    outputs: [makeResource('G-00005', '2-5', 'meters 2-ply cordage', 'Balanced 3–5 mm diameter two-ply cordage suitable for bow-drill strings and lashings.', ['src-bergfjord-nettle-2012', 'src-bodros-nettle-tensile'])],
+    sources: ['src-ropemaker-two-strand', 'src-hardy-cord-2020', 'src-bohr-olsen-rope-2011', 'src-wallenberg-splicing-2026'],
+    summary: 'Make two-ply cord by hand from prepared plant fibers: twist both strands in one direction, wrap them around each other in the opposite direction so that the cord cannot unwind, and add new fibers a little at a time, keeping the joins in the two strands apart.',
+    inputs: [makeResource('G-00004', '30-100', 'grams bast fiber', 'Cleaned fiber bundles, long enough to start off-center with one side about twice as long as the other.', ['src-ropemaker-two-strand'])],
+    outputs: [makeResource('G-00005', '2-5', 'meters 2-ply cordage', 'Even two-ply cord in which the twist of the strands is balanced by the wrap in the opposite direction.', ['src-ropemaker-two-strand', 'src-bohr-olsen-rope-2011'])],
     tools: [],
     steps: [
       makeStep('PB000002-s1', 'Initiate the bight and counter-twist two plies',
-        'Fold an unequal bundle of fibers off-center so splice points will be staggered, twist the upper ply tightly away from you (e.g., S-twist), then cross it over the lower ply toward you (opposite Z-ply direction) so internal torque locks the cord.',
-        ['src-bergfjord-nettle-2012', 'src-bergfjord-bast-microscopy'],
+        'Fold the fiber bundle off-center, with one side about twice as long as the other, so that the first joins do not weaken both strands at the same place. Twist both strands in the same direction (for example S-twist), then wrap them around each other in the opposite direction (Z-ply). Repeat along the length.',
+        ['src-ropemaker-two-strand', 'src-hardy-cord-2020'],
         {
-          tactile: aiClaim('Cord feels firm, springy, and balanced—neither loose and fuzzy nor kinking back on itself excessively.', ['src-bergfjord-nettle-2012']),
-          visual: aiClaim('Uniform helical lay angle (~30–45°) along the cord with consistent diameter.', ['src-bergfjord-nettle-2012']),
+          tactile: revisedUnknownClaim('The cited sources describe no reliable feel for a well-balanced cord.'),
+          visual: aiClaim('The strands form an even spiral along the cord. In an ideal two-strand rope the twists balance at a pitch angle of 39.4°, measured from the plane across the rope.', ['src-bohr-olsen-rope-2011']),
         },
-        [makeFailure('PB000002-f1', 'Medium', 'Cord unravels immediately when released.', 'Strands and plies were twisted in the same rotational direction rather than opposite directions.', 'Ensure individual strands twist opposite to the direction in which the two plies wrap around one another.', ['src-bergfjord-nettle-2012'])]
+        [makeFailure('PB000002-f1', 'Medium', 'Cord unravels immediately when released.', 'The strands were twisted and wrapped in the same direction instead of opposite directions.', 'Wrap the two strands in the direction opposite to their own twist.', ['src-hardy-cord-2020', 'src-bohr-olsen-rope-2011'])]
       ),
       makeStep('PB000002-s2', 'Stagger splices to extend length continuously',
-        'Before a ply thins below half its target thickness, lay a fresh tapered fiber bundle alongside it and twist both together for several turns; stagger splices between the two plies so weak points never coincide.',
-        ['src-bergfjord-nettle-2012', 'src-bodros-nettle-tensile'],
+        'When a strand becomes short or thin, lay a few new fibers alongside it and twist them in. Tuck their free ends under the other strand so that they do not pull out. Add a few fibers often instead of many at once, and keep the joins in the two strands apart.',
+        ['src-ropemaker-two-strand'],
         {
-          visual: aiClaim('Diameter stays even across splices with only short tapered fiber tails protruding.', ['src-bergfjord-nettle-2012']),
+          visual: aiClaim('The cord stays smooth and even in thickness; frequent thin additions give a more uniform cord than one large bunch.', ['src-ropemaker-two-strand']),
           auditory: unknownClaim('No diagnostic auditory cue is documented for manual cordage twisting.'),
         },
-        [makeFailure('PB000002-f2', 'High', 'Cord pulls apart under moderate load by fiber slippage at a splice.', 'Insufficient overlap length or both plies spliced at the same point allowed inter-fibrillar slippage.', 'Overlap new fibers by at least 5–8 cm with tight ply twist and stagger splices by at least 10 cm between plies.', ['src-bodros-nettle-tensile'])]
+        [makeFailure('PB000002-f2', 'High', 'Cord pulls apart at a splice.', 'The free ends of the new fibers were not held under the other strand, or both strands were joined at the same place.', 'Add fibers before a strand runs out, trap their ends under the other strand and keep the joins apart. The cited sources give no tested overlap for cord under load; in experiments with linen thread, flax ribbons overlapped by a few centimetres.', ['src-ropemaker-two-strand', 'src-wallenberg-splicing-2026'])]
       ),
     ],
     safety: ['Never rely on unrated hand-made natural cordage for human life-support suspension or overhead loads without generous safety margins and destructive sample load testing.'],
-    successCriteria: ['Finished cord does not unravel when slack, exhibits uniform diameter, and passes a controlled static tension pull test appropriate to its intended use.'],
-    outputSpecification: 'Continuous, twist-balanced two-ply bast cordage with staggered splices and whipped/knotted ends.',
+    successCriteria: ['Finished cord does not unravel when slack, has an even diameter, and passes a pull test suited to its intended use.'],
+    outputSpecification: 'Continuous two-ply plant-fiber cord with staggered splices and knotted or whipped ends.',
     dependencies: [{ nodeId: 'PB000001', type: 'prerequisite', version: null }],
   }),
 

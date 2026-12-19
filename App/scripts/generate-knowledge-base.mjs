@@ -43,7 +43,7 @@ const movedNodes = MOVES.flatMap(({ from, to, why }) => {
       id: to,
       revisionId: detUuid(`node:${to}:v1`),
       createdAt: MOVED_AT,
-      changeNote: `Moved from ${from} with its content unchanged. ${why} AI-inferred draft from reputable sources, awaiting human review and acceptance.`,
+      changeNote: `Moved from ${from} with its content unchanged. ${why} AI draft, awaiting human review and acceptance.`,
     },
   ];
 });

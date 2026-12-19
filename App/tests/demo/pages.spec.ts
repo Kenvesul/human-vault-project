@@ -108,7 +108,7 @@ test('the recovery simulator reopens the filtered demo backup offline without an
   await expect(dialog.getByText('Restore test passed')).toBeVisible();
   await expect(dialog.getByText('Active nodes').locator('..')).toContainText('26');
   await expect(dialog.getByText('Glossary terms').locator('..')).toContainText('51');
-  await expect(dialog.getByText('Sources', { exact: true }).locator('..')).toContainText('49');
+  await expect(dialog.getByText('Sources', { exact: true }).locator('..')).toContainText('65');
   expect(await page.evaluate(async () => (await indexedDB.databases()).map(db => db.name))).toEqual(['human-vault-demo']);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('region', { name: 'Node reader' })).toContainText('PB000002');

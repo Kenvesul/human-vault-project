@@ -220,7 +220,7 @@ test('form dependency editing rejects cycles and preserves saved versions', asyn
   await expect(page.getByLabel('Read revision').locator('option')).toHaveCount(1);
 });
 
-test('curated reputable-source knowledge database loads cleanly with chain BOM and AI acceptance workflow', async ({ page }) => {
+test('bundled knowledge database loads cleanly with chain BOM and AI acceptance workflow', async ({ page }) => {
   await openWorkspace(page);
   await page.getByRole('button', { name: /Load reference knowledge database/ }).click();
   await expect(page.locator('.node-card')).toHaveCount(65);

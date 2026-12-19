@@ -13,7 +13,7 @@ test('Reviewers can work past the old cutoffs and return to the same search, sor
   await page.getByRole('button', { name: /^Evidence/ }).click();
   const dashboard = page.getByRole('region', { name: 'Review dashboard' });
   await expect(dashboard.getByRole('progressbar')).toHaveCount(3);
-  await expect(dashboard.getByRole('status')).toHaveText(/343 items · 1526 tasks/);
+  await expect(dashboard.getByRole('status')).toHaveText(/343 items · 1522 tasks/);
   await dashboard.getByRole('button', { name: /^Glossary AI/ }).click();
   await dashboard.getByLabel('Sort queue').selectOption('title');
   await dashboard.getByLabel('Filter queue items').fill('G-00');
@@ -47,7 +47,7 @@ test('A narrow review dashboard can filter, clear and open a citation by DOI', a
   await filter.fill('no-results-expected');
   await expect(dashboard.getByRole('status')).toHaveText('No matching items');
   await dashboard.getByRole('button', { name: 'Clear search' }).click();
-  await expect(dashboard.getByRole('status')).toContainText('78 items');
+  await expect(dashboard.getByRole('status')).toContainText('99 items');
   await filter.fill('10.1038/srep00664');
   await expect(dashboard.locator('.review-entry')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

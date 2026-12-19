@@ -1,3 +1,5 @@
+import { CORRECTION_SOURCES } from './correction-sources.mjs';
+
 export const SOURCES = [
   // AI-drafted source list. Bibliographic metadata is checked with scripts/check-sources.mjs;
   // verifiedBy/verifiedAt record a named human who opened the source and confirmed it.
@@ -472,18 +474,6 @@ export const SOURCES = [
     notes: 'University organic chemistry reference detailing stoichiometric triglyceride hydrolysis with NaOH/KOH into glycerol and fatty acid salts; facts expressed originally to maintain licensing hygiene.',
   },
   {
-    id: 'src-usda-canning-fao-ferment',
-    title: 'USDA Complete Guide to Home Canning & FAO Fermented Fruits and Vegetables (Bulletin 134)',
-    url: 'https://www.fao.org/3/x0560e/x0560e00.htm',
-    kind: 'standard',
-    authors: 'USDA National Center for Home Food Preservation; M. Battcock & S. Azam-Ali (FAO)',
-    locator: 'USDA Guide (pH 4.6 Botulism Threshold) & FAO Agricultural Services Bulletin 134 (Ch. 3-5 Lactic & Acetic Fermentation)',
-    license: 'USDA Public Domain / FAO Educational Reference',
-    rights: 'reference-only',
-    accessedAt: '',
-    notes: 'Authoritative food-microbiology references detailing 2–5% NaCl brine selection of lactic acid bacteria, pH < 4.6 Clostridium botulinum safety threshold, and aerobic Acetobacter vinegar fermentation.',
-  },
-  {
     id: 'src-fao-56-irrigation',
     title: 'FAO Irrigation and Drainage Paper 56 & USDA NRCS NEH Part 623 Ch. 7 Microirrigation',
     url: 'https://www.fao.org/4/x0490e/x0490e00.htm',
@@ -663,4 +653,5 @@ export const SOURCES = [
     accessedAt: '',
     notes: 'Public-domain federal cryptographic standard specifying deterministic Ed25519 public-key signatures for verifiable contributor provenance and tamper-evident record attestations.',
   },
+  ...CORRECTION_SOURCES,
 ];

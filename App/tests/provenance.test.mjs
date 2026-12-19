@@ -6,7 +6,8 @@ import { claimsOf } from '../src/domain/claims.ts';
 import { latestNodes, provenanceDiagnostics, validateVault } from '../src/domain.ts';
 import { makeInitialVault } from '../src/seed.ts';
 import { prepareImport } from '../src/transfer.ts';
-import { MODEL_VERSION, CONTRIBUTOR } from '../scripts/kb/helpers.mjs';
+import { MODEL_VERSION, REVISED_MODEL_VERSION, CONTRIBUTOR } from '../scripts/kb/helpers.mjs';
+import { CORRECTION_SOURCES } from '../scripts/kb/correction-sources.mjs';
 
 const kbEnvelope = JSON.parse(await readFile(new URL('../data/human-vault-knowledge-base.json', import.meta.url), 'utf8'));
 const kb = kbEnvelope.vault;
@@ -28,8 +29,24 @@ const aiClaim = (overrides = {}) => ({
 test('every claim in the bundled collection is labelled ai-inferred with the model recorded', () => {
   // 1,422 drafted claims, plus the claims of the two moved nodes repeated in their new and archived revisions.
   assert.equal(allClaims.length, 1504);
-  const mislabelled = allClaims.filter(({ claim }) => claim.origin !== 'ai-inferred' || claim.modelVersion !== MODEL_VERSION || claim.contributor !== CONTRIBUTOR);
+  const mislabelled = allClaims.filter(({ claim }) => claim.origin !== 'ai-inferred' || ![MODEL_VERSION, REVISED_MODEL_VERSION].includes(claim.modelVersion) || claim.contributor !== CONTRIBUTOR);
   assert.deepEqual(mislabelled.map(({ id, path }) => `${id}.${path}`), []);
+});
+
+test('claims revised for their sources name both AI assistants, and nothing claims a human check', () => {
+  const corrected = new Set(CORRECTION_SOURCES.map((source) => source.id));
+  const cited = new Set(allClaims.flatMap(({ claim }) => claim.sourceIds));
+  for (const source of CORRECTION_SOURCES) {
+    assert.ok(cited.has(source.id), `${source.id} is cited by no claim`);
+    assert.equal(source.verifiedBy, undefined, source.id);
+    assert.match(source.notes, /No person has checked this source yet|no person has checked this source yet/, source.id);
+  }
+  for (const { id, path, claim } of allClaims) {
+    if (claim.text === null) continue;
+    const revised = claim.sourceIds.some((sourceId) => corrected.has(sourceId));
+    assert.equal(claim.modelVersion, revised ? REVISED_MODEL_VERSION : MODEL_VERSION, `${id}.${path}`);
+  }
+  assert.doesNotMatch(CONTRIBUTOR, /reputable|primary sources/i);
 });
 
 test('no unaccepted AI claim is stored above low confidence, and no boilerplate rationale remains', () => {

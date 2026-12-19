@@ -303,14 +303,14 @@ test('publication export includes FAIR license metadata, manifests, and tier fil
   assert.match(bib, /title = \{Test reference\}/);
 });
 
-test('bundled reputable-source knowledge base validates with zero errors and imports cleanly', async () => {
+test('bundled knowledge base validates with zero errors and imports cleanly', async () => {
   const kbText = await readFile(new URL('../data/human-vault-knowledge-base.json', import.meta.url), 'utf8');
   const preview = prepareImport(kbText, emptyVault());
   assert.equal(preview.migrated, false);
   assert.equal(preview.diagnostics.filter(d => d.severity === 'error').length, 0);
   assert.ok(preview.vault.nodes.length >= 65, 'Expected at least 65 curated nodes');
   assert.ok(preview.vault.glossary.length >= 130, 'Expected at least 130 glossary entries');
-  assert.ok(preview.vault.sources.length >= 50, 'Expected at least 50 reputable primary sources');
+  assert.ok(preview.vault.sources.length >= 50, 'Expected at least 50 sources');
   assert.equal(new Set(preview.vault.nodes.map(n => n.id[0])).size, 7, 'Expected all 7 major branches P, A, F, M, C, E, S');
   assert.equal(preview.vault.reviews.length, 0, 'Must never fabricate human expert reviews or physical replications');
   assert.ok(preview.vault.nodes.every(n => n.summary.origin === 'ai-inferred' && n.summary.modelVersion && !n.summary.acceptedBy));

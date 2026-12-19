@@ -1,9 +1,9 @@
 {
-  "description": "Upper bounds for validation warnings in data/human-vault-knowledge-base.json, by type. verify-artifacts fails if any group rises. Lower a number when review work brings it down. Raised on 2026-12-16 only because moving EA000001 and EA000002 to new IDs keeps both an archived revision and the new record, and each repeats its unreviewed claims.",
+  "description": "Upper bounds for validation warnings in data/human-vault-knowledge-base.json, by type. verify-artifacts fails if any group rises. Lower a number when review work brings it down. Raised on 2026-12-16 only because moving EA000001 and EA000002 to new IDs keeps both an archived revision and the new record, and each repeats its unreviewed claims. On 2026-12-19 documented-unknown rose by 4, and claims awaiting acceptance fell by 4, because four sensory cues without a source became explicit unknowns.",
   "warnings": {
-    "ai-claim-awaiting-acceptance": 1733,
+    "ai-claim-awaiting-acceptance": 1729,
     "glossary-term-awaiting-review": 268,
-    "documented-unknown": 39,
+    "documented-unknown": 43,
     "other": 0
   }
 }

@@ -1,4 +1,4 @@
-import { aiClaim, makeFailure, makeNode, makeResource, makeStep, unknownClaim } from './helpers.mjs';
+import { aiClaim, makeFailure, makeNode, makeResource, makeStep, revisedUnknownClaim, unknownClaim } from './helpers.mjs';
 
 export const TRANSPORT_MATERIALS_NODES = [
   // Transportation & Propulsion (4 nodes)
@@ -86,42 +86,42 @@ export const TRANSPORT_MATERIALS_NODES = [
 
   makeNode({
     id: 'MC000003',
-    title: 'Bicycle Mechanical Drivetrain, Gear Ratios & Spoked Wheel Truing',
+    title: 'Bicycle Chain Wear, Derailleur Stops & Spoked Wheel Truing',
     epoch: 'Industrial',
     tags: ['Tools', 'Infrastructure'],
-    sources: ['src-openstax-simple-machines', 'src-army-tm9-243'],
-    summary: 'Service and calibrate high-efficiency (~95%+) human-powered bicycle roller-chain drivetrains and tensioned wire-spoked wheels: check chain pitch elongation, calculate gear ratios, true lateral/radial rim runout symmetrically, and verify dual-brake stopping integrity.',
+    sources: ['src-brown-chain-wear', 'src-brown-chain-maintenance', 'src-brown-derailer', 'src-brown-wheelbuilding', 'src-park-tool-truing'],
+    summary: 'Keep a chain-driven bicycle working safely: measure the chain for wear over 12 links, oil it, set the derailleur stops so that the chain cannot reach the spokes, and true the wheels with small, balanced spoke adjustments.',
     inputs: [
-      makeResource('G-00074', '1', 'bicycle roller-chain drivetrain & spoked wheelset', 'Clean roller chain (1/2" pitch), matched chainrings/cogs, brake cables/pads, and tensioned wire-spoked rim.', ['src-openstax-simple-machines']),
-      makeResource('G-00071', '10-20', 'mL light chain lubricant', 'Clean light machine or dry wax-based chain lubricant wiped free of excess surface grime.', ['src-openstax-simple-machines']),
+      makeResource('G-00074', '1', 'bicycle roller-chain drivetrain & spoked wheelset', 'Roller chain (12 links measure 12 inches, or 304.8 mm, when new), its sprockets, and wire-spoked wheels.', ['src-brown-chain-wear']),
+      makeResource('G-00071', '10-20', 'mL bicycle chain oil', 'Oil applied to the inner side of the chain, the side that faces the sprockets. Thin sprays such as WD-40 act more as solvents than as lubricants.', ['src-brown-chain-maintenance']),
     ],
-    outputs: [makeResource('G-00074', '1', 'trued, tuned human-powered bicycle drivetrain', 'Efficient, non-skipping chain transmission and concentrically trued wheelset.', ['src-openstax-simple-machines'])],
+    outputs: [makeResource('G-00074', '1', 'serviced bicycle drivetrain & trued wheelset', 'Chain within its wear limit, derailleur stops set, and wheels trued to about 0.5 mm side to side.', ['src-brown-chain-wear', 'src-brown-derailer', 'src-park-tool-truing'])],
     tools: ['G-00075', 'G-00118'],
     steps: [
-      makeStep('MC000003-s1', 'Measure chain pitch elongation (<0.5–0.75%), clean, and align derailleur stops',
-        'Measure 12 full chain links (nominal 12.00 inches / 304.8 mm) with a steel rule or gauge; replace chains before elongation exceeds 0.5–0.75% so worn rollers do not grind sprocket teeth into hooked profiles, set high/low derailleur limit screws so the chain cannot derail into spokes, and lubricate rollers lightly.',
-        ['src-openstax-simple-machines', 'src-army-tm9-243'],
+      makeStep('MC000003-s1', 'Measure chain wear over 12 links, oil the chain, and set the derailleur stops',
+        'Keep the chain under some tension and measure 12 complete links with a steel rule: 12 inches (304.8 mm) when new. Replace the chain when the pin is 1/16 inch (1.6 mm, about 0.5%) past the mark; at 1/8 inch (3.2 mm, about 1%) the sprockets are worn too. Oil the inner side of the chain. Set the low-gear stop so that the derailleur cannot push the chain into the spokes, and the high-gear stop so that the chain cannot wedge between the smallest sprocket and the frame.',
+        ['src-brown-chain-wear', 'src-brown-chain-maintenance', 'src-brown-derailer'],
         {
-          visual: aiClaim('Chain links seat smoothly into sprocket valleys without riding high on tooth tips; derailleur cage aligns squarely under smallest and largest cogs.', ['src-openstax-simple-machines']),
-          auditory: aiClaim('Pedaling produces a quiet whisper rather than rhythmic clicking or grinding against cage plates.', ['src-openstax-simple-machines']),
+          visual: aiClaim('The pin 12 links away is less than 1/16 inch (1.6 mm) past the 12-inch mark.', ['src-brown-chain-wear']),
+          auditory: revisedUnknownClaim('The cited sources describe no reliable sound for a correctly adjusted drivetrain.'),
         },
-        [makeFailure('MC000003-f1', 'Medium', 'New chain skips violently under heavy pedal torque on middle rear cogs.', 'Previous chain was run past 1% elongation, wearing sprocket teeth into sloped ramps.', 'Replace worn rear cassette/freewheel alongside the new chain and check chain elongation regularly.', ['src-openstax-simple-machines'])]
+        [makeFailure('MC000003-f1', 'Medium', 'A new chain skips on the rear sprockets, especially the smaller ones.', 'The old chain was used past 1/8 inch (about 1%) of wear, and the sprocket teeth became sloped or hooked.', 'Replace the worn sprockets together with the chain, and replace later chains at 1/16 inch of wear.', ['src-brown-chain-wear'])]
       ),
       makeStep('MC000003-s2', 'True spoked rim incrementally with balanced spoke tension',
-        'Mount wheel in a truing frame or inverted fork with rim feeler gauge, adjust spoke nipples in small quarter-turn increments across a 4–6 spoke fan (tightening opposite-side spokes while slightly loosening near-side spokes to correct lateral wobble without upsetting radial roundness), and stress-relieve spokes by squeezing parallel pairs firmly.',
-        ['src-openstax-simple-machines'],
+        'Mount the wheel in a truing stand, or use the bicycle itself to hold it. Where the rim is off to the left, tighten spokes that go to the right flange and loosen those that go to the left flange, a quarter turn or less at a time; do the reverse where it is off to the right. At a high spot, tighten the spokes there by about half a turn. Then stress-relieve the spokes, for example by squeezing them together in groups of four, and check the rim again.',
+        ['src-brown-wheelbuilding', 'src-park-tool-truing'],
         {
-          auditory: aiClaim('Plucking adjacent spokes on the same flange yields relatively uniform musical pitch (even tension), preventing fatigue snapping.', ['src-openstax-simple-machines']),
-          visual: aiClaim('Rim braking track clears feeler gauge within ~0.5 mm lateral and radial runout with zero pad rubbing.', ['src-openstax-simple-machines']),
+          auditory: aiClaim('The pitch of a plucked spoke shows its tension; compare spokes on the same side of the wheel.', ['src-brown-wheelbuilding']),
+          visual: aiClaim('The rim moves 0.5 mm or less from side to side and 1 mm or less up and down as the wheel turns.', ['src-park-tool-truing']),
         },
-        [makeFailure('MC000003-f2', 'High', 'Spokes snap repeatedly at hub J-bends or rim cracks at eyelets.', 'Grossly uneven spoke tension, overly loose spokes fatiguing under load cycles, or over-tensioned spokes exceeding rim rating.', 'Balance spoke tension evenly around each side, stress-relieve after truing, and verify rim brake clearances and pad toe-in.', ['src-openstax-simple-machines'])]
+        [makeFailure('MC000003-f2', 'High', 'Spokes break repeatedly at the bend near the hub.', 'Spokes that go slack and tighten again as the wheel turns fatigue at the bends and finally break.', 'Give the spokes on each side even, sufficient tension, and stress-relieve them before riding.', ['src-brown-wheelbuilding'])]
       ),
     ],
     safety: [
       'Test both front and rear brakes thoroughly at walking speed before riding in traffic; verify quick-release skewers or axle nuts are fully tightened and check tire sidewalls for bulges or dry rot.',
     ],
-    successCriteria: ['Chain measures <0.5% elongation, shifts cleanly without dropping into spokes, rim runs true within ±0.5 mm with balanced spoke pitch, and brakes lock wheels smoothly on test.'],
-    outputSpecification: 'Tuned bicycle transmission and trued wheelset with documented chain wear measurement and gear-ratio range.',
+    successCriteria: ['The chain measures less than 1/16 inch (about 0.5%) over length across 12 links and shifts without reaching the spokes, the rim runs within 0.5 mm side to side, and both brakes hold on test.'],
+    outputSpecification: 'Serviced drivetrain and trued wheelset with the chain wear measurement recorded.',
     dependencies: [],
   }),
 
@@ -505,7 +505,7 @@ export const TRANSPORT_MATERIALS_NODES = [
     title: 'Simple & Fractional Thermal Distillation for Water & Separation',
     epoch: 'Industrial',
     tags: ['Chemical', 'Energy', 'Survival'],
-    sources: ['src-who-hwts-2011', 'src-openstax-chem-batteries', 'src-nist-fips180-tn1297-loc'],
+    sources: ['src-nichols-distillation', 'src-who-hwts-2011', 'src-epa-gac-water'],
     summary: 'Separate volatile liquids or purify water from non-volatile salts, heavy metals, and pathogens via controlled boiling vaporization and counter-flow condensation using boiling chips, atmospheric venting, and strict ignition exclusion for organic distillates.',
     inputs: [
       makeResource('G-00022', '1-10', 'liters impure feed water (or aqueous mixture)', 'Brackish, salty, or mineral-laden feed liquid free of volatile toxic solvents when producing drinking water.', ['src-who-hwts-2011']),
@@ -514,17 +514,17 @@ export const TRANSPORT_MATERIALS_NODES = [
     tools: ['G-00090', 'G-00042'],
     steps: [
       makeStep('CC000002-s1', 'Add boiling chips, verify open atmospheric vent, and run counter-flow condenser',
-        'Fill boiler ≤2/3 full adding porous ceramic boiling stones (suppressing superheating "bumping"), verify the condenser outlet remains completely open to atmospheric pressure (NEVER distill in a closed pressurized vessel!), and circulate cold coolant upward from bottom-to-top of the condenser jacket counter to downward vapor flow.',
-        ['src-nist-fips180-tn1297-loc'],
+        'Fill the boiler one-third to one-half full and add a few boiling stones to prevent bumping. Make sure that the receiver end is open to the air: never heat a closed system. Feed cooling water into the lower arm of the condenser and let it drain from the upper arm.',
+        ['src-nichols-distillation'],
         {
-          visual: aiClaim('Smooth steady nucleate boiling bubbles rise from boiling chips while clear distillate drips steadily (~1–3 drops/s on bench scale) from cooled condenser tip.', ['src-nist-fips180-tn1297-loc']),
-          tactile: aiClaim('Lower condenser outlet feels cool-to-ambient while upper vapor head sits at boiling plateau (~100°C for pure water at sea level).', ['src-nist-fips180-tn1297-loc']),
+          visual: aiClaim('The liquid boils steadily without bumping, and distillate collects at about 1 drop per second on a laboratory scale.', ['src-nichols-distillation']),
+          tactile: revisedUnknownClaim('The cited text gives no touch cue. Watch the thermometer instead: a pure liquid distills at a constant temperature, its boiling point.'),
         },
-        [makeFailure('CC000002-f1', 'High', 'Violent boiling bump splashes raw feed liquid over into clean distillate, or pressure builds inside still.', 'Omitted boiling chips caused superheated flash boiling, or blocked condenser coil/closed receiver trapped vapor pressure.', 'Always keep receiver vented to atmosphere, never fill pot past 2/3, add fresh boiling chips before heating, and ensure downward-sloped vapor path.', ['src-nist-fips180-tn1297-loc'])]
+        [makeFailure('CC000002-f1', 'High', 'Violent boiling bump splashes raw feed liquid over into clean distillate, or pressure builds inside still.', 'There were no boiling stones, the boiler was too full to control the boil, or the outlet was blocked.', 'Add boiling stones before heating, fill the boiler no more than half full, and keep the receiver end open to the air.', ['src-nichols-distillation'])]
       ),
       makeStep('CC000002-s2', 'Discard first foreshots if separating mixtures and stop before boiling dry',
         'Monitor vapor head temperature continuously; when purifying water from brackish/contaminated feeds, discard initial volatile traces if present, collect steady plateau condensate, and shut off heat BEFORE the boiler boils dry so concentrated residues never scorch or crack the vessel.',
-        ['src-who-hwts-2011'],
+        ['src-who-hwts-2011', 'src-nichols-distillation'],
         {
           visual: aiClaim('Distillate remains crystal clear; TDS meter on water distillate drops near 0–10 ppm.', ['src-who-hwts-2011']),
           auditory: aiClaim('Sudden pitch shift to dry crackling warns pot is nearly empty—kill heat immediately.', ['src-who-hwts-2011']),
@@ -587,38 +587,38 @@ export const TRANSPORT_MATERIALS_NODES = [
     title: 'Lactic-Acid Vegetable Fermentation & Vinegar Bio-Preservation',
     epoch: 'Neolithic',
     tags: ['Chemical', 'Agriculture', 'Survival'],
-    sources: ['src-usda-canning-fao-ferment'],
-    summary: 'Preserve fresh vegetables safely without electricity using a 2–5% non-iodized NaCl brine under anaerobic submersion so native Lactobacillus bacteria drive pH strictly below the 4.6 Clostridium botulinum safety threshold, alongside two-stage ethanol-to-acetic vinegar fermentation per USDA and FAO standards.',
+    sources: ['src-nchfp-sauerkraut', 'src-nchfp-safe-canning', 'src-fao-bulletin-134'],
+    summary: 'Preserve shredded cabbage as sauerkraut: mix in salt at 2–2.5% of its weight, keep it below the brine, and let lactic acid bacteria bring it below pH 4.6, the limit above which Clostridium botulinum can grow. Vinegar preserves through acidity too; it is made in two stages, in which yeasts turn sugar into alcohol and Acetobacter, which needs air, turns the alcohol into acetic acid.',
     inputs: [
-      makeResource('G-00094', '1-5', 'kg clean fresh vegetables & 2–5% non-iodized salt', 'Crisp cabbage/cucumbers/carrots paired with pure pickling/sea salt (20–30 g NaCl per kg vegetables) in clean glass/glazed crock.', ['src-usda-canning-fao-ferment']),
+      makeResource('G-00094', '1-5', 'kg shredded cabbage, plus 20–25 g salt per kg', 'Fresh shredded cabbage with canning or pickling salt at 2–2.5% of its weight (20–25 g per kg). This amount is for sauerkraut: follow a tested recipe for any other vegetable, because brined pickles need far more salt.', ['src-fao-bulletin-134', 'src-nchfp-sauerkraut']),
     ],
-    outputs: [makeResource('G-00095', '1-5', 'kg acidified lacto-fermented food (pH < 4.6)', 'Tart, crisp, microbiologically stabilized fermented produce safely below pH 4.6.', ['src-usda-canning-fao-ferment'])],
+    outputs: [makeResource('G-00095', '1-5', 'kg fermented cabbage (pH < 4.6)', 'Fully fermented sauerkraut with a measured pH below 4.6.', ['src-nchfp-sauerkraut', 'src-nchfp-safe-canning'])],
     tools: ['G-00108'],
     steps: [
-      makeStep('CC000004-s1', 'Weigh 2–3% non-iodized salt and submerge solids completely below anaerobic brine',
-        'Weigh cleaned shredded vegetables and mix ~2–2.5% by weight pure non-iodized salt (suppressing spoilage molds while favoring salt-tolerant lactic acid bacteria), pack tightly into a clean glass or lead-free glazed ceramic crock to expel air pockets, and weigh solids permanently below the brine surface with a clean glass weight and airlock lid at ~18–22°C.',
-        ['src-usda-canning-fao-ferment'],
+      makeStep('CC000004-s1', 'Weigh 2–2.5% salt and keep the cabbage below the brine',
+        'Weigh the shredded cabbage and mix in canning or pickling salt at 2–2.5% of its weight (20–25 g per kg). The USDA recipe measures 3 tablespoons for every 5 pounds (2.3 kg). Pack the cabbage firmly into a suitable fermentation container with 4 to 5 inches (10–13 cm) of space above it. If the juice does not cover the cabbage, add boiled and cooled brine made with 1½ tablespoons of salt per quart (0.95 L) of water. Weigh the cabbage down below the brine.',
+        ['src-fao-bulletin-134', 'src-nchfp-sauerkraut'],
         {
-          visual: aiClaim('Brine rises completely above all vegetable bits within hours and emits steady tiny CO2 fermentation bubbles by day 2–4.', ['src-usda-canning-fao-ferment']),
-          olfactory: aiClaim('Aroma shifts from raw vegetable to pleasant tangy lactic-sour pickle scent; putrid rotten smell signals failed spoilage requiring disposal.', ['src-usda-canning-fao-ferment']),
+          visual: aiClaim('Brine covers all of the cabbage, and bubbles show that it is fermenting.', ['src-nchfp-sauerkraut']),
+          olfactory: revisedUnknownClaim('The cited sources give no smell test. If the cabbage smells rotten instead of sour, throw it away.'),
         },
-        [makeFailure('CC000004-f1', 'High', 'Fuzzy white/colored surface mold develops across floating shreds.', 'Vegetables floated above the liquid brine into oxygenated air or salt concentration fell below ~1.5–2%.', 'Keep 100% of solid bits submerged under clean brine with a non-reactive weight and airlock; discard visibly spoiled batches.', ['src-usda-canning-fao-ferment'])]
+        [makeFailure('CC000004-f1', 'High', 'Scum or mold forms on the surface, or the cabbage spoils.', 'Cabbage stood above the brine, or there was too little salt, which upsets the normal sequence of fermentation.', 'Keep all of the cabbage below the brine, check it 2 to 3 times a week and remove scum as it forms, and never cut back the salt. Throw away any batch with mold.', ['src-nchfp-sauerkraut', 'src-fao-bulletin-134'])]
       ),
-      makeStep('CC000004-s2', 'Verify acidification pH < 4.6 (target ~3.4–4.0) before cold storage',
-        'Allow active lactic fermentation to run ~1–3 weeks at ~18–22°C until bubbling slows, verify brine acidity with calibrated pH strips or meter strictly below pH 4.6 (USDA critical Clostridium botulinum toxin barrier, typical sauerkraut reaches pH 3.5–3.8), then transfer to cool cellar storage.',
-        ['src-usda-canning-fao-ferment'],
+      makeStep('CC000004-s2', 'Ferment until bubbling stops, then check that the pH is below 4.6',
+        'Keep the container at 70–75°F (21–24°C) for about 3 to 4 weeks, or at 60–65°F (16–18°C) for 5 to 6 weeks, and leave it undisturbed until bubbling stops. Then measure the brine with a calibrated meter or pH strips: it must read below pH 4.6. Keep finished sauerkraut tightly covered in a refrigerator, or can it by a tested recipe.',
+        ['src-nchfp-sauerkraut', 'src-nchfp-safe-canning'],
         {
-          visual: aiClaim('pH indicator paper or calibrated meter reads clearly ≤4.2 (strictly <4.6) and brine turns slightly cloudy-tart without sliminess.', ['src-usda-canning-fao-ferment']),
-          auditory: aiClaim('Fermentation airlock bubbling slows markedly as fermentable sugars exhaust into lactic acid.', ['src-usda-canning-fao-ferment']),
+          visual: aiClaim('The pH reading is clearly below 4.6, with a margin for the error of the strip or meter.', ['src-nchfp-safe-canning']),
+          auditory: aiClaim('Bubbling slows and stops when fermentation is complete.', ['src-nchfp-sauerkraut']),
         },
-        [makeFailure('CC000004-f2', 'Medium', 'Ferment turns overly soft/mushy or stalls before reaching pH 4.6.', 'Ambient temperature exceeded ~27–30°C (softening pectins and favoring off-flavors) or salt was omitted.', 'Ferment around 18–22°C using weighed 2–2.5% salt and discard any batch remaining above pH 4.6.', ['src-usda-canning-fao-ferment'])]
+        [makeFailure('CC000004-f2', 'Medium', 'Sauerkraut turns soft, or fermentation stalls before the pH falls below 4.6.', 'Above 75°F (24°C) sauerkraut may become soft, and below 60°F (16°C) it may not ferment.', 'Ferment at 70–75°F (21–24°C) with salt weighed at 2–2.5%, and throw away any batch that does not fall below pH 4.6.', ['src-nchfp-sauerkraut', 'src-fao-bulletin-134', 'src-nchfp-safe-canning'])]
       ),
     ],
     safety: [
       'CRITICAL BOTULISM & GLAZE SAFETY: Clostridium botulinum thrives in low-acid (pH > 4.6), oxygen-free environments. Always weigh salt accurately, verify final pH < 4.6, NEVER use lead-glazed antique crocks (acid leaches lead), and discard any batch with foul odor, sliminess, or fuzzy mold.',
     ],
-    successCriteria: ['Anaerobic submersion maintained continuously, bubbling completes cleanly at ~18–22°C, and measured final brine pH tests strictly <4.6 (target 3.4–4.0).'],
-    outputSpecification: 'Acidified lacto-fermented produce with logged salt percentage, fermentation temperature/days, and verified final pH.',
+    successCriteria: ['The cabbage stayed below the brine, bubbling has stopped, and the measured final pH is below 4.6.'],
+    outputSpecification: 'Sauerkraut with a record of the cabbage and salt weights, fermentation temperature and days, and the measured final pH.',
     dependencies: [],
   }),
 

@@ -212,7 +212,7 @@ export const AG_COMPUTING_NODES = [
     title: 'Indirect Solar Food Dehydrator & Water Activity (a_w < 0.60) Preservation',
     epoch: 'Industrial',
     tags: ['Agriculture', 'Energy', 'Survival'],
-    sources: ['src-fao-solar-drying', 'src-usda-canning-fao-ferment'],
+    sources: ['src-fao-solar-drying', 'src-nchfp-safe-canning'],
     summary: 'Build and operate an indirect natural-convection solar food dryer that warms air in a blackened glazed collector before passing it upward through shaded slatted food trays, lowering produce water activity (a_w < 0.60) to prevent mold and bacterial spoilage while preserving nutrients per FAO guidelines.',
     inputs: [
       makeResource('G-00127', '1', 'indirect solar collector & multi-tray drying cabinet', 'Glazed dark solar air-heating ramp feeding rising warm airflow (~45–65°C) into an opaque shaded drying box with food-safe mesh trays.', ['src-fao-solar-drying']),
@@ -380,39 +380,39 @@ export const AG_COMPUTING_NODES = [
     title: 'Offline Mesh Networking, SHA-256 Checksums & Long-Term Digital Preservation',
     epoch: 'Information',
     tags: ['Computing', 'Infrastructure'],
-    sources: ['src-nist-fips180-tn1297-loc'],
-    summary: 'Preserve human knowledge archives across decades and disconnected environments using Library of Congress open plain-text UTF-8/JSON formats, NIST FIPS 180-4 SHA-256 integrity manifests, 3-2-1 independent media diversity, and offline peer-to-peer mesh distribution.',
+    sources: ['src-loc-sustainability-factors', 'src-nist-fips-180-4', 'src-uscert-backup-2012', 'src-cci-note-19-1', 'src-linux-wireless-80211s', 'src-kiwix-hotspot'],
+    summary: 'Keep a knowledge archive readable and intact for decades: store it in openly documented text formats, record a SHA-256 checksum for every file, keep three copies on two kinds of media with one off-site, and share it over local Wi-Fi where there is no internet.',
     inputs: [
-      makeResource('G-00110', '1', 'plain-text UTF-8/JSON knowledge export & linked media', 'Unencrypted, self-describing UTF-8 JSON/Markdown/CSV/PNG archival bundle without proprietary binary lock-in.', ['src-nist-fips180-tn1297-loc']),
+      makeResource('G-00110', '1', 'plain-text UTF-8/JSON knowledge export & linked media', 'Unencrypted, self-describing archive in openly documented formats that people and programs can read directly.', ['src-loc-sustainability-factors']),
     ],
-    outputs: [makeResource('G-00110', '3', '3-2-1 SHA-256 verified archival replicas', 'Three independent copies across at least two distinct physical media types with verified FIPS 180-4 checksums.', ['src-nist-fips180-tn1297-loc'])],
+    outputs: [makeResource('G-00110', '3', '3-2-1 SHA-256 verified archival replicas', 'Three copies on at least two kinds of storage media, one of them off-site, each compared with its SHA-256 checksums.', ['src-uscert-backup-2012', 'src-cci-note-19-1', 'src-nist-fips-180-4'])],
     tools: ['G-00109'],
     steps: [
       makeStep('SB000001-s1', 'Normalize to open self-describing formats and generate FIPS 180-4 SHA-256 manifests',
-        'Export knowledge records into open, documented, unencrypted UTF-8 JSON/Markdown/CSV alongside formal JSON Schema definitions (following Library of Congress format sustainability factors: disclosure, adoption, transparency, self-documentation), and compute cryptographic SHA-256 digests (FIPS 180-4) for every file in a signed/retained manifest.',
-        ['src-nist-fips180-tn1297-loc'],
+        'Export the records to openly documented, unencrypted text formats such as UTF-8 JSON, together with a description of their structure. The Library of Congress judges formats by seven factors, among them disclosure, adoption, transparency and self-documentation. Compute a SHA-256 digest (FIPS 180-4) for every file and keep the list with the archive.',
+        ['src-loc-sustainability-factors', 'src-nist-fips-180-4'],
         {
-          visual: aiClaim('Checksum verification tool outputs 100% OK match across every file in the manifest with zero unreadable filenames.', ['src-nist-fips180-tn1297-loc']),
+          visual: aiClaim('The checksum tool reports a match for every file in the list.', ['src-nist-fips-180-4']),
           tactile: unknownClaim('Silent digital bit-rot cannot be detected by human senses; always verify via cryptographic hash comparison.'),
         },
-        [makeFailure('SB000001-f1', 'High', 'Archive becomes unreadable 10 years later due to proprietary app retirement or silent flash bit-rot.', 'Files relied on proprietary binary databases or sat unpowered on degrading flash NAND cells without checksums.', 'Store canonical knowledge in plain UTF-8 text + open standard schemas and periodically scrub SHA-256 hashes against independent replicas.', ['src-nist-fips180-tn1297-loc'])]
+        [makeFailure('SB000001-f1', 'High', 'Years later the archive cannot be read, or files have changed without anyone noticing.', 'The files needed one undocumented program, or nobody compared them with stored checksums.', 'Keep the master copy in openly documented text formats, and compare every copy with its SHA-256 checksums at regular intervals.', ['src-loc-sustainability-factors', 'src-nist-fips-180-4'])]
       ),
       makeStep('SB000001-s2', 'Replicate on 3-2-1 diverse media and serve over offline mesh / local Wi-Fi',
-        'Maintain at least 3 copies on 2 distinct media types (e.g., mirrored SSD/HDD plus write-once archival inorganic optical M-DISC) with 1 off-site copy; deploy an offline peer-to-peer local Wi-Fi portal or LoRa/802.11s mesh node verifying SHA-256 manifests automatically on transfer.',
-        ['src-nist-fips180-tn1297-loc'],
+        'Keep three copies on two kinds of media, with one copy off-site. Recordable discs differ widely: the Canadian Conservation Institute gives an average life of more than 100 years for CD-Rs with phthalocyanine dye and a gold layer, but 5 to 10 years for recordable Blu-ray discs. To share the archive without the internet, run a Wi-Fi hotspot that serves it to a web browser, or join several nodes in an 802.11s mesh, which needs no access point or cables. Compare checksums after every transfer.',
+        ['src-uscert-backup-2012', 'src-cci-note-19-1', 'src-kiwix-hotspot', 'src-linux-wireless-80211s', 'src-nist-fips-180-4'],
         {
-          visual: aiClaim('Offline client devices resolve the local archive portal and complete SHA-256 verified sync with zero internet uplink.', ['src-nist-fips180-tn1297-loc']),
+          visual: aiClaim('A phone or laptop opens the archive in its web browser over the local Wi-Fi, with no internet connection.', ['src-kiwix-hotspot']),
           auditory: unknownClaim('No auditory cue indicates archival bit integrity; rely strictly on automated read-back and SHA-256 verification.'),
         },
-        [makeFailure('SB000001-f2', 'Medium', 'Two backup drives fail simultaneously from one surge or local disaster.', 'All copies sat on the same desk or plugged into the same ungrounded USB/power hub.', 'Keep at least one archival replica physically detached off-site in a cool, dry, ESD/magnetic-safe container and run periodic restore drills.', ['src-nist-fips180-tn1297-loc'])]
+        [makeFailure('SB000001-f2', 'Medium', 'One event, such as a power surge or a fire, destroys every copy.', 'All copies were kept in the same place or on the same kind of media.', 'Keep at least one copy off-site and use two kinds of media. Store discs at 20–50% relative humidity and no warmer than 23°C.', ['src-uscert-backup-2012', 'src-cci-note-19-1'])]
       ),
     ],
     safety: [
       'Never encrypt long-term public-interest archives with single-person keys lacking documented key escrow/recovery—lost keys equal permanent data loss.',
       'Do not treat cloud-sync folders (such as OneDrive) or single flash drives as complete archival backups.',
     ],
-    successCriteria: ['Archive passes full SHA-256 verification across 3-2-1 media copies and restores cleanly onto an air-gapped offline client machine.'],
-    outputSpecification: 'Self-documented UTF-8 archive + JSON Schema + SHA256SUMS manifest replicated across diverse offline media.',
+    successCriteria: ['Archive passes full SHA-256 verification across 3-2-1 media copies and restores cleanly onto an offline client machine.'],
+    outputSpecification: 'Self-documented text archive with a description of its structure and a SHA-256 checksum list, copied to different kinds of offline media.',
     dependencies: [],
   }),
 

@@ -127,7 +127,7 @@ test('publication exports omit local check history and suppress disputed confirm
 
 test('source usage counts the latest node and glossary claims and recognises identifiers', async () => {
   const { vault } = JSON.parse(await readFile(new URL('../data/human-vault-knowledge-base.json', import.meta.url), 'utf8'));
-  assert.equal(vault.sources.filter(hasDoiOrIsbn).length, 16);
+  assert.equal(vault.sources.filter(hasDoiOrIsbn).length, 21);
   const usage = sourceUsage(vault);
   const uses = usage.get('src-who-hwts-2011');
   assert.ok(uses.some(use => use.kind === 'node'));

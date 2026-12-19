@@ -7,7 +7,7 @@ export const HEALTH_POWER_NODES = [
     title: 'Reduced-Osmolarity Oral Rehydration Solution (ORS)',
     epoch: 'Information',
     tags: ['Chemical', 'Survival'],
-    sources: ['src-who-unicef-ors', 'src-who-hwts-2011'],
+    sources: ['src-who-unicef-ors', 'src-mnch-ors-manual', 'src-canada-ors', 'src-who-hwts-2011'],
     summary: 'Prepare the WHO/UNICEF reduced-osmolarity oral rehydration solution (~245 mOsm/L) using precise masses of sodium chloride, anhydrous glucose, potassium chloride, and trisodium citrate in 1 liter of safe drinking water to treat dehydration via sodium-glucose cotransport.',
     inputs: [
       makeResource('G-00028', '1.0', 'liter disinfected drinking water', 'Boiled-and-cooled, SODIS-treated, or properly chlorinated safe water at room temperature.', ['src-who-unicef-ors', 'src-who-hwts-2011']),
@@ -26,8 +26,8 @@ export const HEALTH_POWER_NODES = [
         [makeFailure('CA000002-f1', 'High', 'Mixing ORS into contaminated untreated water transmits secondary waterborne pathogens.', 'Skipping boiling, chlorination, or SODIS pre-treatment before mixing.', 'Always disinfect water first and wash mixing utensils thoroughly with safe water and soap.', ['src-who-hwts-2011'])]
       ),
       makeStep('CA000002-s2', 'Dissolve exact salt-glucose ratio completely and discard after 24 hours',
-        'Stir the full pre-measured WHO/UNICEF ORS packet (or precision-weighed 2.6 g NaCl + 13.5 g glucose + 1.5 g KCl + 2.9 g trisodium citrate) until completely dissolved with zero undissolved crystals; administer in frequent small sips and discard unused solution after 24 hours.',
-        ['src-who-unicef-ors'],
+        'Stir the full pre-measured WHO/UNICEF ORS packet (or precision-weighed 2.6 g NaCl + 13.5 g glucose + 1.5 g KCl + 2.9 g trisodium citrate) until completely dissolved with zero undissolved crystals; administer in frequent small sips and discard any solution left 24 hours after mixing.',
+        ['src-who-unicef-ors', 'src-mnch-ors-manual'],
         {
           visual: aiClaim('Solution turns completely clear with zero crystalline residue settled at the vessel bottom.', ['src-who-unicef-ors']),
           olfactory: unknownClaim('Properly prepared ORS is virtually odorless; sour or fermented smell indicates bacterial contamination requiring immediate disposal.'),
@@ -37,7 +37,7 @@ export const HEALTH_POWER_NODES = [
     ],
     safety: [
       'CRITICAL MEDICAL CAUTION: Inaccurate homemade salt dosing can cause dangerous hypernatremia (especially in infants). Never boil prepared ORS after mixing, and seek urgent professional medical care for persistent vomiting, lethargy, bloody stool, or inability to drink.',
-      'Discard any reconstituted ORS kept longer than 24 hours (or 12 hours unrefrigerated in hot climates) to avoid bacterial proliferation in the glucose solution.',
+      'Discard any ORS left 24 hours after mixing, the limit that ORS packets should state. Without a refrigerator, mix smaller amounts more often: the Government of Canada is stricter and advises discarding ORS after 12 hours at room temperature.',
     ],
     successCriteria: ['Exact 1 L volume dissolved completely with zero sediment, producing ~245 mOsm/L solution administered cleanly within 24 hours.'],
     outputSpecification: '1.0 L WHO/UNICEF reduced-osmolarity ORS (Na+ 75 mmol/L, Cl- 65 mmol/L, glucose 75 mmol/L, K+ 20 mmol/L, citrate 10 mmol/L).',

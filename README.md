@@ -18,8 +18,8 @@ Choose **Revision details** in the reader to see which records depend on this on
 
 | Edition | Bundled nodes | Glossary terms | Cited sources | Related standards | Total sources |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [GitHub Pages demo](https://kenvesul.github.io/human-vault-project/) | 26 | 51 | 31 | 18 | 49 |
-| Local app | 65 | 136 | 55 | 23 | 78 |
+| [GitHub Pages demo](https://kenvesul.github.io/human-vault-project/) | 26 | 51 | 47 | 18 | 65 |
+| Local app | 65 | 136 | 76 | 23 | 99 |
 
 The demo omits [39 safety-critical nodes](App/demo/excluded-nodes.json), chosen with the written checklist in that file, and includes the terms and sources used by the remaining nodes, plus their related international standards. The [Pages workflow](.github/workflows/pages.yml) runs [CI](.github/workflows/ci.yml) and verifies the filtered data before deploying each push to `main`. CI checks both editions in Chromium.
 
@@ -29,9 +29,9 @@ Choose **Back up / import → Test a restore** to [check a saved backup](App/REA
 
 ## Status
 
-Version 0.2.0 uses workspace schema 2. All 1,422 claims in the full collection are AI drafts marked `ai-inferred`: 1,385 at `low` confidence and 37 explicit unknowns. **No claim has been accepted by a named human reviewer yet.** Acceptance is one claim at a time, with a note on what the reviewer checked.
+Version 0.2.0 uses workspace schema 2. All 1,422 claims in the full collection are AI drafts marked `ai-inferred`: 1,381 at `low` confidence and 41 explicit unknowns. Each one names its author as "AI draft, sources not checked". **No claim has been accepted by a named human reviewer yet.** Acceptance is one claim at a time, with a note on what the reviewer checked.
 
-Twelve DOIs and three of four ISBNs match their Crossref and Open Library records, after seven source records were corrected in December 2026; the fourth ISBN's year disagrees with the catalogue. **No source has yet been opened and checked by a person.** International standards (ISO, IEC, EN) are listed first, beside the US sources they parallel; no claim cites them until a reviewer has read them. The app marks each one "Citation not yet checked by a person" until someone records that check. See the [source check report](App/docs/SOURCE_CHECK.md), the [review policy](FOUNDATION.md) and the [ten-topic pilot](App/docs/CONTENT_PILOT.md).
+All 16 DOIs and four of five ISBNs match their Crossref and Open Library records, after seven source records were corrected in December 2026; the fifth ISBN's year disagrees with the catalogue. On 19 December, 22 better-matched sources replaced citations that did not fit their topic in seven records; an AI assistant read them, so they still need a person. **No source has yet been opened and checked by a person.** International standards (ISO, IEC, EN) are listed first, beside the US sources they parallel; no claim cites them until a reviewer has read them. The app marks each one "Citation not yet checked by a person" until someone records that check. See the [source check report](App/docs/SOURCE_CHECK.md), the [review policy](FOUNDATION.md) and the [ten-topic pilot](App/docs/CONTENT_PILOT.md).
 
 From **Cited sources**, choose **View in Sources** to inspect a citation and the records that use it. The local app lets you [record a source check](App/README.md#check-an-existing-citation) or flag a discrepancy without changing the original citation. Local check histories stay in the workspace and its backups. Accepting a claim requires a separate review.
 

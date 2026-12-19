@@ -67,7 +67,7 @@ export const INTERNATIONAL_STANDARDS = [
     url: 'https://www.iso.org/standard/67116.html',
     authors: 'ISO/IEC JTC 1/SC 27',
     locator: 'ISO/IEC 10118-3:2018, edition 4 (confirmed 2024)',
-    counterpartOf: ['src-nist-fips180-tn1297-loc'],
+    counterpartOf: ['src-nist-fips180-tn1297-loc', 'src-nist-fips-180-4'],
     notes: 'Specifies dedicated hash-functions, including the SHA-2 family to which SHA-256 belongs. Parallels FIPS 180-4.',
   }),
   standard({
@@ -76,7 +76,7 @@ export const INTERNATIONAL_STANDARDS = [
     url: 'https://www.iso.org/standard/87471.html',
     authors: 'ISO/TC 20/SC 13 (with CCSDS)',
     locator: 'ISO 14721:2025, edition 3',
-    counterpartOf: ['src-nist-fips180-tn1297-loc'],
+    counterpartOf: ['src-nist-fips180-tn1297-loc', 'src-loc-sustainability-factors'],
     notes: 'Reference model for archives that preserve information for a designated community: ingest, storage, data management and access. Parallels the Library of Congress digital-preservation guidance.',
   }),
 
