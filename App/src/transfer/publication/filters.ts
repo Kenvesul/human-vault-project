@@ -48,6 +48,11 @@ export function sanitizeReviewForPublication(review: ReviewRecord, options: Publ
   if (options.redactPersonalIdentifiers) {
     if (copy.reviewer.trim()) copy.reviewer = '[Redacted reviewer]';
     delete copy.orcid;
+    // Free text about the reviewer or the setting can identify a person as surely as a name.
+    // Placeholders show that the original record had an entry. Measurements stay: they are the evidence.
+    for (const field of ['qualification', 'notes', 'conditions', 'deviations'] as const) {
+      if (copy[field].trim()) copy[field] = `[Redacted ${field}]`;
+    }
   }
   return copy;
 }

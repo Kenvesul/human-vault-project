@@ -137,7 +137,7 @@ AI-drafted claims stay pending until a named person accepts them. Open the recor
 
 When an older backup carries a reviewer’s name onto changed text or changed context, the claim stays pending through unrelated edits. A new acceptance applies only to the claims the reviewer selected. Older records without a distinct decision may need a fresh review from the same person.
 
-Full backups include acceptance notes. In **FAIR Publication Export**, selecting **Redact personal names & ORCID iDs** also excludes source notes and revision change notes, which can identify reviewers. Inspect the remaining text and links for identifying details before sharing.
+Full backups include acceptance notes. In **FAIR Publication Export**, selecting **Redact personal names & ORCID iDs** also excludes source notes and revision change notes, and replaces the qualifications, notes, conditions and deviations in review records, because any of these can identify a reviewer. Measurements and uncertainty stay. Inspect the remaining text and links for identifying details before sharing.
 
 Badges do not authenticate researchers, verify the linked evidence, certify safety, or establish general validity. New content revisions do not inherit approvals. AI-derived claims retain their origin and model provenance after human acceptance; there is no AI generation service in the application. Genesis requires actual human authorship; setting an origin field is not proof that this requirement was met.
 
@@ -152,7 +152,7 @@ Badges do not authenticate researchers, verify the linked evidence, certify safe
 
 The version-2 JSON envelope includes all node and glossary revisions (including archived and rejected records), sources, source checks, reviews, graph positions, workspace metadata, and newly computed structural diagnostics. It excludes unsaved forms, external videos/documents/evidence files, browser caches, and temporary UI preferences. Linked resources remain links; preserve permitted external evidence separately. The JSON is plain text, not an encrypted backup or a public/redacted publication export.
 
-Browser records live in IndexedDB, **not in the project folder**. Synchronizing the project folder (for example with a cloud-sync service) does not synchronize or back up its browser workspace. Storage belongs to the browser profile and origin (scheme, hostname, and port). Another browser, private window, `localhost`, or different port can therefore show an empty workspace. Clearing site data, deleting the profile, or storage eviction can remove it.
+Browser records live in IndexedDB, **not in the project folder**. Synchronizing the project folder (for example with a cloud-sync service) does not synchronize or back up its browser workspace. Storage belongs to the browser profile and origin (scheme, hostname, and port). Another browser, private window, `localhost`, or different port can therefore show an empty workspace. Clearing site data, deleting the profile, or storage eviction can remove it. After the first save in each visit, the local app asks the browser to protect its storage from eviction. The browser can refuse, so keep downloading backups.
 
 ### Test a restore
 

@@ -79,7 +79,7 @@ export default function PublicationExport({ vault, setSuccess, setError }: Expor
               if (e.target.checked) setPubIncludePrivateNotes(false);
             }} /> Redact personal names &amp; ORCID iDs</label>
             <label className="check-label"><input type="checkbox" disabled={pubRedactPersonal} checked={pubIncludePrivateNotes} onChange={e => setPubIncludePrivateNotes(e.target.checked)} /> Include source notes &amp; change notes</label>
-            {pubRedactPersonal && <small className="muted">Redaction omits these notes because they can identify reviewers.</small>}
+            {pubRedactPersonal && <small className="muted">Redaction omits these notes, and the qualifications, notes, conditions and deviations in reviews, because they can identify reviewers.</small>}
             <label className="check-label"><input type="checkbox" checked={pubIncludeEvidenceUrls} onChange={e => setPubIncludeEvidenceUrls(e.target.checked)} /> Include review evidence URLs</label>
           </div>
         </div>

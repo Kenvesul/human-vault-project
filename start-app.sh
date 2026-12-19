@@ -126,7 +126,8 @@ fi
 NEEDS_BUILD=0
 if [[ "$REBUILD" -eq 1 || ! -f "dist/index.html" || ! -f "dist/sw.js" ]]; then
   NEEDS_BUILD=1
-elif [[ -n "$(find src public index.html package.json -type f -newer dist/sw.js 2>/dev/null)" ]]; then
+# Everything the build reads: code, the bundled data and schemas, the build scripts and their settings.
+elif [[ -n "$(find src public data schema scripts index.html package.json package-lock.json vite.config.ts tsconfig*.json -type f -newer dist/sw.js 2>/dev/null)" ]]; then
   NEEDS_BUILD=1
 fi
 

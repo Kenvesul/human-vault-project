@@ -8,6 +8,7 @@ import {
   MAX_IMPORT_BYTES,
   prepareImport,
   previewImportSession,
+  previewPublicationExport,
   serializeBackup,
   serializePublicationExport,
 } from '../src/transfer.ts';
@@ -53,6 +54,36 @@ test('redacted publication cannot leak reviewer names or ORCID through saved acc
     if (publicationVersion === 2) assert.equal(JSON.parse(json).privacy.includePrivateNotes, false);
   }
   assert.ok(serializeBackup(vault).includes(note));
+});
+
+test('redaction covers the free text in review records and keeps the evidence', () => {
+  const vault = makeInitialVault();
+  const personal = {
+    qualification: 'Head potter at Example Pottery, Exampleton',
+    notes: 'Ask Sam at the studio',
+    conditions: 'Kiln behind the Example family house',
+    deviations: 'Sam used a borrowed wheel',
+  };
+  Object.assign(vault.reviews[0], personal, { measurements: '950 °C, 3 firings', uncertainty: '± 10 °C', evidenceUrl: 'https://example.org/sam' });
+  for (const publicationVersion of [1, 2]) {
+    const plain = JSON.parse(serializePublicationExport(vault, { publicationVersion })).reviews[0];
+    for (const [field, value] of Object.entries(personal)) assert.equal(plain[field], value);
+
+    const json = serializePublicationExport(vault, { publicationVersion, redactPersonalIdentifiers: true });
+    for (const value of Object.values(personal)) assert.ok(!json.includes(value), value);
+    const redacted = JSON.parse(json).reviews[0];
+    for (const field of Object.keys(personal)) assert.equal(redacted[field], `[Redacted ${field}]`);
+    assert.equal(redacted.measurements, '950 °C, 3 firings');
+    assert.equal(redacted.uncertainty, '± 10 °C');
+    assert.equal(redacted.outcome, 'changes-requested');
+    assert.equal(redacted.evidenceUrl, '');
+  }
+  const disclosures = options => previewPublicationExport(vault, { redactPersonalIdentifiers: true, ...options }).disclosures.join(' ');
+  assert.match(disclosures({ includeEvidenceUrls: true }), /may lead to a reviewer/);
+  assert.doesNotMatch(disclosures({}), /may lead to a reviewer/);
+  // An empty field stays empty, so a redacted record does not suggest an entry that never existed.
+  vault.reviews[0].conditions = '';
+  assert.equal(JSON.parse(serializePublicationExport(vault, { redactPersonalIdentifiers: true })).reviews[0].conditions, '');
 });
 
 test('backup roundtrip retains all content and includes freshly computed validation', () => {

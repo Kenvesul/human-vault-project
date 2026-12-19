@@ -4,7 +4,7 @@
 
 ## What to do before accepting a Codex change
 
-1. **Keep a recovery point.** In the local app, use **Back up / import → Download JSON**, then **Test a restore** with the downloaded file. Keep an earlier verified backup and the same normal browser profile and URL (`http://127.0.0.1:4173/`). A Git commit does not back up browser data. Don't clear site data to test a backup.
+1. **Keep a recovery point.** In the local app, use **Back up / import → Download JSON**, then **Test a restore** with the downloaded file. Keep an earlier verified backup and the same normal browser profile and URL (`http://127.0.0.1:4173/`). A Git commit does not back up browser data. Keep the repository in an ordinary local folder, not one synced by OneDrive or Google Drive, which can damage `.git`. Don't clear site data to test a backup.
 2. **Give Codex one outcome.** Name the symptom, one visible pass/fail check, and what must not change. Use a separate branch and synthetic records for tests. Don't bundle a feature, a refactor and a data change in the same review.
 3. **Require evidence, not “done.”** From `App`, run `npm.cmd run check:release` on Node 24 with Chrome installed. Read the first failed stage; do not merge because the build alone passed. Ask Codex for the exact command, result, files touched, anything untested and the rollback step. See [setup and tests](App/README.md).
 4. **Try one action yourself.** In a disposable browser profile, verify the behavior that changed. For storage work, use a synthetic record with two revisions; confirm both survive the restore. For demo work, confirm the draft notice and read-only review controls. Never use a personal backup as a public test fixture.

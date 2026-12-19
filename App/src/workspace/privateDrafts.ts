@@ -27,11 +27,13 @@ export function readStoredPrivateDraft(workspaceId: string): StoredPrivateDraft 
   }
 }
 
-export function writeStoredPrivateDraft(data: StoredPrivateDraft | null, workspaceId: string) {
+/** Returns false when the browser refused the write, so the caller can say the draft is not kept. */
+export function writeStoredPrivateDraft(data: StoredPrivateDraft | null, workspaceId: string): boolean {
   try {
     if (!data) window.localStorage.removeItem(privateDraftKey(workspaceId));
     else window.localStorage.setItem(privateDraftKey(workspaceId), JSON.stringify(data));
+    return true;
   } catch {
-    // Ignore private storage quota issues without breaking editing.
+    return false;
   }
 }

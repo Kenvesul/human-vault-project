@@ -42,6 +42,13 @@ export default function App() {
   const [restoredDraft, setRestoredDraft] = useState<{ creating: boolean; baseNodeId: string | null; draft: VaultNode } | null>(null);
   const [parkedDraft, setParkedDraft] = useState<StoredPrivateDraft | null>(null);
   const [editorEpoch, setEditorEpoch] = useState(0);
+  const [draftNotKept, setDraftNotKept] = useState(false);
+
+  // Editing continues either way, but the author must know when a closed tab would lose the draft.
+  function storePrivateDraft(data: StoredPrivateDraft | null, workspaceId: string) {
+    const written = writeStoredPrivateDraft(data, workspaceId);
+    setDraftNotKept(Boolean(data) && !written);
+  }
 
   const [backup, setBackup] = useState(false);
   const [pausedImport, setPausedImport] = useState<PausedImportState | null>(null);
@@ -70,7 +77,7 @@ export default function App() {
     setPendingLink(null);
     // A pending or parked draft belongs to the recovery prompt until it is explicitly handled.
     if (dirtyRef.current && page === 'explore' && vaultRef.current && !parkedDraft && !recoverablePrivateDraft) {
-      writeStoredPrivateDraft(null, vaultRef.current.workspaceId);
+      storePrivateDraft(null, vaultRef.current.workspaceId);
     }
     setDraft(null);
     setRestoredDraft(null);
@@ -128,7 +135,7 @@ export default function App() {
     setSelection({ id: node.id, version: null });
     setDraft(null);
     setRestoredDraft(null);
-    if (vaultRef.current && !parkedDraft && !recoverablePrivateDraft) writeStoredPrivateDraft(null, vaultRef.current.workspaceId);
+    if (vaultRef.current && !parkedDraft && !recoverablePrivateDraft) storePrivateDraft(null, vaultRef.current.workspaceId);
     setNotice(`Saved ${node.id}, version ${node.version}.`);
   }
 
@@ -247,7 +254,7 @@ export default function App() {
       draft: activeDraft,
     };
     setParkedDraft(parked);
-    writeStoredPrivateDraft(parked, vault.workspaceId);
+    storePrivateDraft(parked, vault.workspaceId);
     // Deliberately clear the active form state so user can author a Source or Glossary term without losing the parked node.
     setDraft(null);
     setRestoredDraft(null);
@@ -356,9 +363,14 @@ export default function App() {
           onDiscard={() => {
             if (parkedDraft) setParkedDraft(null);
             else setRecoverablePrivateDraft(null);
-            writeStoredPrivateDraft(null, vault.workspaceId);
+            storePrivateDraft(null, vault.workspaceId);
           }}
         />
+        {draftNotKept && (
+          <div role="alert" className="banner warning">
+            This browser could not keep a copy of your node draft, so your latest edits exist only in this tab. Save the node before you close or reload it.
+          </div>
+        )}
         {returnToCuration && page !== 'reviews' && (
           <div role="status" className="banner success">
             <span>Viewing a record from the review dashboard.</span>
@@ -429,7 +441,7 @@ export default function App() {
                       onDraftChange={activeDraft => {
                         if (!vaultRef.current || parkedDraft || recoverablePrivateDraft) return;
                         if (activeDraft) {
-                          writeStoredPrivateDraft({
+                          storePrivateDraft({
                             workspaceId: vaultRef.current.workspaceId,
                             creating: Boolean(draft) || Boolean(restoredDraft?.creating),
                             baseRevisionId: latestSelected.revisionId,
@@ -438,7 +450,7 @@ export default function App() {
                             draft: activeDraft,
                           }, vaultRef.current.workspaceId);
                         } else {
-                          writeStoredPrivateDraft(null, vaultRef.current.workspaceId);
+                          storePrivateDraft(null, vaultRef.current.workspaceId);
                         }
                       }}
                       onParkDraft={parkedDraft || recoverablePrivateDraft ? undefined : handleParkDraft}

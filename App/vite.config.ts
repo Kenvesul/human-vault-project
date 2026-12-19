@@ -2,6 +2,7 @@ import { defineConfig, type Connect } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { referencePack } from './scripts/reference-pack.ts'
+import { contentSecurityPolicy } from './scripts/content-security-policy.ts'
 import { demoBase, demoOutDir } from './scripts/demo-config.ts'
 import { readServedFile, servedFiles } from './scripts/served-files.ts'
 
@@ -40,6 +41,14 @@ export default defineConfig(({ mode, command }) => {
         generateBundle() {
           for (const fileName of Object.keys(servedFiles)) this.emitFile({ type: 'asset', fileName, source: contents(fileName) })
         },
+      },
+      {
+        name: 'human-vault-content-security-policy',
+        // The dev server needs inline scripts for hot reload.
+        apply: 'build',
+        transformIndexHtml: () => [
+          { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: contentSecurityPolicy }, injectTo: 'head-prepend' },
+        ],
       },
     ],
   }

@@ -8,7 +8,7 @@ import { makeInitialVault } from '../seed';
 import { convertOversizedBackupToMultipart, inspectBackupSize, verifyBackupExport } from '../transfer';
 import { readStoredPrivateDraft, type StoredPrivateDraft } from './privateDrafts';
 
-const DATABASE_NAME = IS_DEMO ? 'human-vault-demo' : 'human-vault';
+export const DATABASE_NAME = IS_DEMO ? 'human-vault-demo' : 'human-vault';
 
 export interface RecoveryInfo {
   checked: boolean;
@@ -32,6 +32,7 @@ export function useWorkspace() {
   const repo = useRef<IndexedDBRepository | null>(null);
   const channel = useRef<BroadcastChannel | null>(null);
   const saving = useRef(false);
+  const askedToPersist = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [stale, setStale] = useState(false);
@@ -134,6 +135,12 @@ export function useWorkspace() {
       setVault(saved);
       setStale(false);
       channel.current?.postMessage({ revision: saved.revision });
+      // Browsers may clear ordinary site data when space runs low. Ask once there is work worth keeping.
+      // The browser decides, and can refuse, so this does not replace downloaded backups.
+      if (!IS_DEMO && !askedToPersist.current) {
+        askedToPersist.current = true;
+        void navigator.storage?.persist?.().catch(() => undefined);
+      }
       return saved;
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Save failed. Your previous archive is unchanged.';
