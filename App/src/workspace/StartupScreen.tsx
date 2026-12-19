@@ -8,9 +8,10 @@ interface Props {
   error: string;
   recoveryInfo: RecoveryInfo;
   downloadRecovery: (multipart?: boolean) => Promise<void>;
+  downloadRawWorkspace: () => void;
 }
 
-export default function StartupScreen({ error, recoveryInfo, downloadRecovery }: Props) {
+export default function StartupScreen({ error, recoveryInfo, downloadRecovery, downloadRawWorkspace }: Props) {
   const [testing, setTesting] = useState(false);
   return (
     <main className="loading-screen">
@@ -32,6 +33,11 @@ export default function StartupScreen({ error, recoveryInfo, downloadRecovery }:
                   {recoveryInfo.error || 'No previous committed recovery snapshot exists in this browser database. Restore from an external JSON backup in a fresh profile.'}
                 </p>
               )}
+              {recoveryInfo.rawJson && (
+                <p className="muted">
+                  Your latest saved data is still in this browser, but it did not pass the checks above. Download the raw data first and keep it safe. It can be imported once the values named in the error are corrected.
+                </p>
+              )}
             </div>
           )}
           <div className="row">
@@ -39,6 +45,9 @@ export default function StartupScreen({ error, recoveryInfo, downloadRecovery }:
             <button className="button secondary" disabled={!recoveryInfo.available} onClick={() => void downloadRecovery()}>
               Download recovery snapshot
             </button>
+            {recoveryInfo.rawJson && (
+              <button className="button secondary" onClick={downloadRawWorkspace}>Download raw data</button>
+            )}
             {recoveryInfo.exceedsStandard && (
               <button className="button secondary" onClick={() => void downloadRecovery(true)}>
                 Download multipart recovery

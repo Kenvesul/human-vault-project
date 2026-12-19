@@ -21,7 +21,7 @@ Choose **Revision details** in the reader to see which records depend on this on
 | [GitHub Pages demo](https://kenvesul.github.io/human-vault-project/) | 26 | 51 | 31 | 18 | 49 |
 | Local app | 65 | 136 | 55 | 23 | 78 |
 
-The demo omits [39 safety-critical nodes](App/demo/excluded-nodes.json), chosen with the written checklist in that file, and includes the terms and sources used by the remaining nodes, plus their related international standards. The [Pages workflow](.github/workflows/pages.yml) verifies the filtered data before deploying each push to `main`. [CI](.github/workflows/ci.yml) checks both editions in Chromium.
+The demo omits [39 safety-critical nodes](App/demo/excluded-nodes.json), chosen with the written checklist in that file, and includes the terms and sources used by the remaining nodes, plus their related international standards. The [Pages workflow](.github/workflows/pages.yml) runs [CI](.github/workflows/ci.yml) and verifies the filtered data before deploying each push to `main`. CI checks both editions in Chromium.
 
 Both editions are single-user apps. Records stay in IndexedDB in the current browser profile. The demo and the PC app have separate workspaces. Use a JSON backup to transfer records between them.
 

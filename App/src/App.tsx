@@ -28,7 +28,7 @@ const loadingPanel = <div className="lazy-loading" role="status"><LoaderCircle s
 export default function App() {
   const {
     vault, vaultRef, saving, busy, stale, error, setError, commit, reloadWorkspace,
-    recoveryInfo, downloadRecovery, recoverablePrivateDraft, setRecoverablePrivateDraft,
+    recoveryInfo, downloadRecovery, downloadRawWorkspace, recoverablePrivateDraft, setRecoverablePrivateDraft,
   } = useWorkspace();
   const { sourceChecks, tiers, pendingReviewCount, pendingNodeIds, allNodes, nodes, termCount, consistent } = useWorkspaceSummary(vault);
   const packRequestSeq = useRef(0);
@@ -313,7 +313,7 @@ export default function App() {
     else void loadReferenceKnowledgeBase({ id, version: null });
   }
 
-  if (!vault) return <StartupScreen error={error} recoveryInfo={recoveryInfo} downloadRecovery={downloadRecovery} />;
+  if (!vault) return <StartupScreen error={error} recoveryInfo={recoveryInfo} downloadRecovery={downloadRecovery} downloadRawWorkspace={downloadRawWorkspace} />;
 
   return (
     <SourceChecksContext.Provider value={sourceChecks}>

@@ -60,7 +60,7 @@ npm run test:demo
 npm run preview -- --host 127.0.0.1 --port 4174 --strictPort --outDir dist-demo --base /human-vault-project/
 ```
 
-Open [the demo preview](http://127.0.0.1:4174/human-vault-project/). The local demo build writes to `dist-demo` and leaves the full `dist` build alone. The title index, branch counts and downloadable pack all come from [the same filter](scripts/reference-pack.ts). The Pages job in its clean GitHub Actions checkout uses the workflow's `dist` upload path and verifies the filtered file before caching it. The separate CI job runs `npm run test:e2e`, which builds and tests the demo before the full app suite. Use `npm run test:demo` to check just the served demo, warning, mobile layout and offline import.
+Open [the demo preview](http://127.0.0.1:4174/human-vault-project/). The local demo build writes to `dist-demo` and leaves the full `dist` build alone. The title index, branch counts and downloadable pack all come from [the same filter](scripts/reference-pack.ts). The Pages job in its clean GitHub Actions checkout uses the workflow's `dist` upload path and verifies the filtered file before caching it. On a push to `main`, the Pages workflow first runs the CI checks (`npm run check:release`) on the same commit and publishes only if they pass. Pull requests run those checks without publishing. Use `npm run test:demo` to check just the served demo, warning, mobile layout and offline import.
 
 Both editions start with an empty workspace and a short introduction, which can be dismissed. Browse by branch or press `/` to search the preview. Choosing **Load & open** imports the whole bundled collection and opens that node. Once you have records, use **Back up / import → Preview knowledge pack** to review a merge. In the demo, **Back up / import** and **New node** sit in the **Workspace** menu. Browser data does not travel with a Git checkout.
 
@@ -196,9 +196,11 @@ Choose **Test a restore** on the startup error screen. You can test an external 
 
 On the startup error screen, **Download recovery snapshot** attempts to export the previous committed workspace as `human-vault-recovery.json`. This is one prior snapshot, overwritten by later successful saves, including layout saves. It contains no pending form edits and is not a rotating backup archive. On the first successful save there may be no previous snapshot.
 
+**Download raw data** appears when the latest workspace is still in the browser but fails validation. It saves that workspace as `human-vault-raw-workspace.json`, exactly as stored and without any checks. Download it before trying anything else. The app refuses to import the file until the values named in the error are corrected. Keep the original, correct a copy, check it with **Test a restore**, then import it into a fresh browser profile.
+
 If recovery downloads successfully, keep that file outside the browser and restore it into a fresh ordinary browser profile using the drill above. Import cannot merge into a corrupt workspace that fails to load, and importing an older snapshot into a healthy workspace will not undo newer history. Once the new profile is verified, use it as the recovered workspace; preserve the old profile until needed records have been accounted for. **Try again** retries opening storage without deliberately replacing its records.
 
-If recovery is absent or itself invalid, use a previously downloaded valid backup in the fresh profile. Close other Human Vault tabs if storage is blocked, and verify that browser storage is enabled. If all browser data was removed and there is no external backup, the app has no server copy to recover.
+If recovery is absent or itself invalid, use a previously downloaded valid backup or a corrected raw data file in the fresh profile. Close other Human Vault tabs if storage is blocked, and verify that browser storage is enabled. If all browser data was removed and there is no external backup, the app has no server copy to recover.
 
 ## Offline use and application updates
 

@@ -13,7 +13,10 @@
  * person to read it and record verifiedBy / verifiedAt on the source.
  */
 import { readFile, writeFile } from 'node:fs/promises';
+import { basename, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+const APP_DIR = fileURLToPath(new URL('..', import.meta.url));
 
 const STOPWORDS = new Set(['a', 'an', 'and', 'the', 'of', 'in', 'on', 'for', 'to', 'its', 'with', 'by', 'from', 'as', 'at', 'ed', 'nd']);
 
@@ -238,12 +241,24 @@ export function renderReport(rows, { checkedAt, file }) {
   return lines.join('\n');
 }
 
-async function main(argv) {
-  const args = argv.slice(2);
-  const strict = args.includes('--strict');
+export function parseArgs(args) {
   const reportIndex = args.indexOf('--report');
-  const reportPath = reportIndex >= 0 ? args[reportIndex + 1] : null;
-  const file = args.find((arg, index) => !arg.startsWith('--') && index !== reportIndex + 1) ?? new URL('../data/human-vault-knowledge-base.json', import.meta.url).pathname;
+  const isReportPath = (index) => reportIndex >= 0 && index === reportIndex + 1;
+  return {
+    strict: args.includes('--strict'),
+    reportPath: reportIndex >= 0 ? args[reportIndex + 1] : null,
+    file: args.find((arg, index) => !arg.startsWith('--') && !isReportPath(index)) ?? resolve(APP_DIR, 'data/human-vault-knowledge-base.json'),
+  };
+}
+
+/** Name the checked file in the report without exposing folders outside the project. */
+export function reportFileName(file) {
+  const path = relative(APP_DIR, resolve(file));
+  return path.startsWith('..') || isAbsolute(path) ? basename(file) : `App/${path.replaceAll('\\', '/')}`;
+}
+
+async function main(argv) {
+  const { strict, reportPath, file } = parseArgs(argv.slice(2));
   const parsed = JSON.parse(await readFile(file, 'utf8'));
   const sources = (parsed.vault ?? parsed).sources ?? [];
   const rows = await checkSources(sources, (line) => console.log(line));
@@ -251,8 +266,7 @@ async function main(argv) {
   const unchecked = rows.filter((row) => row.result === 'unchecked');
   console.log(`\n${rows.length} sources · ${problems.length} with problems · ${unchecked.length} could not be checked`);
   if (reportPath) {
-    const shownFile = file.includes('/App/') ? `App/${file.split('/App/').pop()}` : file;
-    await writeFile(reportPath, renderReport(rows, { checkedAt: new Date().toISOString().slice(0, 10), file: shownFile }), 'utf8');
+    await writeFile(reportPath, renderReport(rows, { checkedAt: new Date().toISOString().slice(0, 10), file: reportFileName(file) }), 'utf8');
     console.log(`Report written to ${reportPath}`);
   }
   if (strict && problems.length) process.exitCode = 1;

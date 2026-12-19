@@ -20,6 +20,8 @@ export interface RecoveryInfo {
   sha256?: string;
   byteLength?: number;
   exceedsStandard?: boolean;
+  /** The current workspace as stored, without validation. */
+  rawJson?: string;
   error?: string;
 }
 
@@ -59,11 +61,16 @@ export function useWorkspace() {
       } catch (e) {
         if (!active) return;
         setError(e instanceof Error ? e.message : 'Could not open the local archive.');
+        let rawJson: string | undefined;
+        try {
+          const stored = await repository.loadUnchecked();
+          if (stored !== undefined) rawJson = JSON.stringify(stored, null, 2);
+        } catch { /* Storage cannot be read at all, so there is nothing to export. */ }
         try {
           const rec = await repository.loadRecovery();
           if (!active) return;
           if (!rec) {
-            setRecoveryInfo({ checked: true, available: false });
+            setRecoveryInfo({ checked: true, available: false, rawJson });
           } else {
             const info = inspectBackupSize(rec);
             const { sha256 } = verifyBackupExport(rec, info.json);
@@ -77,6 +84,7 @@ export function useWorkspace() {
               sha256,
               byteLength: info.byteLength,
               exceedsStandard: info.exceedsStandardLimit,
+              rawJson,
             });
           }
         } catch (recErr) {
@@ -84,6 +92,7 @@ export function useWorkspace() {
             setRecoveryInfo({
               checked: true,
               available: false,
+              rawJson,
               error: recErr instanceof Error ? recErr.message : 'Recovery snapshot is also unreadable.',
             });
           }
@@ -165,8 +174,12 @@ export function useWorkspace() {
     }
   }
 
+  function downloadRawWorkspace() {
+    if (recoveryInfo.rawJson) downloadJson(recoveryInfo.rawJson, 'human-vault-raw-workspace.json');
+  }
+
   return {
     vault, vaultRef, saving, busy, stale, error, setError, commit, reloadWorkspace,
-    recoveryInfo, downloadRecovery, recoverablePrivateDraft, setRecoverablePrivateDraft,
+    recoveryInfo, downloadRecovery, downloadRawWorkspace, recoverablePrivateDraft, setRecoverablePrivateDraft,
   };
 }

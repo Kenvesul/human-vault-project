@@ -1,12 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   compareWithCrossref,
   compareWithOpenLibrary,
   extractDoi,
   extractIsbn,
   isbnChecksumValid,
+  parseArgs,
   renderReport,
+  reportFileName,
 } from '../scripts/check-sources.mjs';
 
 // Trimmed Crossref records, as returned on 2026-12-16.
@@ -88,4 +93,20 @@ test('compares catalogue records for books and renders a report', () => {
   assert.match(report, /Match: 1 · Mismatch: 0/);
   assert.match(report, /Checked by a named person \(`verifiedBy`\): 0 of 2/);
   assert.match(report, /`src-web`: A web page/);
+});
+
+test('chooses the named file, or the bundled knowledge base when none is named', () => {
+  const bundled = parseArgs([]).file;
+  assert.ok(existsSync(bundled), `${bundled} should exist`);
+  assert.deepEqual(parseArgs(['--report', 'out.md']), { strict: false, reportPath: 'out.md', file: bundled });
+  assert.deepEqual(parseArgs(['my-backup.json']), { strict: false, reportPath: null, file: 'my-backup.json' });
+  assert.deepEqual(parseArgs(['my-backup.json', '--report', 'out.md', '--strict']), { strict: true, reportPath: 'out.md', file: 'my-backup.json' });
+  assert.deepEqual(parseArgs(['--report', 'out.md', 'my-backup.json']), { strict: false, reportPath: 'out.md', file: 'my-backup.json' });
+});
+
+test('names the checked file in the report without exposing personal folders', () => {
+  const app = fileURLToPath(new URL('..', import.meta.url));
+  assert.equal(reportFileName(parseArgs([]).file), 'App/data/human-vault-knowledge-base.json');
+  assert.equal(reportFileName(join(app, 'data', 'other.json')), 'App/data/other.json');
+  assert.equal(reportFileName(resolve(app, '..', '..', 'private-folder', 'my-backup.json')), 'my-backup.json');
 });

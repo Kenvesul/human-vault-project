@@ -4,6 +4,7 @@ import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import { ConflictError, IndexedDBRepository, MemoryRepository } from '../src/repository.ts';
 import { makeInitialVault as makeEmptyVault, makeDemoNodes } from '../src/seed.ts';
 import { emptyClaim } from '../src/domain.ts';
+import { createImportSession } from '../src/transfer.ts';
 
 function makeInitialVault() {
   const vault = makeDemoNodes(makeEmptyVault());
@@ -155,4 +156,37 @@ test('IndexedDB reports unavailable storage instead of silently using memory', a
   const repo = new IndexedDBRepository('unavailable', undefined);
   await assert.rejects(repo.load(), /IndexedDB is unavailable/);
   repo.close();
+});
+
+test('IndexedDB can export a stored workspace that fails validation without changing it', async () => {
+  const factory = new IDBFactory();
+  const repo = new IndexedDBRepository('damaged', factory);
+  try {
+    assert.equal(await repo.loadUnchecked(), undefined);
+    const saved = await repo.save(makeInitialVault(), null);
+    const damaged = structuredClone(saved);
+    const validTags = damaged.nodes[0].tags;
+    damaged.nodes[0].tags = ['Retired tag'];
+    await new Promise((resolve, reject) => {
+      const request = factory.open('damaged', 1);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const transaction = request.result.transaction('snapshots', 'readwrite');
+        for (const key of ['current', 'previous']) transaction.objectStore('snapshots').put(damaged, key);
+        transaction.oncomplete = () => { request.result.close(); resolve(); };
+        transaction.onabort = () => reject(transaction.error);
+      };
+    });
+
+    await assert.rejects(repo.load(), /Cannot load the saved workspace/);
+    await assert.rejects(repo.loadRecovery(), /Cannot load the recovery snapshot/);
+    await assert.rejects(repo.save(nextRevision(saved), saved.revision), /Cannot update the saved workspace/);
+    const raw = await repo.loadUnchecked();
+    assert.deepEqual(raw, damaged);
+
+    // The exported JSON is a raw workspace: the importer accepts it once the bad value is corrected.
+    assert.throws(() => createImportSession(JSON.stringify(raw)), /Cannot import this backup/);
+    raw.nodes[0].tags = validTags;
+    assert.deepEqual(createImportSession(JSON.stringify(raw)).incoming, saved);
+  } finally { repo.close(); }
 });

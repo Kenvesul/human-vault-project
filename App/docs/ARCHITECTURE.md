@@ -121,7 +121,7 @@ A new content revision begins with no review records attached. Neither the local
 
 ## Storage, concurrency, and recovery
 
-`VaultRepository` exposes `load`, `save(next, expectedRevision)`, `loadRecovery`, and `close`. The default IndexedDB database is `human-vault`, version 1, with one `snapshots` object store holding `current` and `previous`. Each value is a complete workspace. The separate schema-2 payload is validated on read and write.
+`VaultRepository` exposes `load`, `save(next, expectedRevision)`, `loadRecovery`, and `close`. `IndexedDBRepository` adds `loadUnchecked`, which returns the current workspace without validation so the startup error screen can offer it as a raw download. The default IndexedDB database is `human-vault`, version 1, with one `snapshots` object store holding `current` and `previous`. Each value is a complete workspace. The separate schema-2 payload is validated on read and write.
 
 For each save, the repository:
 
@@ -136,7 +136,7 @@ The UI permits only one in-flight commit per tab. A `BroadcastChannel` named `hu
 
 `MemoryRepository` implements the same save contract for tests and restore simulations. Blocked storage and invalid saved data surface as errors. Startup leaves the damaged workspace in place.
 
-Recovery exposes the previous validated snapshot as a downloadable backup on the startup error screen. It does not rewrite a damaged current snapshot and is not an undo function. Another successful save, including a layout save, advances this single recovery slot. If current cannot load, restore a valid recovery/external file into a fresh browser profile. See the [operating workflow](../README.md).
+Recovery exposes the previous validated snapshot as a downloadable backup on the startup error screen. It does not rewrite a damaged current snapshot and is not an undo function. Another successful save, including a layout save, advances this single recovery slot. If current cannot load, download its raw data, then restore a valid recovery/external file into a fresh browser profile. See the [operating workflow](../README.md).
 
 ### Backup verification and simulation
 

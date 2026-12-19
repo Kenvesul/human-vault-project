@@ -112,24 +112,27 @@ export class IndexedDBRepository implements VaultRepository {
     return this.databasePromise;
   }
 
-  private async readSnapshot(key: 'current' | 'previous'): Promise<Vault | null> {
+  private async readStored(key: 'current' | 'previous'): Promise<unknown> {
     const database = await this.open();
     return new Promise((resolve, reject) => {
       const transaction = database.transaction('snapshots', 'readonly');
       const request = transaction.objectStore('snapshots').get(key);
       transaction.onabort = () => reject(transaction.error ?? new Error('Reading local workspace storage failed.'));
-      transaction.oncomplete = () => {
-        try {
-          if (request.result === undefined) { resolve(null); return; }
-          assertValid(request.result, key === 'current' ? 'load the saved workspace (try the recovery snapshot or a backup)' : 'load the recovery snapshot');
-          resolve(structuredClone(request.result));
-        } catch (error) { reject(error); }
-      };
+      transaction.oncomplete = () => resolve(request.result);
     });
+  }
+
+  private async readSnapshot(key: 'current' | 'previous'): Promise<Vault | null> {
+    const stored = await this.readStored(key);
+    if (stored === undefined) return null;
+    assertValid(stored, key === 'current' ? 'load the saved workspace (try the recovery snapshot or a backup)' : 'load the recovery snapshot');
+    return structuredClone(stored);
   }
 
   load(): Promise<Vault | null> { return this.readSnapshot('current'); }
   loadRecovery(): Promise<Vault | null> { return this.readSnapshot('previous'); }
+  /** The current workspace exactly as stored, or undefined if none. For exporting data that fails validation; never open it as a Vault. */
+  loadUnchecked(): Promise<unknown> { return this.readStored('current'); }
 
   async save(next: Vault, expectedRevision: number | null): Promise<Vault> {
     // Clone before awaiting so later form edits cannot mutate an in-flight save.

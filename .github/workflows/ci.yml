@@ -1,10 +1,10 @@
 name: Human Vault CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+  # Pushes to main run these checks from pages.yml, which publishes only if they pass.
+  workflow_call:
 
 jobs:
   check:

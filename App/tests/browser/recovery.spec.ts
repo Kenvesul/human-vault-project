@@ -137,6 +137,7 @@ test('an external backup can be tested even when browser storage is unavailable'
   await page.goto('/');
   await expect(page.getByRole('alert')).toContainText('IndexedDB is unavailable');
   await expect(page.getByRole('button', { name: 'Download recovery snapshot' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Download raw data' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Test a restore' }).click();
   await expect(page.getByRole('button', { name: 'Test previous snapshot' })).toHaveCount(0);
   await page.getByLabel('Choose a backup to test').setInputFiles('tests/fixtures/legacy-demo.json');
@@ -145,4 +146,47 @@ test('an external backup can be tested even when browser storage is unavailable'
   await page.getByRole('button', { name: 'Close restore test' }).click();
   await expect(page.getByRole('alert')).toContainText('IndexedDB is unavailable');
   await expect(page.getByText('Restore test passed')).toHaveCount(0);
+});
+
+test('a workspace that fails validation can still be downloaded, corrected and restored', async ({ page }) => {
+  await openBackups(page);
+  await page.keyboard.press('Escape');
+  // Put one value outside the rules into both snapshots, so neither can be opened.
+  const validTags = await page.evaluate(() => new Promise<string[]>((resolve, reject) => {
+    const open = indexedDB.open('human-vault');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const transaction = db.transaction('snapshots', 'readwrite');
+      const store = transaction.objectStore('snapshots');
+      const request = store.get('current');
+      let tags: string[] = [];
+      request.onsuccess = () => {
+        tags = request.result.nodes[0].tags;
+        request.result.nodes[0].tags = ['Retired tag'];
+        store.put(request.result, 'current');
+        store.put(request.result, 'previous');
+      };
+      transaction.oncomplete = () => { db.close(); resolve(tags); };
+      transaction.onabort = () => reject(transaction.error);
+    };
+  }));
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText('Cannot load the saved workspace');
+  await expect(page.getByRole('button', { name: 'Download recovery snapshot' })).toBeDisabled();
+  const before = await snapshots(page);
+
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download raw data' }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe('human-vault-raw-workspace.json');
+  const raw = JSON.parse(await readFile(await download.path(), 'utf8'));
+  expect(raw.nodes[0].tags).toEqual(['Retired tag']);
+  expect(await snapshots(page)).toBe(before);
+
+  raw.nodes[0].tags = validTags;
+  await page.getByRole('button', { name: 'Test a restore' }).click();
+  await page.getByLabel('Choose a backup to test').setInputFiles({ name: 'corrected.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(raw)) });
+  await expect(page.getByText('Restore test passed')).toBeVisible();
+  await expect(page.getByText('Active nodes').locator('..')).toContainText('65');
 });
