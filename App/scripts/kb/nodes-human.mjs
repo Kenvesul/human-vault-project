@@ -1,8 +1,10 @@
-// Records written by a person, not drafted by an AI. They are copied unchanged from the author's own workspace,
-// with the same revision IDs, so that the workspace they came from imports this collection without conflicts.
+// Records written by a person, not drafted by an AI. The nodes are copied unchanged from the author's own workspace,
+// with the same revision IDs, so that the workspace they came from imports them without conflicts.
 //
 // PE000001: written by Ali Murat Ergan on 19 December 2026, who also recorded checking its source on
 // 12 December 2026. The public demo leaves it out at the author's choice (see demo/excluded-nodes.json).
+// Its source gained the journal, licence and reuse status on 19 December 2026 at the author's request, from the
+// publisher's Crossref record. A workspace holding the earlier source record is asked about that one difference.
 
 export const HUMAN_NODES = [
   {
@@ -98,9 +100,9 @@ export const HUMAN_SOURCES = [
     url: 'https://onlinelibrary.wiley.com/doi/10.1111/arcm.12604',
     kind: 'paper',
     authors: 'H. Lukesova, B. Holst',
-    locator: ' https://doi.org/10.1111/arcm.12604',
-    license: '',
-    rights: 'unknown',
+    locator: 'Archaeometry 63(1), 216–226, https://doi.org/10.1111/arcm.12604',
+    license: 'CC BY-NC-ND 4.0',
+    rights: 'reference-only',
     accessedAt: '2026-12-19T14:08:42.613Z',
     notes: '',
     verifiedBy: 'Ali Murat Ergan',
