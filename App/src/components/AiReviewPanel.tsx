@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Claim, SourceRecord } from '../model';
 import type { ReviewerProfile } from '../reviewerProfile';
-import { MIN_CHECK_NOTE } from '../reviewerProfile';
+import { MIN_CHECK_NOTE, REVIEW_CONFIDENCES, startingConfidence, type ReviewConfidence } from '../reviewerProfile';
 import { claimPathLabel } from '../claimLabels';
 import ReviewerProfileForm from './ReviewerProfileForm';
 import { useReviewerProfile } from './useReviewerProfile';
@@ -14,6 +14,14 @@ export interface PendingClaim {
   prior?: { version: number; acceptedBy: string; text: string | null; unknownReason: string };
 }
 
+export interface ClaimDecision {
+  path: string;
+  label: string;
+  note: string;
+  /** Absent for an unknown, which has nothing to rate. */
+  confidence?: ReviewConfidence;
+}
+
 interface Props {
   pending: PendingClaim[];
   sources: SourceRecord[];
@@ -21,7 +29,7 @@ interface Props {
   /** The public demo shows what awaits review but cannot record acceptance. */
   readOnly: boolean;
   onDirtyChange: (dirty: boolean) => void;
-  onAccept: (profile: ReviewerProfile, decisions: { path: string; label: string; note: string }[]) => Promise<boolean>;
+  onAccept: (profile: ReviewerProfile, decisions: ClaimDecision[]) => Promise<boolean>;
 }
 
 /**
@@ -32,6 +40,7 @@ export default function AiReviewPanel({ pending, sources, disabled, readOnly, on
   const reviewer = useReviewerProfile(readOnly);
   const profile = reviewer.active;
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [ratings, setRatings] = useState<Record<string, ReviewConfidence>>({});
   const dirty = reviewer.dirty || Object.keys(notes).length > 0;
   useEffect(() => { onDirtyChange(dirty); }, [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
@@ -55,8 +64,16 @@ export default function AiReviewPanel({ pending, sources, disabled, readOnly, on
 
   async function submit() {
     if (!profile || !ready) return;
-    const saved = await onAccept(profile, chosen.map(item => ({ path: item.path, label: claimPathLabel(item.path), note: notes[item.path] })));
-    if (saved) setNotes({});
+    const saved = await onAccept(profile, chosen.map(item => ({
+      path: item.path,
+      label: claimPathLabel(item.path),
+      note: notes[item.path],
+      ...(item.claim.text?.trim() ? { confidence: ratings[item.path] ?? startingConfidence(item.claim, item.stale || Boolean(item.prior)) } : {}),
+    })));
+    if (saved) {
+      setNotes({});
+      setRatings({});
+    }
   }
 
   return (
@@ -66,7 +83,7 @@ export default function AiReviewPanel({ pending, sources, disabled, readOnly, on
         <span className="badge ai-pending">{heading}</span>
       </div>
       <p className="muted">
-        Accept a claim only after checking it against its cited source. For each claim you accept, note what you checked, for example “Rye 1981, pp. 42–44: firing range matches”. Acceptance creates a new immutable revision and keeps the AI origin and model on record.
+        Accept a claim only after checking it against its cited source. For each claim you accept, note what you checked, for example “Rye 1981, pp. 42–44: firing range matches”. The note is also the reason for the confidence you choose. Acceptance creates a new immutable revision and keeps the AI origin and model on record.
       </p>
       <ReviewerProfileForm reviewer={reviewer} disabled={disabled} />
       <details>
@@ -93,7 +110,7 @@ export default function AiReviewPanel({ pending, sources, disabled, readOnly, on
                   <strong>{label}</strong>
                   {item.stale && <span className="badge ai-pending">Edited since prior acceptance</span>}
                 </label>
-                <p className="preserve-lines">{item.claim.text}</p>
+                <p className="preserve-lines">{item.claim.text?.trim() ? item.claim.text : `Unknown — ${item.claim.unknownReason}`}</p>
                 {item.claim.sourceIds.length
                   ? <ClaimSources claim={item.claim} sources={sources} />
                   : <small className="muted">No cited source for this claim.</small>}
@@ -101,6 +118,19 @@ export default function AiReviewPanel({ pending, sources, disabled, readOnly, on
                   <div className="notice">
                     <span>Previously accepted (v{item.prior.version} by {item.prior.acceptedBy}): “{item.prior.text ?? `Unknown — ${item.prior.unknownReason}`}”</span>
                   </div>
+                )}
+                {checked && item.claim.text?.trim() && (
+                  <label className="field">
+                    Your confidence in this claim
+                    <select
+                      value={ratings[item.path] ?? startingConfidence(item.claim, item.stale || Boolean(item.prior))}
+                      disabled={disabled}
+                      onChange={event => setRatings(previous => ({ ...previous, [item.path]: event.target.value as ReviewConfidence }))}
+                      aria-label={`Confidence for ${label}`}
+                    >
+                      {REVIEW_CONFIDENCES.map(level => <option key={level} value={level}>{level[0].toUpperCase() + level.slice(1)}</option>)}
+                    </select>
+                  </label>
                 )}
                 {checked && (
                   <label className="field">

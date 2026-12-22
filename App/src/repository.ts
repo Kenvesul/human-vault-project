@@ -66,6 +66,15 @@ function prepareSave(next: Vault, current: Vault | null, expectedRevision: numbe
   return saved;
 }
 
+/**
+ * Moving graph cards must not use up the only recovery snapshot. Every record list only grows and keeps
+ * its old records unchanged (prepareSave checks this), so equal lengths mean that no record changed.
+ */
+function onlyLayoutChanged(current: Vault, saved: Vault): boolean {
+  return (['nodes', 'glossary', 'sources', 'sourceChecks', 'reviews', 'taxonomyProposals', 'legacyAliases'] as const)
+    .every(list => (current[list]?.length ?? 0) === (saved[list]?.length ?? 0));
+}
+
 /** A single read/write transaction compares the revision and writes both snapshots. */
 export class IndexedDBRepository implements VaultRepository {
   private databasePromise: Promise<IDBDatabase> | null = null;
@@ -152,8 +161,14 @@ export class IndexedDBRepository implements VaultRepository {
           const current: unknown = request.result ?? null;
           if (current !== null) assertValid(current, 'update the saved workspace (restore a valid backup first)');
           saved = prepareSave(candidate, current, expectedRevision);
-          if (current !== null) store.put(current, 'previous');
           store.put(saved, 'current');
+          if (current === null) return;
+          if (!onlyLayoutChanged(current, saved)) {
+            store.put(current, 'previous');
+            return;
+          }
+          const existing = store.getKey('previous');
+          existing.onsuccess = () => { if (existing.result === undefined) store.put(current, 'previous'); };
         } catch (error) {
           failure = error;
           transaction.abort();
@@ -186,7 +201,7 @@ export class MemoryRepository implements VaultRepository {
     const candidate = structuredClone(next);
     assertValid(candidate, 'save');
     const saved = prepareSave(candidate, this.current, expectedRevision);
-    this.previous = this.current;
+    if (this.current && (!this.previous || !onlyLayoutChanged(this.current, saved))) this.previous = this.current;
     this.current = saved;
     return structuredClone(saved);
   }

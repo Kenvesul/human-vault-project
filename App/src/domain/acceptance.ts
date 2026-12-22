@@ -1,6 +1,6 @@
 import type { Claim, GlossaryEntry, VaultNode } from '../model.ts';
 import { now, uniqueId, reviseNode } from './revisions.ts';
-import { claimMateriallyChanged, claimContextForEntry, claimsOf, lineageClaims } from './claims.ts';
+import { awaitsAcceptance, claimMateriallyChanged, claimContextForEntry, claimsOf, lineageClaims } from './claims.ts';
 
 export function reconcileClaimAcceptance(
   prev: Claim | undefined,
@@ -97,20 +97,29 @@ export function reconcileGlossaryAiAcceptance(
   return updated;
 }
 
+/** The reviewer's own rating of an accepted claim, with the reason for it. AI never sets either. */
+export type AcceptedConfidence = ReadonlyMap<string, { confidence: Claim['confidence']; rationale: string }>;
+
 function acceptPending(
   entry: VaultNode | GlossaryEntry,
   revisionId: string,
   reviewer: string,
   claimPaths?: string[],
   stalePaths?: ReadonlySet<string>,
+  ratings?: AcceptedConfidence,
 ): boolean {
   let updated = false;
   for (const [path, claim] of claimsOf(entry)) {
-    const stale = stalePaths?.has(`${revisionId}:${path}`);
-    if (claim.origin !== 'ai-inferred' || !claim.text?.trim() || (claim.acceptedBy.trim() && !stale)) continue;
+    if (!awaitsAcceptance(claim, stalePaths?.has(`${revisionId}:${path}`))) continue;
     if (claimPaths && !claimPaths.includes(path)) continue;
     claim.acceptedBy = reviewer;
     claim.acceptanceId = entry.revisionId;
+    const rating = ratings?.get(path);
+    // An unknown has nothing to rate.
+    if (rating && claim.text?.trim()) {
+      claim.confidence = rating.confidence;
+      claim.confidenceRationale = rating.rationale.trim();
+    }
     updated = true;
   }
   return updated;
@@ -123,6 +132,7 @@ export function acceptAiClaimsInNode(
   claimPaths?: string[],
   changeNote?: string,
   stalePaths?: ReadonlySet<string>,
+  ratings?: AcceptedConfidence,
 ): VaultNode {
   const reviewer = acceptedBy.trim();
   if (!reviewer) throw new Error('Provide the name of the human reviewer accepting these claims.');
@@ -130,7 +140,7 @@ export function acceptAiClaimsInNode(
     node,
     changeNote?.trim() || `Human acceptance recorded by ${reviewer} for AI-inferred claims`,
   );
-  if (!acceptPending(next, node.revisionId, reviewer, claimPaths, stalePaths)) {
+  if (!acceptPending(next, node.revisionId, reviewer, claimPaths, stalePaths, ratings)) {
     throw new Error('No pending AI-inferred claims matched for acceptance.');
   }
   return next;
@@ -143,6 +153,7 @@ export function acceptAiClaimsInGlossary(
   claimPaths?: string[],
   changeNote?: string,
   stalePaths?: ReadonlySet<string>,
+  ratings?: AcceptedConfidence,
 ): GlossaryEntry {
   const reviewer = acceptedBy.trim();
   if (!reviewer) throw new Error('Provide the name of the human reviewer accepting these claims.');
@@ -153,7 +164,7 @@ export function acceptAiClaimsInGlossary(
     createdAt: now(),
     changeNote: changeNote?.trim() || `Human acceptance recorded by ${reviewer} for glossary AI-inferred claims`,
   };
-  if (!acceptPending(next, entry.revisionId, reviewer, claimPaths, stalePaths)) {
+  if (!acceptPending(next, entry.revisionId, reviewer, claimPaths, stalePaths, ratings)) {
     throw new Error('No pending AI-inferred glossary claims matched for acceptance.');
   }
   return next;

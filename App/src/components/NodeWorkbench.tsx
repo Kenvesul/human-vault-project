@@ -1,17 +1,17 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { GitCompareArrows, History } from 'lucide-react';
 import {
-  acceptAiClaimsInNode, findStaleAcceptedClaims, formatCitation, getClaimAcceptanceHistory,
+  acceptAiClaimsInNode, awaitsAcceptance, findStaleAcceptedClaims, formatCitation, getClaimAcceptanceHistory,
   getTierFromDiagnostics, reconcileNodeAiAcceptance, reviseNode, validateNode,
 } from '../domain';
 import { lineageClaims } from '../domain/claims';
 import type { Diagnostic, EvidenceTier, VaultNode } from '../model';
 import { ClaimView } from './ClaimEditor';
 import { MediaView } from './WorkbenchMedia';
-import AiReviewPanel from './AiReviewPanel';
+import AiReviewPanel, { type ClaimDecision } from './AiReviewPanel';
 import { IS_DEMO } from '../demo';
 import type { ReviewerProfile } from '../reviewerProfile';
-import { acceptanceChangeNote } from '../reviewerProfile';
+import { acceptanceChangeNote, acceptedRatings } from '../reviewerProfile';
 import { nodeLink } from '../routes';
 import { useUnsavedChanges } from './useUnsavedChanges';
 import { BuildSequence, Dependencies } from './workbench/BuildSequence';
@@ -107,7 +107,7 @@ export default function NodeWorkbench({
     const history = getClaimAcceptanceHistory(vault, 'node', shown.id, staleSet);
     const pendingAiClaims = claims.flatMap(({ key, path, claim }) => {
       const stale = staleSet.has(`${shown.revisionId}:${path}`);
-      if (claim.origin !== 'ai-inferred' || !claim.text?.trim() || (claim.acceptedBy.trim() && !stale)) return [];
+      if (!awaitsAcceptance(claim, stale)) return [];
       return [{ path, claim, stale, prior: history.get(key)?.at(-1) }];
     });
     return { citedIds, pendingAiClaims };
@@ -154,10 +154,10 @@ export default function NodeWorkbench({
     setMessage('');
   }
 
-  async function acceptAiClaims(profile: ReviewerProfile, decisions: { path: string; label: string; note: string }[]): Promise<boolean> {
+  async function acceptAiClaims(profile: ReviewerProfile, decisions: ClaimDecision[]): Promise<boolean> {
     if (IS_DEMO) return false;
     try {
-      const next = acceptAiClaimsInNode(node!, profile.name, decisions.map(d => d.path), acceptanceChangeNote(profile, decisions), staleSet);
+      const next = acceptAiClaimsInNode(node!, profile.name, decisions.map(d => d.path), acceptanceChangeNote(profile, decisions), staleSet, acceptedRatings(decisions));
       return await save(next);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not record human acceptance.');

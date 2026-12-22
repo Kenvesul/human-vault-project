@@ -1,10 +1,13 @@
 import type { Claim, GlossaryEntry, VaultNode } from '../model.ts';
 import { sameRecord } from './equality.ts';
 
-export function emptyClaim(reason = 'Not yet documented'): Claim {
+/** What the app writes when nobody has filled a field in yet. It asserts nothing. */
+export const UNDOCUMENTED = 'Not yet documented';
+
+export function emptyClaim(reason = UNDOCUMENTED): Claim {
   return {
     text: null,
-    unknownReason: reason.trim() || 'Not yet documented',
+    unknownReason: reason.trim() || UNDOCUMENTED,
     sourceIds: [],
     origin: 'human',
     confidence: 'unknown',
@@ -12,6 +15,22 @@ export function emptyClaim(reason = 'Not yet documented'): Claim {
     modelVersion: '',
     acceptedBy: '',
   };
+}
+
+/** The words a reader sees for this claim: its text, or the reason given for an unknown. Empty for a blank field. */
+export function claimStatement(claim: Claim): string {
+  const text = claim.text?.trim();
+  if (text) return text;
+  const reason = claim.unknownReason.trim();
+  return reason === UNDOCUMENTED ? '' : reason;
+}
+
+/**
+ * An AI-drafted statement counts only once a named human accepts it. That includes the reason an AI
+ * gives for an unknown, because a reason can assert facts of its own.
+ */
+export function awaitsAcceptance(claim: Claim, stale = false): boolean {
+  return claim.origin === 'ai-inferred' && Boolean(claimStatement(claim)) && (!claim.acceptedBy.trim() || stale);
 }
 
 export function appendModelVersion(priorModel: string, nextModel: string): string {

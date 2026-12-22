@@ -1,11 +1,9 @@
 import type { GlossaryEntry, ReviewRecord, SourceRecord, VaultNode } from '../../model.ts';
-import { claimsOf } from '../../domain/claims.ts';
+import { awaitsAcceptance, claimsOf } from '../../domain/claims.ts';
 import type { PublicationOptions } from './types.ts';
 
 export function hasUnacceptedAiClaim(record: VaultNode | GlossaryEntry, staleSet: ReadonlySet<string>): boolean {
-  return claimsOf(record).some(([path, claim]) =>
-    claim.origin === 'ai-inferred' && claim.text?.trim() &&
-    (!claim.acceptedBy.trim() || staleSet.has(`${record.revisionId}:${path}`)));
+  return claimsOf(record).some(([path, claim]) => awaitsAcceptance(claim, staleSet.has(`${record.revisionId}:${path}`)));
 }
 
 /** A snapshot has no earlier revisions to reconstruct a superseded acceptance from. */

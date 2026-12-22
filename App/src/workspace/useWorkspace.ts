@@ -6,7 +6,7 @@ import type { Vault } from '../model';
 import { IndexedDBRepository } from '../repository';
 import { makeInitialVault } from '../seed';
 import { convertOversizedBackupToMultipart, inspectBackupSize, verifyBackupExport } from '../transfer';
-import { readStoredPrivateDraft, type StoredPrivateDraft } from './privateDrafts';
+import { readStoredPrivateDrafts, type PrivateDraft } from './privateDrafts';
 
 export const DATABASE_NAME = IS_DEMO ? 'human-vault-demo' : 'human-vault';
 
@@ -36,7 +36,7 @@ export function useWorkspace() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [stale, setStale] = useState(false);
-  const [recoverablePrivateDraft, setRecoverablePrivateDraft] = useState<StoredPrivateDraft | null>(null);
+  const [recoverableDrafts, setRecoverableDrafts] = useState<PrivateDraft[]>([]);
   const [recoveryInfo, setRecoveryInfo] = useState<RecoveryInfo>({ checked: false, available: false });
 
   useEffect(() => {
@@ -56,8 +56,7 @@ export function useWorkspace() {
         if (active) {
           vaultRef.current = loaded;
           setVault(loaded);
-          const stored = readStoredPrivateDraft(loaded.workspaceId);
-          if (stored) setRecoverablePrivateDraft(stored);
+          setRecoverableDrafts(readStoredPrivateDrafts(loaded.workspaceId));
         }
       } catch (e) {
         if (!active) return;
@@ -187,6 +186,6 @@ export function useWorkspace() {
 
   return {
     vault, vaultRef, saving, busy, stale, error, setError, commit, reloadWorkspace,
-    recoveryInfo, downloadRecovery, downloadRawWorkspace, recoverablePrivateDraft, setRecoverablePrivateDraft,
+    recoveryInfo, downloadRecovery, downloadRawWorkspace, recoverableDrafts, setRecoverableDrafts,
   };
 }

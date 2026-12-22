@@ -1,7 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import type { Claim, SourceRecord } from '../model';
-import { appendModelVersion, claimMateriallyChanged } from '../domain';
-import { safeHttpUrl } from '../domain';
+import { appendModelVersion, awaitsAcceptance, claimMateriallyChanged, safeHttpUrl, UNDOCUMENTED } from '../domain';
 import SourceVerification from './SourceVerification';
 
 interface ClaimEditorProps {
@@ -52,7 +51,7 @@ export default function ClaimEditor({ label, claim, onChange, sources, baselineC
           onChange={event => {
             if (event.target.checked) {
               previousText.current = claim.text ?? '';
-              update({ text: null, unknownReason: claim.unknownReason || 'Not yet documented' });
+              update({ text: null, unknownReason: claim.unknownReason || UNDOCUMENTED });
             } else {
               update({ text: previousText.current, unknownReason: '' });
             }
@@ -82,7 +81,7 @@ export default function ClaimEditor({ label, claim, onChange, sources, baselineC
               update({ text: event.target.value });
             }}
             onBlur={() => {
-              if (!claim.text?.trim()) update({ text: null, unknownReason: claim.unknownReason || 'Not yet documented' });
+              if (!claim.text?.trim()) update({ text: null, unknownReason: claim.unknownReason || UNDOCUMENTED });
             }}
           />
         </label>
@@ -93,7 +92,7 @@ export default function ClaimEditor({ label, claim, onChange, sources, baselineC
         </p>
       )}
       <details>
-        <summary>Provenance · {claim.sourceIds.length} source{claim.sourceIds.length === 1 ? '' : 's'} · {claim.origin}{claim.origin === 'ai-inferred' && !claim.acceptedBy.trim() && claim.text?.trim() ? ' · pending review' : ''}</summary>
+        <summary>Provenance · {claim.sourceIds.length} source{claim.sourceIds.length === 1 ? '' : 's'} · {claim.origin}{awaitsAcceptance(claim) ? ' · pending review' : ''}</summary>
         <div className="stack provenance-fields">
           <label className="field" htmlFor={`${id}-sources`}>
             Supporting sources (Ctrl or Command selects multiple)
@@ -185,8 +184,8 @@ export default function ClaimEditor({ label, claim, onChange, sources, baselineC
               )}
               <p className="muted small">
                 {claim.acceptedBy.trim()
-                  ? `Accepted by ${claim.acceptedBy}. Editing this claim clears the acceptance.`
-                  : 'Not yet accepted. Accept AI claims from the Human review panel at the end of the record, with a note on what you checked.'}
+                  ? `Accepted by ${claim.acceptedBy}. Editing this claim, its confidence included, clears the acceptance.`
+                  : 'Not yet accepted. Accept AI claims from the Human review panel at the end of the record. Set the confidence there, with a note on what you checked.'}
               </p>
             </>
           )}
@@ -199,7 +198,9 @@ export default function ClaimEditor({ label, claim, onChange, sources, baselineC
 
 export function ClaimView({ label, claim, sources, staleAcceptance, headingLevel = 4 }: Omit<ClaimEditorProps, 'onChange' | 'baselineClaim'> & { staleAcceptance?: boolean; headingLevel?: 3 | 4 }) {
   const Heading = headingLevel === 3 ? 'h3' : 'h4';
-  const aiPending = claim.origin === 'ai-inferred' && Boolean(claim.text?.trim()) && (!claim.acceptedBy.trim() || Boolean(staleAcceptance));
+  const aiPending = awaitsAcceptance(claim, staleAcceptance);
+  // Drafts released before the cap carry a rating the AI gave itself. A rating changed since then is a person's.
+  const uncounted = aiPending && Boolean(claim.text?.trim()) && (claim.confidence === 'medium' || claim.confidence === 'high');
   return (
     <div className="claim-view stack">
       <div className="row between">
@@ -213,17 +214,17 @@ export function ClaimView({ label, claim, sources, staleAcceptance, headingLevel
         {claim.text === null ? `Unknown — ${claim.unknownReason}` : claim.text}
       </p>
       <div className="row muted">
-        <span>{aiPending ? 'Awaiting human confidence assessment' : `Confidence: ${claim.confidence}`}</span>
+        <span>{aiPending && claim.text !== null ? 'Awaiting human confidence assessment' : `Confidence: ${claim.confidence}`}</span>
         {claim.contributor && <span>By {claim.contributor}</span>}
         {claim.modelVersion && <span>Model: {claim.modelVersion}</span>}
         {claim.acceptedBy && !staleAcceptance && <span>Accepted by {claim.acceptedBy}</span>}
         {claim.acceptedBy && staleAcceptance && <span className="muted">Prior acceptance ({claim.acceptedBy}) superseded by edit</span>}
       </div>
-      {aiPending && (claim.confidence === 'medium' || claim.confidence === 'high') && (
+      {uncounted && (
         <details>
-          <summary>Confidence set by the AI in an older draft</summary>
+          <summary>Stored confidence does not count yet</summary>
           <p className="small muted">
-            This revision stores {claim.confidence} confidence chosen by the AI that drafted it. Unaccepted AI drafts are capped at low confidence, so this value carries no weight. Load the current reference collection to get the corrected revision.
+            This revision stores {claim.confidence} confidence, set either by the AI that drafted it in an older release or by someone who edited it since. An AI claim counts as low until a named person accepts it, so accept it with the confidence you judge right.
           </p>
           {claim.confidenceRationale && <p className="small muted">{claim.confidenceRationale}</p>}
         </details>

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  acceptAiClaimsInGlossary, acceptAiClaimsInNode, emptyClaim, findStaleAcceptedClaims, getClaimAcceptanceHistory,
-  getPendingReviewItems, reconcileNodeAiAcceptance, reviseNode,
+  acceptAiClaimsInGlossary, acceptAiClaimsInNode, awaitsAcceptance, emptyClaim, findStaleAcceptedClaims, getAuditSummary,
+  getClaimAcceptanceHistory, getPendingReviewItems, getRevisionReviews, getTier, reconcileNodeAiAcceptance, reviseNode, validateVault,
 } from '../src/domain.ts';
+import { acceptanceChangeNote, acceptedRatings, startingConfidence } from '../src/reviewerProfile.ts';
 import { makeDemoNodes, makeInitialVault } from '../src/seed.ts';
 import { prepareImport, previewPublicationExport, serializeBackup } from '../src/transfer.ts';
 
@@ -83,4 +84,64 @@ test('the same reviewer can explicitly renew a single glossary decision after an
   vault.glossary.push(renewed);
   assert.deepEqual(getPendingReviewItems(vault).aiClaims.map(item => item.claimPath), ['substitutions[0]']);
   assert.deepEqual(getClaimAcceptanceHistory(vault, 'glossary', original.id).get('definition').map(item => item.version), [1, 4]);
+});
+
+test('the reason an AI gives for an unknown needs human acceptance like any other AI statement', () => {
+  const vault = makeDemoNodes(makeInitialVault());
+  const [node] = vault.nodes;
+  const drafted = { ...emptyClaim('A sour smell means that the batch is contaminated.'), origin: 'ai-inferred', contributor: 'Test author', modelVersion: 'test-model' };
+  node.safety = [drafted];
+  assert.deepEqual(getPendingReviewItems(vault).aiClaims.map(item => item.claimPath), ['safety[0]']);
+  assert.equal(getAuditSummary(vault).unacceptedAiClaims, 1);
+  assert.equal(getRevisionReviews(vault, node.id)[0].pending, 1);
+  assert.equal(getTier(node, vault), 'Draft');
+  assert.ok(validateVault(vault).some(d => d.path === 'nodes[0].safety[0]' && /named human acceptance/.test(d.message)));
+  const publish = excludeUnacceptedAi => JSON.parse(previewPublicationExport(vault, { publicationVersion: 2, excludeUnacceptedAi }).json);
+  const holds = pack => JSON.stringify(pack).includes('sour smell');
+  assert.ok(holds(publish(false)));
+  assert.ok(!holds(publish(true)), 'An unreviewed statement must not pass the filter as an unknown');
+
+  const accepted = acceptAiClaimsInNode(node, 'Test reader', ['safety[0]'], undefined, undefined, new Map([['safety[0]', { confidence: 'high', rationale: 'Ignored' }]]));
+  assert.equal(accepted.safety[0].text, null);
+  assert.equal(accepted.safety[0].confidence, 'unknown', 'An unknown has nothing to rate');
+  vault.nodes.push(accepted);
+  assert.deepEqual(getPendingReviewItems(vault).aiClaims, []);
+  assert.ok(holds(publish(true)));
+
+  // Blank fields and unknowns that a person wrote assert nothing for the AI.
+  assert.equal(awaitsAcceptance({ ...drafted, unknownReason: 'Not yet documented' }), false);
+  assert.equal(awaitsAcceptance({ ...drafted, origin: 'human' }), false);
+});
+
+test('the person who accepts a claim sets its confidence in the same revision, with the reason', () => {
+  const profile = { name: 'Test reader', orcid: '' };
+  const vault = makeDemoNodes(makeInitialVault());
+  const [node] = vault.nodes;
+  node.summary = { ...reviewed('Drafted text'), acceptedBy: '', confidence: 'high' };
+  assert.equal(startingConfidence(node.summary), 'low', 'A rating the AI may have set is not a starting point');
+  const accept = (target, confidence, note, stale) => {
+    const decisions = [{ path: 'summary', label: 'Summary', note, confidence }];
+    const next = acceptAiClaimsInNode(target, profile.name, ['summary'], acceptanceChangeNote(profile, decisions), stale, acceptedRatings(decisions));
+    vault.nodes.push(next);
+    return next;
+  };
+  const first = accept(node, 'medium', 'Compared with page 42');
+  assert.equal(first.summary.confidence, 'medium');
+  assert.equal(first.summary.confidenceRationale, 'Compared with page 42');
+  assert.match(first.changeNote, /Summary \(medium confidence\): checked Compared with page 42/);
+  assert.deepEqual([...findStaleAcceptedClaims(vault)], []);
+
+  // The same reader may raise it later: the edit needs a new decision, and that decision stands.
+  const raised = reconcileNodeAiAcceptance(first, { ...reviseNode(first), summary: { ...first.summary, confidence: 'high' } });
+  assert.equal(raised.summary.acceptedBy, '');
+  assert.equal(startingConfidence(raised.summary, true), 'high');
+  // An older backup can keep the name on the edited claim. Accepting it with another rating also stands.
+  const carried = { ...reviseNode(first), summary: { ...first.summary, text: 'Edited text' } };
+  vault.nodes.push(carried);
+  const stale = findStaleAcceptedClaims(vault);
+  assert.ok(stale.has(`${carried.revisionId}:summary`));
+  const second = accept(carried, 'high', 'Compared with a second source', stale);
+  assert.equal(second.summary.confidence, 'high');
+  assert.ok(!findStaleAcceptedClaims(vault).has(`${second.revisionId}:summary`));
+  assert.deepEqual(getPendingReviewItems(vault).aiClaims, []);
 });

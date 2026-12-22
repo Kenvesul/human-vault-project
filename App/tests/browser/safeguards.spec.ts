@@ -61,6 +61,66 @@ test('the author is told when the browser cannot keep a draft', async ({ page })
   await expect(warning).toHaveCount(0);
 });
 
+test('an unanswered recovery prompt never stops the next draft from being kept', async ({ page }) => {
+  await loadReference(page);
+  const note = page.getByLabel('Revision note');
+  const edit = async (id: string, text: string) => {
+    await page.goto(`/#/node/${id}`);
+    await expect(page.getByRole('region', { name: 'Node reader' })).toContainText(id);
+    await page.getByRole('button', { name: 'Edit latest revision' }).click();
+    await note.fill(text);
+  };
+  const prompt = page.getByRole('status').filter({ hasText: 'Uncommitted private draft found' });
+  await edit('PB000002', 'First unsaved note');
+  await page.reload();
+  await expect(prompt).toHaveCount(1);
+  // The first draft waits while another record, and then the same record again, is edited.
+  await edit('SA000001', 'Second unsaved note');
+  await page.reload();
+  await expect(prompt).toHaveCount(2);
+  await edit('PB000002', 'Third unsaved note');
+  await page.reload();
+  await expect(prompt).toHaveCount(3);
+
+  // Newest first. Restoring or discarding one leaves the others alone.
+  await prompt.first().getByRole('button', { name: 'Restore private draft' }).click();
+  await expect(note).toHaveValue('Third unsaved note');
+  await page.getByRole('button', { name: 'Save new revision' }).click();
+  await expect(page.getByLabel('Read revision').locator('option')).toHaveCount(2);
+  await expect(prompt).toHaveCount(2);
+  await page.reload();
+  await expect(prompt).toHaveCount(2);
+  await prompt.filter({ hasText: 'Boolean Logic' }).getByRole('button', { name: 'Discard' }).click();
+  await expect(prompt).toHaveCount(1);
+  await page.reload();
+  await prompt.getByRole('button', { name: 'Compare & rebase onto v2' }).click();
+  await expect(note).toHaveValue('First unsaved note');
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Close node workbench' }).click();
+  await page.reload();
+  await expect(page.locator('.node-card')).toHaveCount(66);
+  await expect(prompt).toHaveCount(0);
+});
+
+test('a draft kept by an earlier version of the app is still offered', async ({ page }) => {
+  await loadReference(page);
+  await page.goto('/#/node/PB000002');
+  await page.getByRole('button', { name: 'Edit latest revision' }).click();
+  await page.getByLabel('Revision note').fill('Kept under the old key');
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(name => name.startsWith('human-vault-private-draft:'))!;
+    localStorage.setItem(key.split(':').slice(0, 2).join(':'), localStorage.getItem(key)!);
+    localStorage.removeItem(key);
+  });
+  // Leave without letting the open editor write its own copy again.
+  await page.reload();
+  await page.getByRole('button', { name: 'Restore private draft' }).click();
+  await expect(page.getByLabel('Revision note')).toHaveValue('Kept under the old key');
+  await page.getByRole('button', { name: 'Save new revision' }).click();
+  await expect(page.getByLabel('Read revision').locator('option')).toHaveCount(2);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter(name => name.startsWith('human-vault-private-draft')))).toEqual([]);
+});
+
 test('the first save asks the browser to protect the workspace, once', async ({ page }) => {
   await page.addInitScript(() => {
     const requests: number[] = [];

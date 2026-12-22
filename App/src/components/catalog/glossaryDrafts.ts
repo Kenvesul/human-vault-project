@@ -1,4 +1,4 @@
-import { emptyClaim } from '../../domain';
+import { awaitsAcceptance, emptyClaim } from '../../domain';
 import type { GlossaryEntry, TaxonomyProposal, Vault } from '../../model';
 
 export function glossaryDraft(vault: Vault, entry?: GlossaryEntry): GlossaryEntry {
@@ -64,6 +64,5 @@ export function pendingGlossaryClaims(entry: GlossaryEntry, stale: ReadonlySet<s
       path: `substitutions[${index}]`, label: `substitution ${index + 1}`, claim,
     })),
   ];
-  return claims.filter(({ claim, path }) => claim.origin === 'ai-inferred' && claim.text?.trim()
-    && (!claim.acceptedBy.trim() || stale.has(`${entry.revisionId}:${path}`)));
+  return claims.filter(({ claim, path }) => awaitsAcceptance(claim, stale.has(`${entry.revisionId}:${path}`)));
 }

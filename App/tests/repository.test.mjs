@@ -51,6 +51,26 @@ for (const backend of ['memory', 'indexeddb']) {
     } finally { repo.close(); }
   });
 
+  test(`${backend}: moving graph cards keeps the recovery snapshot from before the last content change`, async () => {
+    const repo = repository();
+    try {
+      const first = await repo.save(makeInitialVault(), null);
+      const id = first.nodes[0].id;
+      const move = async (vault, x) => repo.save({ ...vault, positions: { ...vault.positions, [id]: { x, y: 7 } } }, vault.revision);
+      // With nothing kept yet, even a layout save leaves something to recover.
+      const moved = await move(first, 1);
+      assert.deepEqual(await repo.loadRecovery(), first);
+      const edited = await repo.save(nextRevision(moved), moved.revision);
+      assert.deepEqual(await repo.loadRecovery(), moved);
+      const twice = await move(await move(edited, 2), 3);
+      assert.equal(twice.revision, edited.revision + 2);
+      assert.deepEqual((await repo.load()).positions[id], { x: 3, y: 7 });
+      assert.deepEqual(await repo.loadRecovery(), moved, 'Two layout saves must not replace the older content');
+      await repo.save({ ...twice, sources: [...twice.sources, { ...twice.sources[0], id: 'second-source' }] }, twice.revision);
+      assert.deepEqual(await repo.loadRecovery(), twice);
+    } finally { repo.close(); }
+  });
+
   test(`${backend}: stale writes and initialization races preserve saved history`, async () => {
     const repo = repository();
     try {

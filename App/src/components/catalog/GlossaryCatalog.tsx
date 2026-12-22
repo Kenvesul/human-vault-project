@@ -3,7 +3,7 @@ import { acceptAiClaimsInGlossary, emptyClaim, findStaleAcceptedClaims, latestGl
 import { MAJORS } from '../../model';
 import type { Diagnostic, GlossaryEntry, TaxonomyProposal } from '../../model';
 import { IS_DEMO } from '../../demo';
-import { MIN_CHECK_NOTE, acceptanceChangeNote } from '../../reviewerProfile';
+import { MIN_CHECK_NOTE, REVIEW_CONFIDENCES, acceptanceChangeNote, acceptedRatings, startingConfidence, type ReviewConfidence } from '../../reviewerProfile';
 import ClaimEditor, { ClaimView } from '../ClaimEditor';
 import ReviewerProfileForm from '../ReviewerProfileForm';
 import { useReviewerProfile } from '../useReviewerProfile';
@@ -30,6 +30,7 @@ export default function GlossaryCatalog({
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const [saving, setSaving] = useState(false);
   const [checkNotes, setCheckNotes] = useState<Record<string, string>>({});
+  const [ratings, setRatings] = useState<Record<string, ReviewConfidence>>({});
   const profile = useReviewerProfile(IS_DEMO);
   const reviewer = profile.active;
   const reviewDirty = profile.dirty || Object.values(checkNotes).some(note => note.length > 0);
@@ -118,7 +119,7 @@ export default function GlossaryCatalog({
     }
   }
 
-  async function acceptGlossaryClaim(entry: GlossaryEntry, path: string, label: string) {
+  async function acceptGlossaryClaim(entry: GlossaryEntry, { path, label, claim }: ReturnType<typeof pendingGlossaryClaims>[number]) {
     const key = `${entry.id}:${path}`;
     const note = (checkNotes[key] ?? '').trim();
     if (IS_DEMO || !reviewer || note.length < MIN_CHECK_NOTE) {
@@ -128,7 +129,8 @@ export default function GlossaryCatalog({
     setSaving(true);
     setMessage('');
     try {
-      const next = acceptAiClaimsInGlossary(entry, reviewer.name, [path], acceptanceChangeNote(reviewer, [{ label, note }]), staleSet);
+      const decisions = [{ path, label, note, ...(claim.text?.trim() ? { confidence: ratings[key] ?? startingConfidence(claim) } : {}) }];
+      const next = acceptAiClaimsInGlossary(entry, reviewer.name, [path], acceptanceChangeNote(reviewer, decisions), staleSet, acceptedRatings(decisions));
       await onSaveGlossary(next);
       setCheckNotes(prev => {
         const rest = { ...prev };
@@ -399,11 +401,21 @@ export default function GlossaryCatalog({
                             onChange={e => setCheckNotes(prev => ({ ...prev, [key]: e.target.value }))}
                             placeholder={`What you checked for the ${item.label}`}
                           />
+                          {item.claim.text?.trim() && (
+                            <select
+                              aria-label={`Confidence in the ${item.label} of ${entry.id}`}
+                              value={ratings[key] ?? startingConfidence(item.claim)}
+                              disabled={disabled}
+                              onChange={e => setRatings(prev => ({ ...prev, [key]: e.target.value as ReviewConfidence }))}
+                            >
+                              {REVIEW_CONFIDENCES.map(level => <option key={level} value={level}>{level[0].toUpperCase() + level.slice(1)} confidence</option>)}
+                            </select>
+                          )}
                           <button
                             type="button"
                             className="button secondary compact"
                             disabled={disabled || !reviewer || note.trim().length < MIN_CHECK_NOTE}
-                            onClick={() => void acceptGlossaryClaim(entry, item.path, item.label)}
+                            onClick={() => void acceptGlossaryClaim(entry, item)}
                           >
                             Accept {item.label}
                           </button>

@@ -240,7 +240,7 @@ test('bundled knowledge database loads cleanly with chain BOM and AI acceptance 
   await review.getByRole('button', { name: 'Record acceptance of 1 claim' }).click();
   await expect(page.getByLabel('Read revision').locator('option')).toHaveCount(2);
   await expect(page.getByText('Accepted by Dr. Test Curator').first()).toBeVisible();
-  await expect(page.getByText(/Human acceptance by Dr\. Test Curator \(ORCID 0000-0002-1825-0097\) · Summary: checked Eawag SODIS manual, section 3/)).toBeVisible();
+  await expect(page.getByText(/Human acceptance by Dr\. Test Curator \(ORCID 0000-0002-1825-0097\) · Summary \(low confidence\): checked Eawag SODIS manual, section 3/)).toBeVisible();
   await page.getByRole('button', { name: 'Graph', exact: true }).click();
   await expect(page.locator('.graph-node')).toHaveCount(66);
 });

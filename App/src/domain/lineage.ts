@@ -1,7 +1,7 @@
 import type { Claim, Diagnostic, GlossaryEntry, Vault, VaultNode } from '../model.ts';
 import { sameRecord } from './equality.ts';
 import { historiesById } from './revisions.ts';
-import { modelIdentity, modelTokens, claimMateriallyChanged, claimContextForEntry, lineageClaims } from './claims.ts';
+import { modelIdentity, modelTokens, claimMateriallyChanged, claimContextForEntry, claimStatement, lineageClaims } from './claims.ts';
 
 /** Later edits preserve AI origin and model history. Human acceptance is recorded separately. */
 export function aiLineageDiagnostics(
@@ -45,7 +45,7 @@ export function aiLineageDiagnostics(
           message,
         });
       }
-      if (claim.origin === 'ai-inferred' && claim.text?.trim() && claim.acceptedBy.trim()) {
+      if (claim.origin === 'ai-inferred' && claimStatement(claim) && claim.acceptedBy.trim()) {
         const currentContext = claimContextForEntry(entry, path);
         const prevLoc = byLocation.get(key);
         const prevLocCtx = byLocationContext.get(key) ?? '';
@@ -53,7 +53,8 @@ export function aiLineageDiagnostics(
         const sameReviewer = prevLoc?.acceptedBy.trim() === claim.acceptedBy.trim();
         const renewed = claim.acceptanceId && claim.acceptanceId !== prevLoc?.acceptanceId;
         const changed = prevLoc && claimMateriallyChanged(prevLoc, claim, prevLocCtx, currentContext);
-        if (sameReviewer && (changed || (needsReview.has(key) && !renewed))) {
+        // A new acceptance may record a new confidence and reason in the same revision.
+        if (sameReviewer && !renewed && (changed || needsReview.has(key))) {
           needsReview.add(key);
           staleSet?.add(`${entry.revisionId}:${path}`);
           diagnostics.push({

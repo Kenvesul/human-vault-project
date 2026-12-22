@@ -14,7 +14,7 @@ import type { NodeRoute, PendingNodeLink } from './routes';
 import { useNodeRouting } from './useNodeRouting';
 import { useWorkspace } from './workspace/useWorkspace';
 import { useWorkspaceSummary } from './workspace/useWorkspaceSummary';
-import { writeStoredPrivateDraft, type StoredPrivateDraft } from './workspace/privateDrafts';
+import { removeStoredPrivateDraft, writeStoredPrivateDraft, type PrivateDraft } from './workspace/privateDrafts';
 import DraftPrompts from './workspace/DraftPrompts';
 import StartupScreen from './workspace/StartupScreen';
 import WorkspaceShell, { type Page } from './workspace/WorkspaceShell';
@@ -28,7 +28,7 @@ const loadingPanel = <div className="lazy-loading" role="status"><LoaderCircle s
 export default function App() {
   const {
     vault, vaultRef, saving, busy, stale, error, setError, commit, reloadWorkspace,
-    recoveryInfo, downloadRecovery, downloadRawWorkspace, recoverablePrivateDraft, setRecoverablePrivateDraft,
+    recoveryInfo, downloadRecovery, downloadRawWorkspace, recoverableDrafts, setRecoverableDrafts,
   } = useWorkspace();
   const { sourceChecks, tiers, pendingReviewCount, pendingNodeIds, allNodes, nodes, termCount, consistent } = useWorkspaceSummary(vault);
   const packRequestSeq = useRef(0);
@@ -40,14 +40,34 @@ export default function App() {
   const [pendingLink, setPendingLink] = useState<PendingNodeLink | null>(null);
   const [draft, setDraft] = useState<VaultNode | null>(null);
   const [restoredDraft, setRestoredDraft] = useState<{ creating: boolean; baseNodeId: string | null; draft: VaultNode } | null>(null);
-  const [parkedDraft, setParkedDraft] = useState<StoredPrivateDraft | null>(null);
+  const [parkedDraft, setParkedDraft] = useState<PrivateDraft | null>(null);
   const [editorEpoch, setEditorEpoch] = useState(0);
   const [draftNotKept, setDraftNotKept] = useState(false);
 
-  // Editing continues either way, but the author must know when a closed tab would lose the draft.
-  function storePrivateDraft(data: StoredPrivateDraft | null, workspaceId: string) {
-    const written = writeStoredPrivateDraft(data, workspaceId);
-    setDraftNotKept(Boolean(data) && !written);
+  // The slot of the draft in the open editor. Recovered and parked drafts keep their own slots, so a
+  // draft that waits for an answer never stops the current one from being kept.
+  const draftSlot = useRef<string | null>(null);
+
+  function keepDraft(activeDraft: VaultNode, creating: boolean, base: VaultNode | null): PrivateDraft {
+    const kept: PrivateDraft = {
+      workspaceId: vaultRef.current!.workspaceId,
+      creating,
+      baseRevisionId: base?.revisionId ?? null,
+      baseVersion: base?.version ?? null,
+      savedAt: new Date().toISOString(),
+      draft: activeDraft,
+      slot: draftSlot.current ??= crypto.randomUUID(),
+    };
+    const { slot, ...stored } = kept;
+    // Editing continues either way, but the author must know when a closed tab would lose the draft.
+    setDraftNotKept(!writeStoredPrivateDraft(stored, slot));
+    return kept;
+  }
+
+  function dropActiveDraft() {
+    if (draftSlot.current !== null && vaultRef.current) removeStoredPrivateDraft(vaultRef.current.workspaceId, draftSlot.current);
+    draftSlot.current = null;
+    setDraftNotKept(false);
   }
 
   const [backup, setBackup] = useState(false);
@@ -75,10 +95,8 @@ export default function App() {
   function discardActiveForms() {
     cancelPackRequest();
     setPendingLink(null);
-    // A pending or parked draft belongs to the recovery prompt until it is explicitly handled.
-    if (dirtyRef.current && page === 'explore' && vaultRef.current && !parkedDraft && !recoverablePrivateDraft) {
-      storePrivateDraft(null, vaultRef.current.workspaceId);
-    }
+    // Only the open editor's own draft goes. Recovered and parked drafts wait for an explicit answer.
+    if (draftSlot.current !== null) dropActiveDraft();
     setDraft(null);
     setRestoredDraft(null);
     setEditorEpoch(e => e + 1);
@@ -135,7 +153,7 @@ export default function App() {
     setSelection({ id: node.id, version: null });
     setDraft(null);
     setRestoredDraft(null);
-    if (vaultRef.current && !parkedDraft && !recoverablePrivateDraft) storePrivateDraft(null, vaultRef.current.workspaceId);
+    dropActiveDraft();
     setNotice(`Saved ${node.id}, version ${node.version}.`);
   }
 
@@ -245,16 +263,8 @@ export default function App() {
     if (!vault) return;
     const baseNode = latestNodes(vault, true).find(n => n.id === activeDraft.id) ?? null;
     const isCreate = Boolean(draft) || Boolean(restoredDraft?.creating);
-    const parked: StoredPrivateDraft = {
-      workspaceId: vault.workspaceId,
-      creating: isCreate,
-      baseRevisionId: baseNode?.revisionId ?? null,
-      baseVersion: baseNode?.version ?? null,
-      savedAt: new Date().toISOString(),
-      draft: activeDraft,
-    };
-    setParkedDraft(parked);
-    storePrivateDraft(parked, vault.workspaceId);
+    setParkedDraft(keepDraft(activeDraft, isCreate, baseNode));
+    draftSlot.current = null;
     // Deliberately clear the active form state so user can author a Source or Glossary term without losing the parked node.
     setDraft(null);
     setRestoredDraft(null);
@@ -264,9 +274,10 @@ export default function App() {
     setPage(destination);
   };
 
-  function restoreDraft(rec: StoredPrivateDraft | null) {
-    if (!vault || !rec || !confirmLeaveIfDirty()) return;
+  function restoreDraft(rec: PrivateDraft) {
+    if (!vault || !confirmLeaveIfDirty()) return;
     discardActiveForms();
+    draftSlot.current = rec.slot;
     if (rec.creating) {
       setDraft(rec.draft);
       setSelection(null);
@@ -279,9 +290,13 @@ export default function App() {
         draft: latestBase ? { ...rec.draft, version: latestBase.version + 1 } : rec.draft,
       });
     }
-    setParkedDraft(null);
-    setRecoverablePrivateDraft(null);
+    forgetPrompt(rec);
     setPage('explore');
+  }
+
+  function forgetPrompt(rec: PrivateDraft) {
+    if (parkedDraft?.slot === rec.slot) setParkedDraft(null);
+    setRecoverableDrafts(drafts => drafts.filter(item => item.slot !== rec.slot));
   }
 
   const latestSelected = draft
@@ -357,13 +372,12 @@ export default function App() {
         <DraftPrompts
           vault={vault}
           parkedDraft={parkedDraft}
-          recoverablePrivateDraft={draft || restoredDraft ? null : recoverablePrivateDraft}
-          resumeParkedDraft={() => restoreDraft(parkedDraft)}
-          restorePrivateDraft={() => restoreDraft(recoverablePrivateDraft)}
-          onDiscard={() => {
-            if (parkedDraft) setParkedDraft(null);
-            else setRecoverablePrivateDraft(null);
-            storePrivateDraft(null, vault.workspaceId);
+          recoverableDrafts={draft || restoredDraft ? [] : recoverableDrafts}
+          onRestore={restoreDraft}
+          onDiscard={rec => {
+            removeStoredPrivateDraft(vault.workspaceId, rec.slot);
+            forgetPrompt(rec);
+            setDraftNotKept(false);
           }}
         />
         {draftNotKept && (
@@ -439,21 +453,11 @@ export default function App() {
                       }}
                       initialDraft={restoredDraft?.draft ?? null}
                       onDraftChange={activeDraft => {
-                        if (!vaultRef.current || parkedDraft || recoverablePrivateDraft) return;
-                        if (activeDraft) {
-                          storePrivateDraft({
-                            workspaceId: vaultRef.current.workspaceId,
-                            creating: Boolean(draft) || Boolean(restoredDraft?.creating),
-                            baseRevisionId: latestSelected.revisionId,
-                            baseVersion: latestSelected.version,
-                            savedAt: new Date().toISOString(),
-                            draft: activeDraft,
-                          }, vaultRef.current.workspaceId);
-                        } else {
-                          storePrivateDraft(null, vaultRef.current.workspaceId);
-                        }
+                        if (!vaultRef.current) return;
+                        if (activeDraft) keepDraft(activeDraft, Boolean(draft) || Boolean(restoredDraft?.creating), latestSelected);
+                        else dropActiveDraft();
                       }}
-                      onParkDraft={parkedDraft || recoverablePrivateDraft ? undefined : handleParkDraft}
+                      onParkDraft={parkedDraft ? undefined : handleParkDraft}
                       onOpenSource={id => openCatalogRecord('sources', id)}
                       onRecordEvidence={() => navigate('reviews')}
                       onSave={saveNode}

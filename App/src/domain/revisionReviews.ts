@@ -1,6 +1,6 @@
 import type { ReviewRecord, Vault } from '../model.ts';
 import { claimPathLabel } from '../claimLabels.ts';
-import { lineageClaims } from './claims.ts';
+import { awaitsAcceptance, claimStatement, lineageClaims } from './claims.ts';
 import { findStaleAcceptedClaims, getClaimAcceptanceHistory } from './lineage.ts';
 
 /** Only decisions first recorded on a revision belong in its timeline. Carried names are not new decisions. */
@@ -20,9 +20,9 @@ export function getRevisionReviews(vault: Vault, id: string, stale: ReadonlySet<
     const accepted: { label: string; reviewer: string }[] = [];
     const renewals: string[] = [];
     for (const { key, path, claim } of lineageClaims(node)) {
-      if (claim.origin !== 'ai-inferred' || !claim.text?.trim()) continue;
+      if (claim.origin !== 'ai-inferred' || !claimStatement(claim)) continue;
       const outdated = stale.has(`${node.revisionId}:${path}`);
-      if (!claim.acceptedBy.trim() || outdated) {
+      if (awaitsAcceptance(claim, outdated)) {
         pending++;
         const firstDecision = decisions.get(key)?.[0];
         if (outdated || (firstDecision && firstDecision.version < node.version)) renewals.push(claimPathLabel(path));
