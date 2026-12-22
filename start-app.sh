@@ -100,8 +100,10 @@ fi
 
 NODE_VER="$(node -v 2>/dev/null | tr -d '\r' || echo "unknown")"
 NODE_MAJOR="$(node -p "process.versions.node.split('.')[0]" 2>/dev/null | tr -d '\r' || echo "0")"
-if [[ "$NODE_MAJOR" =~ ^[0-9]+$ && "$NODE_MAJOR" -lt 20 ]]; then
-  echo "Warning: Detected Node.js ${NODE_VER}. Node.js 24.x is recommended for Human Vault." >&2
+if [[ "$NODE_MAJOR" =~ ^[0-9]+$ && "$NODE_MAJOR" -lt 24 ]]; then
+  echo "Error: Human Vault needs Node.js 24 or newer; this is ${NODE_VER}." >&2
+  echo "Install it from https://nodejs.org/ and reopen your terminal." >&2
+  exit 1
 fi
 
 cd "$APP_DIR"
