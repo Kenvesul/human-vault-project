@@ -79,6 +79,21 @@ test('flags a title that belongs to a different work', () => {
   assert.ok(issues.some((issue) => issue.includes('Hongfan Guo')));
 });
 
+test('accepts a name suffix in the registry and an editor credit that ends in a full stop', () => {
+  const andrefsky = {
+    title: ['Lithics'],
+    author: [{ given: 'William', family: 'Andrefsky, Jr.' }],
+    issued: { 'date-parts': [[2005]] },
+  };
+  const source = { title: 'Lithics', authors: 'William Andrefsky Jr.', locator: '2005' };
+  assert.deepEqual(compareWithCrossref(source, andrefsky), []);
+  assert.equal(compareWithCrossref({ ...source, authors: 'John Whittaker' }, andrefsky).length, 2);
+  const edition = { title: 'Managing cover crops profitably', by_statement: 'project manager and editor, Andy Clark.', publish_date: '2007' };
+  const book = { title: 'Managing Cover Crops Profitably, 3rd edition', authors: 'Andy Clark (editor), SARE', locator: '2007' };
+  assert.deepEqual(compareWithOpenLibrary(book, edition), []);
+  assert.equal(compareWithOpenLibrary({ ...book, authors: 'Someone Else' }, edition).length, 1);
+});
+
 test('compares catalogue records for books and renders a report', () => {
   const rye = { id: 'src-rye', title: 'Pottery Technology: Principles and Reconstruction', authors: 'Owen S. Rye', locator: 'ISBN 978-0-9602822-2-7 (Taraxacum, 1981)', url: '' };
   assert.deepEqual(compareWithOpenLibrary(rye, { title: 'Pottery Technology', publish_date: '1981' }, ['Owen S. Rye']), []);

@@ -83,6 +83,9 @@ function hasWord(haystack, needle) {
   return new RegExp(`(^|[^a-z])${escaped}([^a-z]|$)`).test(fold(haystack));
 }
 
+/** A family name without a suffix: Crossref files "William Andrefsky, Jr." under the family name "Andrefsky, Jr.". */
+const familyName = (author) => author.family.replace(/,?\s+(jr|sr|i{2,3}|iv)\.?$/i, '');
+
 /** Split an author string into person-like entries, dropping "et al." and institutions in brackets. */
 function recordAuthorEntries(authors) {
   return String(authors ?? '')
@@ -116,11 +119,11 @@ export function compareWithCrossref(source, work) {
 
   const people = (work.author ?? []).filter((author) => author.family);
   if (people.length) {
-    const missing = people.slice(0, 3).filter((author) => !hasWord(source.authors, author.family));
+    const missing = people.slice(0, 3).filter((author) => !hasWord(source.authors, familyName(author)));
     if (missing.length)
       issues.push(`Registry authors missing from the record: ${missing.map((a) => [a.given, a.family].filter(Boolean).join(' ')).join(', ')}.`);
     const extra = recordAuthorEntries(source.authors).filter(
-      (entry) => !people.some((author) => hasWord(entry, author.family)),
+      (entry) => !people.some((author) => hasWord(entry, familyName(author))),
     );
     if (extra.length) issues.push(`Record names authors who are not on the registry record: ${extra.join(', ')}.`);
   }
@@ -134,7 +137,7 @@ export function compareWithOpenLibrary(source, edition, authorNames = []) {
   if (title && containment(edition.title, source.title) < 0.8) issues.push(`Title differs. Catalogue: "${title}".`);
   const names = authorNames.length ? authorNames : [edition.by_statement].filter(Boolean);
   if (names.length) {
-    const surnames = names.map((name) => fold(name).trim().split(/\s+/).pop()).filter(Boolean);
+    const surnames = names.map((name) => fold(name).replace(/[\s.]+$/, '').trim().split(/\s+/).pop()).filter(Boolean);
     if (!surnames.some((surname) => hasWord(source.authors, surname)))
       issues.push(`Author differs. Catalogue: ${names.join(', ')}.`);
   }
