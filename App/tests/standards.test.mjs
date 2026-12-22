@@ -16,8 +16,8 @@ const cited = collectSourceIds(kb.nodes, kb.glossary);
 test('every US agency source the drafts cite has an international standard listed first', () => {
   for (const id of [
     'src-army-tm9-243', 'src-nist-tn-1297', 'src-nist-fips-180-4', 'src-loc-sustainability-factors', 'src-nist-fips186-5', 'src-osha-electrical', 'src-uscg-stability',
-    'src-twdb-rainwater', 'src-doe-thermosiphon', 'src-doe-solar-pv', 'src-doe-wind-hydro', 'src-doe-motors-sourcebook',
-    'src-nasa-workmanship-solder', 'src-acs-stopthebleed', 'src-who-redcross-burns-splint', 'src-cdc-sws-chlorine',
+    'src-twdb-rainwater', 'src-doe-thermosiphon', 'src-doe-solar-pv', 'src-doe-small-wind-guidebook', 'src-doe-motors-sourcebook',
+    'src-nasa-workmanship-solder', 'src-acs-stopthebleed', 'src-usu-stop-the-bleed', 'src-who-redcross-burns-splint', 'src-cdc-sws-chlorine',
     'src-epa-gac-water', 'src-usda-wood-handbook',
   ]) {
     assert.ok(byId.has(id), id);

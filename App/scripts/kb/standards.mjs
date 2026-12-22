@@ -182,7 +182,7 @@ export const INTERNATIONAL_STANDARDS = [
     url: 'https://webstore.iec.ch/en/publication/5433',
     authors: 'IEC TC 88',
     locator: 'IEC 61400-2:2013, edition 3.0 (includes the 2019 corrigendum; a revision is in progress)',
-    counterpartOf: ['src-doe-wind-hydro'],
+    counterpartOf: ['src-doe-small-wind-guidebook'],
     notes: 'Safety and design requirements for small wind turbines. Parallels the small-wind part of the DOE source.',
   }),
 
@@ -226,7 +226,7 @@ export const INTERNATIONAL_STANDARDS = [
     authors: 'David A. Zideman, Eunice M. Singletary, Vere Borra, Pascal Cassan, et al.',
     locator: 'DOI: 10.1016/j.resuscitation.2021.02.013 (Resuscitation 161: 270-290, 2021)',
     license: 'Journal article; licence not recorded; cited for facts only',
-    counterpartOf: ['src-acs-stopthebleed', 'src-who-redcross-burns-splint'],
+    counterpartOf: ['src-acs-stopthebleed', 'src-usu-stop-the-bleed', 'src-who-redcross-burns-splint'],
     notes: 'European first-aid guidelines based on the ILCOR 2020 consensus, covering bleeding control, burns and suspected fractures among other topics.',
   }),
 

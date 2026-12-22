@@ -62,16 +62,16 @@ test('the source queue combines identifier, status, rights and text filters on s
   await expect(page.locator('.node-card')).toHaveCount(66);
   await page.getByRole('button', { name: 'Sources', exact: true }).click();
   const cards = page.locator('.source-card');
-  await expect(cards).toHaveCount(129);
-  await page.getByLabel('DOI or ISBN (23)').check();
-  await page.getByRole('button', { name: /^To check 22$/ }).click();
-  await expect(cards).toHaveCount(22);
+  await expect(cards).toHaveCount(135);
+  await page.getByLabel('DOI or ISBN (24)').check();
+  await page.getByRole('button', { name: /^To check 23$/ }).click();
+  await expect(cards).toHaveCount(23);
   await page.getByLabel('Find a source').fill('10.1038/srep00664');
   await expect(cards).toHaveCount(1);
   await page.getByLabel('Rights filter').selectOption('unknown');
   await expect(page.getByText('No matching sources')).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
-  await expect(cards).toHaveCount(129);
+  await expect(cards).toHaveCount(135);
   await page.getByLabel('Find a source').fill('src-bergfjord-nettle-2012');
   await cards.getByRole('button', { name: 'Record source check' }).click();
   for (const width of [320, 390, 768, 1280]) {

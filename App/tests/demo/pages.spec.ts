@@ -106,9 +106,9 @@ test('the recovery simulator reopens the filtered demo backup offline without an
   await dialog.getByRole('button', { name: 'Test a restore' }).click();
   await dialog.getByRole('button', { name: 'Test current backup' }).click();
   await expect(dialog.getByText('Restore test passed')).toBeVisible();
-  await expect(dialog.getByText('Active nodes').locator('..')).toContainText('26');
-  await expect(dialog.getByText('Glossary terms').locator('..')).toContainText('51');
-  await expect(dialog.getByText('Sources', { exact: true }).locator('..')).toContainText('82');
+  await expect(dialog.getByText('Active nodes').locator('..')).toContainText('20');
+  await expect(dialog.getByText('Glossary terms').locator('..')).toContainText('52');
+  await expect(dialog.getByText('Sources', { exact: true }).locator('..')).toContainText('78');
   expect(await page.evaluate(async () => (await indexedDB.databases()).map(db => db.name))).toEqual(['human-vault-demo']);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('region', { name: 'Node reader' })).toContainText('PB000002');
@@ -121,7 +121,7 @@ test('Direct connections and the review dashboard work offline with only the dem
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Load & open' }).click();
   await page.getByRole('button', { name: 'Graph', exact: true }).click();
-  await expect(page.locator('.graph-node')).toHaveCount(26);
+  await expect(page.locator('.graph-node')).toHaveCount(20);
   await page.getByRole('button', { name: 'Focus connections' }).click();
   await expect(page.locator('.graph-connections')).toContainText('PB000001');
   await expect(page.locator('.graph-node.dimmed')).toHaveCount(0);

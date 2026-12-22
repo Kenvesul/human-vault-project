@@ -47,6 +47,9 @@ test('Every demo exclusion names a reason, and the safety checklist is written d
   // Drinking water, open flame, boats, radio transmission and toxic metals (December 2026 review).
   for (const id of ['AC000002', 'MD000003', 'FA000002', 'FB000001', 'MC000002', 'SA000002', 'EE000002'])
     assert.ok(excluded.some(entry => entry.id === id), id);
+  // Structural loads: shelters, walls, load-bearing joints, raised tanks, roofs and lifting gear (FOUNDATION §4).
+  for (const id of ['PC000001', 'PC000002', 'PC000003', 'MA000001', 'AC000001', 'AC000004', 'FD000003'])
+    assert.ok(excluded.some(entry => entry.id === id), id);
 });
 
 test('Search supports mixed fields in any order without changing the collection order', () => {

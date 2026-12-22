@@ -52,9 +52,9 @@ assert.equal(errors.length, 0, 'KB must validate with 0 runtime errors');
 assert.equal(latestNodes(kbEnvelope.vault).length, 66, 'KB must have 66 active nodes');
 assert.equal(kbEnvelope.vault.nodes.length, 72, 'KB must have 72 node revisions: 66 active, two earlier revisions of PE000001, and two moved nodes kept as archived v1 and v2');
 assert.deepEqual(kbEnvelope.vault.legacyAliases.map(alias => `${alias.legacyId}->${alias.canonicalId}`), ['EA000001->CB000003', 'EA000002->FD000003'], 'Moved nodes must keep aliases');
-assert.equal(latestGlossary(kbEnvelope.vault, true).length, 136, 'KB must have 136 current glossary terms');
-assert.equal(kbEnvelope.vault.glossary.length, 137, 'KB must have 137 glossary revisions');
-assert.equal(kbEnvelope.vault.sources.length, 129, 'KB must have 129 sources: 106 cited, plus 23 international standards listed as counterparts');
+assert.equal(latestGlossary(kbEnvelope.vault, true).length, 158, 'KB must have 158 current glossary terms');
+assert.equal(kbEnvelope.vault.glossary.length, 159, 'KB must have 159 glossary revisions');
+assert.equal(kbEnvelope.vault.sources.length, 135, 'KB must have 135 sources: 112 cited, plus 23 international standards listed as counterparts');
 assert.equal(kbEnvelope.vault.sources.filter(source => source.counterpartOf?.length).length, 23, 'KB must list 23 international counterparts');
 assert.equal(kbEnvelope.vault.reviews.length, 0, 'KB must have 0 reviews');
 assert.equal(latestTaxonomyProposals(kbEnvelope.vault).length, 6, 'KB must have 6 taxonomy proposals');
@@ -66,8 +66,10 @@ const warningGroup = message =>
   message.startsWith('AI-inferred content needs') ? 'ai-claim-awaiting-acceptance'
   : /^Glossary term \S+ is awaiting review/.test(message) ? 'glossary-term-awaiting-review'
   : message.startsWith('Unknown:') ? 'documented-unknown'
+  : message.startsWith('Document sensory observations') ? 'step-without-cue'
+  : message.startsWith('Document failure modes') ? 'step-without-failure-mode'
   : 'other';
-const groups = { 'ai-claim-awaiting-acceptance': 0, 'glossary-term-awaiting-review': 0, 'documented-unknown': 0, other: 0 };
+const groups = { 'ai-claim-awaiting-acceptance': 0, 'glossary-term-awaiting-review': 0, 'documented-unknown': 0, 'step-without-cue': 0, 'step-without-failure-mode': 0, other: 0 };
 for (const warning of warnings) groups[warningGroup(warning.message)] += 1;
 console.log('KB warnings by type:');
 for (const [group, count] of Object.entries(groups)) {
@@ -90,4 +92,4 @@ bothValidators('Publication export', pubObj, pubSchema, ajvPub);
 assert.deepEqual(validatePublicationPackage(pubObj), [], 'Publication export failed internal package consistency check');
 bothValidators('Publication package read as a workspace backup', pubObj, v2Schema, ajvV2, false);
 
-console.log(`Artifacts verified: KB SHA-256 ${sha256(dataKbBuf)} · 66 active nodes (2 moved) · 136/137 glossary · 129 sources (23 international counterparts) · 0 errors · ${warnings.length} warnings within budget · built-in and Ajv schema validation agree.`);
+console.log(`Artifacts verified: KB SHA-256 ${sha256(dataKbBuf)} · 66 active nodes (2 moved) · 158/159 glossary · 135 sources (23 international counterparts) · 0 errors · ${warnings.length} warnings within budget · built-in and Ajv schema validation agree.`);

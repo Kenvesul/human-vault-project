@@ -13,14 +13,14 @@ test('Reviewers can work past the old cutoffs and return to the same search, sor
   await page.getByRole('button', { name: /^Evidence/ }).click();
   const dashboard = page.getByRole('region', { name: 'Review dashboard' });
   await expect(dashboard.getByRole('progressbar')).toHaveCount(3);
-  await expect(dashboard.getByRole('status')).toHaveText(/343 items · 1513 tasks/);
+  await expect(dashboard.getByRole('status')).toHaveText(/387 items · 1890 tasks/);
   await dashboard.getByRole('button', { name: /^Glossary AI/ }).click();
   await dashboard.getByLabel('Sort queue').selectOption('title');
   await dashboard.getByLabel('Filter queue items').fill('G-00');
   const next = dashboard.getByRole('button', { name: 'Next page' });
   await next.click();
   await next.click();
-  await expect(dashboard.getByRole('status')).toHaveText(/41–60 of 136 items · 139 tasks/);
+  await expect(dashboard.getByRole('status')).toHaveText(/41–60 of 158 items · 161 tasks/);
   const first = dashboard.locator('.review-entry').first();
   const id = (await first.locator('.record-id').innerText()).trim();
   await first.click();
@@ -31,10 +31,10 @@ test('Reviewers can work past the old cutoffs and return to the same search, sor
   await expect(first.locator('.record-id')).toHaveText(id);
   await dashboard.getByLabel('Filter queue items').press('Escape');
   await dashboard.getByRole('button', { name: /^Workspace audit/ }).click();
-  for (let n = 1; n < 7; n++) await next.click();
-  await expect(dashboard.getByRole('status')).toContainText('121–140 of 140 items');
+  for (let n = 1; n < 9; n++) await next.click();
+  await expect(dashboard.getByRole('status')).toContainText('161–162 of 162 items');
   await expect(next).toBeDisabled();
-  await expect(dashboard.locator('.review-diagnostic')).toHaveCount(20);
+  await expect(dashboard.locator('.review-diagnostic')).toHaveCount(2);
 });
 
 test('A narrow review dashboard can filter, clear and open a citation by DOI', async ({ page }) => {
@@ -47,7 +47,7 @@ test('A narrow review dashboard can filter, clear and open a citation by DOI', a
   await filter.fill('no-results-expected');
   await expect(dashboard.getByRole('status')).toHaveText('No matching items');
   await dashboard.getByRole('button', { name: 'Clear search' }).click();
-  await expect(dashboard.getByRole('status')).toContainText('128 items');
+  await expect(dashboard.getByRole('status')).toContainText('134 items');
   await filter.fill('10.1038/srep00664');
   await expect(dashboard.locator('.review-entry')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

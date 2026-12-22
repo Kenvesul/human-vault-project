@@ -667,6 +667,15 @@ test('09A / 09B / 09C · compatibility & schema: historical 20->66 and divergent
     c.key,
     c.recommendedResolution ?? ['accept-as-new-version', 'import-as-copy', 'rebind-to-existing', 'accept-incoming'].find(a => c.allowedResolutions.includes(a)) ?? c.allowedResolutions[0],
   ]));
+  // Copying a corrected source moves the standards that parallel it, which raises a second round of conflicts.
+  const acceptInRounds = (text, dest, conflicts) => {
+    for (let round = 1; ; round++) {
+      try { return prepareImport(text, dest, acceptAll(conflicts)); } catch (e) {
+        if (!(e instanceof ImportConflictError) || round === 2) throw e;
+        conflicts = e.conflicts;
+      }
+    }
+  };
   const conflictsOf = (text, dest) => {
     try { prepareImport(text, dest); } catch (e) { if (e instanceof ImportConflictError) return e; throw e; }
     assert.fail('Expected the corrected reference pack to conflict with an earlier release.');
@@ -676,31 +685,32 @@ test('09A / 09B / 09C · compatibility & schema: historical 20->66 and divergent
   // The first 20-node pack: 46 nodes are new; the 20 shared nodes and 46 terms were corrected since.
   const dest20 = prepareImport(await pack('pack-0b5b0f2-20-nodes.json.gz'), makeInitialVault()).vault;
   const err20 = conflictsOf(currentKbText, dest20);
-  assert.deepEqual(countBy(err20.conflicts), { node: 20, glossary: 46, source: 6, 'taxonomy-proposal': 2 });
+  assert.deepEqual(countBy(err20.conflicts), { node: 20, glossary: 46, source: 13, 'taxonomy-proposal': 2 });
   assert.ok(err20.knownPackDivergence);
-  const upgrade20 = prepareImport(currentKbText, dest20, acceptAll(err20.conflicts));
+  const upgrade20 = acceptInRounds(currentKbText, dest20, err20.conflicts);
   assert.equal(upgrade20.additionCounts?.nodes, 72); // 66 active nodes, v1 and v2 of PE000001, and v1 and v2 of the two moved nodes
-  assert.equal(upgrade20.additionCounts?.glossary, 137);
-  assert.equal(upgrade20.additionCounts?.sources, 113); // 84 new + 6 corrected copies + 23 international standards
+  assert.equal(upgrade20.additionCounts?.glossary, 159);
+  assert.equal(upgrade20.additionCounts?.sources, 126); // 90 new + 13 corrected copies + 23 international standards
   assert.equal(upgrade20.additionCounts?.reviews, 0);
   assert.equal(upgrade20.diagnostics.filter(d => d.severity === 'error').length, 0);
   assert.equal(prepareImport(currentKbText, upgrade20.vault).noChanges, true);
 
-  // The 65-node packs: every node and term changed, except in the last pack. Sources whose only difference is the
+  // The later packs: every node and term changed, except in the last two. Sources whose only difference is the
   // generated access date are kept silently; corrected sources arrive as copies.
   for (const [name, expected, copies, standards] of [
-    ['pack-c44c06c-65-nodes.json.gz', { node: 65, glossary: 136, source: 16, 'taxonomy-proposal': 6 }, 16, 23],
-    ['pack-4965f3a-65-nodes.json.gz', { node: 65, glossary: 137, source: 12, 'taxonomy-proposal': 6 }, 12, 23],
-    // These two packs already held the 23 standards. Three of them now parallel other national sources, so they arrive as copies.
-    ['pack-9b9054b-65-nodes.json.gz', { node: 69, glossary: 137, source: 8, 'taxonomy-proposal': 6 }, 8, 23],
-    // Only the ten records, fifteen terms and eight sources corrected later on 19 December 2026 differ.
-    ['pack-46d097b-65-nodes.json.gz', { node: 10, glossary: 15, source: 8 }, 8, 25],
+    ['pack-c44c06c-65-nodes.json.gz', { node: 65, glossary: 136, source: 33, 'taxonomy-proposal': 6 }, 33, 23],
+    ['pack-4965f3a-65-nodes.json.gz', { node: 65, glossary: 137, source: 29, 'taxonomy-proposal': 6 }, 29, 23],
+    // These packs already held the 23 standards. Those that parallel a corrected source arrive as copies too.
+    ['pack-9b9054b-65-nodes.json.gz', { node: 69, glossary: 137, source: 28, 'taxonomy-proposal': 6 }, 35, 24],
+    // Terms differ only where they were corrected since.
+    ['pack-46d097b-65-nodes.json.gz', { node: 69, glossary: 27, source: 28 }, 35, 33],
+    ['pack-6280722-66-nodes.json.gz', { node: 69, glossary: 12, source: 20 }, 27, 31],
   ]) {
     const dest = prepareImport(await pack(name), makeInitialVault()).vault;
     const divErr = conflictsOf(currentKbText, dest);
     assert.deepEqual(countBy(divErr.conflicts), expected, name);
     assert.match(divErr.knownPackDivergence?.title ?? '', /Newer release of the reference collection/);
-    const reconciled = prepareImport(currentKbText, dest, acceptAll(divErr.conflicts));
+    const reconciled = acceptInRounds(currentKbText, dest, divErr.conflicts);
     assert.equal(reconciled.diagnostics.filter(d => d.severity === 'error').length, 0, name);
     assert.equal(reconciled.vault.sources.filter(s => s.id.endsWith('-import-1')).length, copies, name);
     // A corrected national source is copied. Its international standards must follow the new citation.
