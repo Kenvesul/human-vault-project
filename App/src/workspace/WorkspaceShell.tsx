@@ -170,7 +170,7 @@ export default function WorkspaceShell({
         )}
         {children}
         <footer className="app-footer">
-          <span>Human Vault · {IS_DEMO ? 'Public demo' : 'Local edition'} · 0.2.0</span>
+          <span>Human Vault · {IS_DEMO ? 'Public demo' : 'Local edition'} · 0.3.0</span>
           <span>
             Workspace revision {vault.revision} · {new Date(vault.updatedAt).toLocaleDateString()}
             {swSnapshot.activeRelease ? ` · Shell ${swSnapshot.activeRelease.slice(0, 8)}` : ''}

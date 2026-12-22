@@ -2,7 +2,7 @@
 
 *The project's principles, decisions and open questions. Plans and progress are in [ROADMAP.md](ROADMAP.md).*
 
-**Last revised:** 2026-12-19 · **Status:** local edition 0.2.0. The bundled collection holds 66 nodes: 65 AI drafts, none of whose claims has been accepted by a named human yet, and one record written by a person (PE000001). The reviewed pilot and a public platform are still to come.
+**Last revised:** 2026-12-22 · **Status:** local edition 0.3.0. The bundled collection holds 66 nodes: 65 AI drafts, none of whose claims has been accepted by a named human yet, and one record written by a person (PE000001). The reviewed pilot and a public platform are still to come.
 
 The schema in force is [App/src/model.ts](App/src/model.ts); how the app behaves is in [App/docs/ARCHITECTURE.md](App/docs/ARCHITECTURE.md). Organisational and commercial ideas below are proposals until §10 records them as decided.
 
@@ -46,9 +46,9 @@ Materials, tools, processes and terms live in a separate glossary. Nodes refer t
 ### 3.3 Provenance is mandatory
 Every claim (a step, a cue, a failure mode, a safety warning) carries a provenance record: its origin, its sources, its confidence and who is responsible for it. There is no invisible AI authorship. Three rules make this enforceable:
 
-- **AI does not grade its own work.** An unaccepted AI-inferred claim is `low` or `unknown` confidence, never higher. Only the human who accepts it can raise it, with a reason written for that claim.
+- **AI does not grade its own work.** An unaccepted AI-inferred claim is `low` or `unknown` confidence, never higher. Only the human who accepts it can raise it, with a reason written for that claim. The acceptance form asks for both.
 - **AI output is traceable.** `modelVersion` holds the exact model identifier. Each AI-drafted claim should also record the prompt or pipeline version and the source passage it came from (not recorded yet; see the roadmap).
-- **Placeholders are honest.** An explicit unknown produced by an AI pipeline is `ai-inferred`, not `human`.
+- **Placeholders are honest.** An explicit unknown produced by an AI pipeline is `ai-inferred`, not `human`. Its reason says only that something is not known. A fact belongs in a sourced claim, and an AI-written reason waits for acceptance like any other AI statement.
 
 The validator treats breaking these rules as an error in release data and as a warning in personal workspaces, so old backups still open.
 
@@ -120,6 +120,7 @@ Schema 2 is defined in [model.ts](App/src/model.ts) and checked by the [runtime 
 - Visual, auditory, tactile, olfactory and kinesthetic cues; failures with causes, resolutions and severity.
 - Safety and success claims, output specification, quantities and units, glossary references for resources and tools.
 - Immutable node and glossary revisions with timestamps, change notes and archive state; graph positions stored separately.
+- Atomic steps: one action per step, each with its own cues and failure modes. This is a rule for authors, not a separate field.
 - Typed media references with timestamps; prerequisite and improvement edges with optional version pins.
 - Glossary aliases, regional variants, substitutions and proposals; immutable source records and exact-revision review and replication evidence.
 
@@ -127,7 +128,6 @@ Schema 2 is defined in [model.ts](App/src/model.ts) and checked by the [runtime 
 
 - **Evidence links:** the exact location in a source, the supporting excerpt, conditions and a rationale, typed `supports`, `contradicts`, `qualifies` or `independently-reproduces`.
 - **Safety assessment, separate from evidence:** a status (`unassessed`, `hazards-identified`, `reviewed-under-conditions`, `restricted`) with hazards, protective equipment, limits and stop-work criteria.
-- **Atomic steps:** one action per step, each with its own cues and failure modes.
 - **Typed quantities:** value, unit, tolerance, uncertainty and conditions instead of free strings.
 - **Reproducibility manifest:** a snapshot of every node, glossary and source revision a procedure relied on.
 

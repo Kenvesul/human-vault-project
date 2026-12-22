@@ -10,16 +10,16 @@ Human Vault maps how people make things, from cordage and ceramics to modern eng
 
 ## Status
 
-Version 0.2.0, a single-user app that keeps its records in your browser.
+Version 0.3.0, a single-user app that keeps its records in your browser.
 
 | Edition | Nodes | Glossary terms | Sources |
 | --- | ---: | ---: | ---: |
-| [Public demo](https://kenvesul.github.io/human-vault-project/) | 26 | 51 | 82 |
-| Local app | 66 | 136 | 129 |
+| [Public demo](https://kenvesul.github.io/human-vault-project/) | 20 | 52 | 78 |
+| Local app | 66 | 158 | 135 |
 
 - 65 nodes are AI drafts; one (PE000001, identifying bast fibres) was written by a person. **No claim has been accepted by a named human reviewer yet.** Acceptance is one claim at a time, with a note on what the reviewer checked.
-- **One of the 129 sources has been checked by a person.** Every DOI and ISBN matches its registry ([source check report](App/docs/SOURCE_CHECK.md)), but that only shows the reference exists, not that it supports the claim.
-- The demo leaves out [40 nodes](App/demo/excluded-nodes.json): 39 higher-risk drafts chosen with a written checklist, and one held back by its author. Its review panel is read-only.
+- **One of the 135 sources has been checked by a person.** The 24 DOIs and ISBNs match their registries ([source check report](App/docs/SOURCE_CHECK.md)), but that only shows the reference exists, not that it supports the claim. The other 111 sources have no DOI or ISBN to compare.
+- The demo leaves out [46 nodes](App/demo/excluded-nodes.json): 45 higher-risk drafts chosen with a written checklist, and one held back by its author. Its review panel is read-only.
 
 The next step is a reviewed ten-topic pilot. See the [roadmap](ROADMAP.md).
 
@@ -57,4 +57,4 @@ To cite the software, use [CITATION.cff](CITATION.cff) or [BibTeX](App/docs/huma
 - **Code** (the app, scripts, tests and schemas): [MIT](LICENSE).
 - **Third-party material** keeps its own licence, recorded with its source. Sources marked "Reference only" were read for facts and are not reproduced.
 
-There is no contributor licence agreement; every commit carries a sign-off (see [CONTRIBUTING.md](CONTRIBUTING.md)). Attribution: "Human Vault contributors", with a link to this repository.
+There is no contributor licence agreement; contributors sign off their commits instead (see [CONTRIBUTING.md](CONTRIBUTING.md)). Attribution: "Human Vault contributors", with a link to this repository.

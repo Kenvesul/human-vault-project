@@ -1,6 +1,6 @@
 # Human Vault — user guide
 
-How to run, use, back up and test the local app (version `0.2.0`, workspace schema `2`). It is built with React, TypeScript, Vite, Tailwind and browser IndexedDB. A new workspace starts empty; the bundled reference collection is unreviewed drafts you can load.
+How to run, use, back up and test the local app (version `0.3.0`, workspace schema `2`). It is built with React, TypeScript, Vite, Tailwind and browser IndexedDB. A new workspace starts empty; the bundled reference collection is unreviewed drafts you can load.
 
 There are no accounts, public publishing, reviewer authorisation, synchronisation or AI pipeline. Local evidence records are user-supplied attestations, not verified identities or safety certification.
 
@@ -75,7 +75,7 @@ The knowledge base (`data/human-vault-knowledge-base.json`) and the two schemas 
 3. Choose **New node**. Select a branch and sub-block for the automatically allocated identifier; supply a title and author, then document the scope and revision note. Each claim can contain sourced text or **Not yet known** with a reason. Its **Provenance** section records supporting sources, contributor, origin, and confidence. Save incomplete work as a draft instead of inventing missing information.
 4. Add documented inputs, outputs, tools, claims, cues, failure descriptions/causes/resolutions, safety considerations, output specifications, and success criteria as appropriate. Quantities and units are text fields; state unknown or not applicable explicitly and explain the limitation in the resource specification. This guide supplies no physical procedures.
 5. Add dependencies deliberately in the editor. **Prerequisite** links must be acyclic; **Improves** links may form feedback loops. Choose an exact version where a reproducible reference matters. **Follow latest revision** is a moving reference.
-6. Click **Save draft** or **Save new revision** and wait for the save result. Unsaved form text is not autosaved or included in a backup. The header distinguishes unsaved work and a save in progress; an error message takes precedence over any general saved-status label.
+6. Click **Save draft** or **Save new revision** and wait for the save result. Until then a node draft is kept only in this browser, and other unsaved form text is not kept at all. Neither is included in a backup. If the app closes with an unsaved node draft, it offers **Restore private draft** next time. Several drafts can wait there; each stays until you restore or discard it. The header distinguishes unsaved work and a save in progress; an error message takes precedence over any general saved-status label.
 7. In **Explore**, combine search terms across the title, identifier, tags, branch, epoch and summary. Press **Escape** to clear the search. Switch between **List** and **Graph**.
 
 ### Navigate the graph
@@ -131,7 +131,7 @@ Use **Evidence → Record attestation**, choose **Exact node revision**, and rec
 
 ### Accept AI-drafted claims
 
-AI-drafted claims stay pending until a named person accepts them. Open the record and scroll to **Human review**. Save a reviewer profile with your name and optional ORCID iD. Open **Review claims one at a time**, follow the source links to check the claim, then tick it and write what you checked (at least 10 characters). **Record acceptance** saves a new revision with your name, any ORCID iD and the notes. The glossary uses one reviewer profile across all terms. Finish or cancel a profile edit before accepting a claim. The app warns before discarding unfinished reviews. Notes are saved only when you record acceptance. Editing an accepted claim clears its acceptance. The public demo keeps the review panel read-only.
+AI-drafted claims stay pending until a named person accepts them. Open the record and scroll to **Human review**. Save a reviewer profile with your name and optional ORCID iD. Open **Review claims one at a time**, follow the source links to check the claim, then tick it, choose **Your confidence in this claim** and write what you checked (at least 10 characters). The note is also the reason for the confidence you chose. **Record acceptance** saves a new revision with your name, any ORCID iD, the confidence and the notes. An AI-written reason for an unknown needs acceptance too, but has no confidence to choose. The glossary uses one reviewer profile across all terms. Finish or cancel a profile edit before accepting a claim. The app warns before discarding unfinished reviews. Notes are saved only when you record acceptance. Editing an accepted claim clears its acceptance. The public demo keeps the review panel read-only.
 
 When an older backup carries a reviewer’s name onto changed text or changed context, the claim stays pending through unrelated edits. A new acceptance applies only to the claims the reviewer selected. Older records without a distinct decision may need a fresh review from the same person.
 
@@ -188,7 +188,7 @@ A failed validation or storage transaction leaves the previous committed workspa
 
 Choose **Test a restore** on the startup error screen. You can test an external file even if browser storage is unavailable. When a previous snapshot is readable, **Test previous snapshot** checks the same copy offered for download. Replace its checksum if you switch to an external backup.
 
-On the startup error screen, **Download recovery snapshot** attempts to export the previous committed workspace as `human-vault-recovery.json`. This is one prior snapshot, overwritten by later successful saves, including layout saves. It contains no pending form edits and is not a rotating backup archive. On the first successful save there may be no previous snapshot.
+On the startup error screen, **Download recovery snapshot** attempts to export the previous committed workspace as `human-vault-recovery.json`. This is one prior snapshot, overwritten by later saves that change a record. Moving cards in the graph does not overwrite it. It contains no pending form edits and is not a rotating backup archive. On the first successful save there may be no previous snapshot.
 
 **Download raw data** appears when the latest workspace is still in the browser but fails validation. It saves that workspace as `human-vault-raw-workspace.json`, exactly as stored and without any checks. Download it before trying anything else. The app refuses to import the file until the values named in the error are corrected. Keep the original, correct a copy, check it with **Test a restore**, then import it into a fresh browser profile.
 
