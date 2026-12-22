@@ -1,10 +1,10 @@
 name: Human Vault CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+  # Pushes to main run these checks from pages.yml, which publishes only if they pass.
+  workflow_call:
 
 jobs:
   check:
@@ -22,6 +22,5 @@ jobs:
           cache: npm
           cache-dependency-path: App/package-lock.json
       - run: npm ci
-      - run: npm run check
       - run: npx playwright install --with-deps chromium
-      - run: PLAYWRIGHT_CHANNEL=chromium npm run test:e2e -- --workers=2
+      - run: PLAYWRIGHT_CHANNEL=chromium npm run check:release -- --workers=2

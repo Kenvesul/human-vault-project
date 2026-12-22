@@ -2,30 +2,26 @@
 
 Human Vault maps how people make things, from cordage and ceramics to modern engineering. Each entry links tools, materials and techniques to their prerequisites, sources and review history.
 
-**[Open the public demo](https://kenvesul.github.io/human-vault-project/)** · [Run locally](#quick-start) · [Cite Human Vault](#citation) · [Contribute](CONTRIBUTING.md)
+**[Open the public demo](https://kenvesul.github.io/human-vault-project/)** · [Run locally](#quick-start) · [Cite](#citation) · [Contribute](CONTRIBUTING.md)
 
-> The bundled collection consists of unreviewed AI drafts. Explore the data and its sources. Do not follow the procedures.
+> The bundled collection consists of unreviewed drafts, all but one written by AI. Explore the data and its sources. Do not follow the procedures.
 
 [![Human Vault demo: a short introduction with three records to start from, above the collection's front page](App/docs/demo.webp)](https://kenvesul.github.io/human-vault-project/)
 
-## Public demo
-
-Browse a branch or press `/` to search titles, tags and identifiers before importing anything. **Load & open** adds the full demo collection to your browser and opens the selected node. Use **Graph** to follow dependencies. Each record has its own link, such as [`#/node/PB000002`](https://kenvesul.github.io/human-vault-project/#/node/PB000002), and **Copy link** in the reader copies it. For a citation, **Revision history → Copy version link** pins the displayed version, even when it is the latest. The **Workspace** menu holds **Back up / import** and **New node**. The demo's review panel is read-only.
-
-| Edition | Bundled nodes | Glossary terms | Sources |
-| --- | ---: | ---: | ---: |
-| [GitHub Pages demo](https://kenvesul.github.io/human-vault-project/) | 26 | 51 | 31 |
-| Local app | 65 | 136 | 55 |
-
-The demo omits [39 safety-critical nodes](App/demo/excluded-nodes.json), chosen with the written checklist in that file, and includes only the terms and sources used by the remaining nodes. The [Pages workflow](.github/workflows/pages.yml) verifies the filtered data before deploying each push to `main`. [CI](.github/workflows/ci.yml) checks both editions in Chromium.
-
-Both editions are single-user apps. Records stay in IndexedDB in the current browser profile. The demo and the PC app have separate workspaces. Use a JSON backup to transfer records between them.
-
 ## Status
 
-Version 0.2.0 uses workspace schema 2. All 1,422 claims in the full collection are AI drafts marked `ai-inferred`: 1,385 at `low` confidence and 37 explicit unknowns. **No claim has been accepted by a named human reviewer yet.** Acceptance is one claim at a time, with a note on what the reviewer checked.
+Version 0.3.0, a single-user app that keeps its records in your browser.
 
-Twelve DOIs and three of four ISBNs match their Crossref and Open Library records, after seven source records were corrected in December 2026; the fourth ISBN's year disagrees with the catalogue. **No source has yet been opened and checked by a person.** International standards (ISO, IEC, EN) are listed first, beside the US sources they parallel; no claim cites them until a reviewer has read them. The app marks each one "Citation not yet checked by a person" until someone records that check. See the [source check report](App/docs/SOURCE_CHECK.md), the [review policy](FOUNDATION.md) and the [ten-topic pilot](App/docs/CONTENT_PILOT.md).
+| Edition | Nodes | Glossary terms | Sources |
+| --- | ---: | ---: | ---: |
+| [Public demo](https://kenvesul.github.io/human-vault-project/) | 20 | 52 | 78 |
+| Local app | 66 | 158 | 135 |
+
+- 65 nodes are AI drafts; one (PE000001, identifying bast fibres) was written by a person. **No claim has been accepted by a named human reviewer yet.** Acceptance is one claim at a time, with a note on what the reviewer checked.
+- **One of the 135 sources has been checked by a person.** The 24 DOIs and ISBNs match their registries ([source check report](App/docs/SOURCE_CHECK.md)), but that only shows the reference exists, not that it supports the claim. The other 111 sources have no DOI or ISBN to compare.
+- The demo leaves out [46 nodes](App/demo/excluded-nodes.json): 45 higher-risk drafts chosen with a written checklist, and one held back by its author. Its review panel is read-only.
+
+The next step is a reviewed ten-topic pilot. See the [roadmap](ROADMAP.md).
 
 ## Quick start
 
@@ -38,30 +34,27 @@ npm run build
 npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 ```
 
-Open [the local app](http://127.0.0.1:4173/). A new workspace starts empty. Use **New node** to write your own record or choose the reference collection. See [setup, backup and testing](App/README.md) for details.
+Open [the local app](http://127.0.0.1:4173/). A new workspace starts empty: write a record with **New node**, or load the reference collection. The [user guide](App/README.md) covers backups, review and tests.
 
 ## Documents
 
-- [FOUNDATION.md](FOUNDATION.md): vision, principles, decisions and open questions
-- [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md): what the software does today
+- [FOUNDATION.md](FOUNDATION.md): principles, decisions and open questions
+- [ROADMAP.md](ROADMAP.md): where the project stands and what comes next
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to help, rules for content and code, and how the maintainer accepts changes
+- [App/README.md](App/README.md): user guide, setup, backup and tests
 - [App/docs/ARCHITECTURE.md](App/docs/ARCHITECTURE.md): data model and behaviour
-- [App/docs/CONTENT_PILOT.md](App/docs/CONTENT_PILOT.md): the ten-node reviewed pilot
-- [COMPLETION_PLAN.md](COMPLETION_PLAN.md): staged plan
+- [App/docs/CONTENT_PILOT.md](App/docs/CONTENT_PILOT.md): the ten-topic reviewed pilot
 
 ## Citation
 
-Project maintainer · **Ali Murat Ergan** · [ORCID profile](https://orcid.org/0009-0004-8619-6020)
+Maintainer: **Ali Murat Ergan** · [ORCID](https://orcid.org/0009-0004-8619-6020)
 
 To cite the software, use [CITATION.cff](CITATION.cff) or [BibTeX](App/docs/human-vault.bib). When using the sample collection, credit Human Vault contributors and cite the original sources behind the claims you use.
 
-## Contributing
-
-Contributions of reviews, replications, sources and code are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first: every commit needs a short sign-off confirming you have the right to contribute it under the licences below.
-
 ## Licence
 
-- **Content** (knowledge-base data, glossary, node text and project documents): [Creative Commons Attribution 4.0 International](LICENSE-CONTENT) (CC BY 4.0).
+- **Content** (knowledge-base data, glossary, node text and project documents): [CC BY 4.0](LICENSE-CONTENT).
 - **Code** (the app, scripts, tests and schemas): [MIT](LICENSE).
-- **Third-party material** keeps its own licence, recorded with its source. Sources marked "Reference Only" were read for facts and are not reproduced.
+- **Third-party material** keeps its own licence, recorded with its source. Sources marked "Reference only" were read for facts and are not reproduced.
 
-Attribution: "Human Vault contributors", with a link to this repository. The provenance records in the data name the sources behind each claim.
+There is no contributor licence agreement; contributors sign off their commits instead (see [CONTRIBUTING.md](CONTRIBUTING.md)). Attribution: "Human Vault contributors", with a link to this repository.

@@ -23,6 +23,7 @@ export function vaultsSemanticallyEqual(left: Vault, right: Vault): boolean {
     sameRecord(left.nodes, right.nodes) &&
     sameRecord(left.glossary, right.glossary) &&
     sameRecord(left.sources, right.sources) &&
+    sameRecord(left.sourceChecks ?? [], right.sourceChecks ?? []) &&
     sameRecord(left.reviews, right.reviews) &&
     sameRecord(left.positions, right.positions) &&
     sameRecord(left.taxonomyProposals ?? [], right.taxonomyProposals ?? []) &&

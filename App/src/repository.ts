@@ -56,6 +56,7 @@ function prepareSave(next: Vault, current: Vault | null, expectedRevision: numbe
     assertRetained(current.nodes, next.nodes, record => record.revisionId, 'node revision');
     assertRetained(current.glossary, next.glossary, record => record.revisionId, 'glossary revision');
     assertRetained(current.sources, next.sources, record => record.id, 'source');
+    assertRetained(current.sourceChecks ?? [], next.sourceChecks ?? [], record => record.id, 'source check');
     assertRetained(current.reviews, next.reviews, record => record.id, 'review');
     if (current.taxonomyProposals?.length) assertRetained(current.taxonomyProposals, next.taxonomyProposals ?? [], record => record.revisionId, 'taxonomy proposal revision');
     if (current.legacyAliases?.length) assertRetained(current.legacyAliases, next.legacyAliases ?? [], record => `${record.kind}:${record.legacyId}->${record.canonicalId}`, 'legacy alias');
@@ -63,6 +64,15 @@ function prepareSave(next: Vault, current: Vault | null, expectedRevision: numbe
   const saved = { ...next, revision: (current?.revision ?? 0) + 1, updatedAt: new Date().toISOString() };
   assertValid(saved, 'save');
   return saved;
+}
+
+/**
+ * Moving graph cards must not use up the only recovery snapshot. Every record list only grows and keeps
+ * its old records unchanged (prepareSave checks this), so equal lengths mean that no record changed.
+ */
+function onlyLayoutChanged(current: Vault, saved: Vault): boolean {
+  return (['nodes', 'glossary', 'sources', 'sourceChecks', 'reviews', 'taxonomyProposals', 'legacyAliases'] as const)
+    .every(list => (current[list]?.length ?? 0) === (saved[list]?.length ?? 0));
 }
 
 /** A single read/write transaction compares the revision and writes both snapshots. */
@@ -111,24 +121,27 @@ export class IndexedDBRepository implements VaultRepository {
     return this.databasePromise;
   }
 
-  private async readSnapshot(key: 'current' | 'previous'): Promise<Vault | null> {
+  private async readStored(key: 'current' | 'previous'): Promise<unknown> {
     const database = await this.open();
     return new Promise((resolve, reject) => {
       const transaction = database.transaction('snapshots', 'readonly');
       const request = transaction.objectStore('snapshots').get(key);
       transaction.onabort = () => reject(transaction.error ?? new Error('Reading local workspace storage failed.'));
-      transaction.oncomplete = () => {
-        try {
-          if (request.result === undefined) { resolve(null); return; }
-          assertValid(request.result, key === 'current' ? 'load the saved workspace (try the recovery snapshot or a backup)' : 'load the recovery snapshot');
-          resolve(structuredClone(request.result));
-        } catch (error) { reject(error); }
-      };
+      transaction.oncomplete = () => resolve(request.result);
     });
+  }
+
+  private async readSnapshot(key: 'current' | 'previous'): Promise<Vault | null> {
+    const stored = await this.readStored(key);
+    if (stored === undefined) return null;
+    assertValid(stored, key === 'current' ? 'load the saved workspace (try the recovery snapshot or a backup)' : 'load the recovery snapshot');
+    return structuredClone(stored);
   }
 
   load(): Promise<Vault | null> { return this.readSnapshot('current'); }
   loadRecovery(): Promise<Vault | null> { return this.readSnapshot('previous'); }
+  /** The current workspace exactly as stored, or undefined if none. For exporting data that fails validation; never open it as a Vault. */
+  loadUnchecked(): Promise<unknown> { return this.readStored('current'); }
 
   async save(next: Vault, expectedRevision: number | null): Promise<Vault> {
     // Clone before awaiting so later form edits cannot mutate an in-flight save.
@@ -148,8 +161,14 @@ export class IndexedDBRepository implements VaultRepository {
           const current: unknown = request.result ?? null;
           if (current !== null) assertValid(current, 'update the saved workspace (restore a valid backup first)');
           saved = prepareSave(candidate, current, expectedRevision);
-          if (current !== null) store.put(current, 'previous');
           store.put(saved, 'current');
+          if (current === null) return;
+          if (!onlyLayoutChanged(current, saved)) {
+            store.put(current, 'previous');
+            return;
+          }
+          const existing = store.getKey('previous');
+          existing.onsuccess = () => { if (existing.result === undefined) store.put(current, 'previous'); };
         } catch (error) {
           failure = error;
           transaction.abort();
@@ -165,7 +184,7 @@ export class IndexedDBRepository implements VaultRepository {
   }
 }
 
-/** Explicit in-memory implementation for tests; never a silent persistence fallback. */
+/** Isolated storage for tests and restore simulations. Never a persistence fallback. */
 export class MemoryRepository implements VaultRepository {
   private current: Vault | null = null;
   private previous: Vault | null = null;
@@ -182,7 +201,7 @@ export class MemoryRepository implements VaultRepository {
     const candidate = structuredClone(next);
     assertValid(candidate, 'save');
     const saved = prepareSave(candidate, this.current, expectedRevision);
-    this.previous = this.current;
+    if (this.current && (!this.previous || !onlyLayoutChanged(this.current, saved))) this.previous = this.current;
     this.current = saved;
     return structuredClone(saved);
   }

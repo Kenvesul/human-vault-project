@@ -1,7 +1,7 @@
 {
   "name": "human-vault-project",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -19,7 +19,8 @@
     "test:demo": "playwright test --config playwright.demo.config.ts",
     "generate:kb": "node scripts/generate-knowledge-base.mjs",
     "check:sources": "node scripts/check-sources.mjs --report docs/SOURCE_CHECK.md",
-    "check": "npm run lint && npm test && npm run build && node scripts/verify-artifacts.mjs"
+    "check": "npm run lint && npm test && npm run build && node scripts/verify-artifacts.mjs",
+    "check:release": "npm run check && npm run test:e2e --"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.0",

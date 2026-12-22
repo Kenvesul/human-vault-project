@@ -10,3 +10,9 @@ desktop.ini
 .env
 .env.*
 !.env.example
+
+# Private working notes (plan summary, partner list, reviews). Kept in the project folder, never pushed.
+_private/
+
+# Improvement plan notes for the maintainer and agents. Kept in the project folder, never pushed.
+Improvement-Plan/

@@ -1,6 +1,6 @@
 import type { Claim, Diagnostic, SourceRecord, Vault, VaultNode } from '../../model.ts';
 import { latestGlossary } from '../revisions.ts';
-import { claimsOf } from '../claims.ts';
+import { awaitsAcceptance, claimsOf } from '../claims.ts';
 import type { ProvenancePolicy } from './provenance.ts';
 import { provenanceDiagnostics } from './provenance.ts';
 
@@ -32,15 +32,17 @@ export function claimDiagnostics(
   if (new Set(claim.sourceIds).size !== claim.sourceIds.length)
     diagnostics.push({ severity: 'error', path: `${path}.sourceIds`, message: 'Source references must be unique.' });
   diagnostics.push(...provenanceDiagnostics(claim, path, index.policy, staleAccepted));
+  const needsAcceptance = awaitsAcceptance(claim, staleAccepted);
   if (!claim.text?.trim()) {
     if (reportUnknown) warn(`Unknown: ${claim.unknownReason || 'No content provided'}.`);
+    if (needsAcceptance) warn('AI-inferred content needs a model version and named human acceptance.');
     return diagnostics;
   }
   if (!claim.sourceIds.length) warn('This claim has no supporting source.');
   if (!claim.contributor.trim()) warn('Record the contributor responsible for this claim.');
   if (claim.confidence === 'unknown') warn('Record the confidence in this claim.');
   if (claim.origin === 'legacy') warn('Legacy content has not been reviewed and re-authored with provenance.');
-  if (claim.origin === 'ai-inferred' && (!claim.acceptedBy.trim() || !claim.modelVersion.trim() || staleAccepted))
+  if (claim.origin === 'ai-inferred' && (needsAcceptance || !claim.modelVersion.trim()))
     warn('AI-inferred content needs a model version and named human acceptance.');
   for (const id of claim.sourceIds) {
     const source = index.sources.get(id);

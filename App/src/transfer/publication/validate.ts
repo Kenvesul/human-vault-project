@@ -4,7 +4,7 @@ import { checkCounterparts } from '../../domain/validation/counterparts.ts';
 import { isObject } from '../encoding.ts';
 import { collectSourceIds } from '../citations.ts';
 import type { PublicationNodeManifest } from './types.ts';
-import { hasUnacceptedAiClaim, glossaryHasUnacceptedAiClaim } from './filters.ts';
+import { hasUnacceptedAiClaim } from './filters.ts';
 
 /** Validate a FAIR publication package's internal references, counts, and filter compliance. */
 export function validatePublicationPackage(value: unknown): Diagnostic[] {
@@ -83,7 +83,7 @@ export function validatePublicationPackage(value: unknown): Diagnostic[] {
       if (hasUnacceptedAiClaim(n, emptySet)) err(`nodes[${i}]`, `Node ${n.id} v${n.version} contains unaccepted AI-inferred claims despite excludeUnacceptedAi filter.`);
     });
     glossary.forEach((g, i) => {
-      if (glossaryHasUnacceptedAiClaim(g, emptySet)) err(`glossary[${i}]`, `Glossary term ${g.id} v${g.version} contains unaccepted AI-inferred claims despite excludeUnacceptedAi filter.`);
+      if (hasUnacceptedAiClaim(g, emptySet)) err(`glossary[${i}]`, `Glossary term ${g.id} v${g.version} contains unaccepted AI-inferred claims despite excludeUnacceptedAi filter.`);
     });
   }
 

@@ -6,11 +6,16 @@ import { claimsOf } from '../src/domain/claims.ts';
 import { latestNodes, provenanceDiagnostics, validateVault } from '../src/domain.ts';
 import { makeInitialVault } from '../src/seed.ts';
 import { prepareImport } from '../src/transfer.ts';
-import { MODEL_VERSION, CONTRIBUTOR } from '../scripts/kb/helpers.mjs';
+import { MODEL_VERSION, REVISED_MODEL_VERSION, EDITOR_2026_12_22, CONTRIBUTOR } from '../scripts/kb/helpers.mjs';
+import { CORRECTION_SOURCES } from '../scripts/kb/correction-sources.mjs';
+import { REPLACEMENT_SOURCES } from '../scripts/kb/replacement-sources.mjs';
+import { HUMAN_NODES, HUMAN_SOURCES } from '../scripts/kb/nodes-human.mjs';
 
 const kbEnvelope = JSON.parse(await readFile(new URL('../data/human-vault-knowledge-base.json', import.meta.url), 'utf8'));
 const kb = kbEnvelope.vault;
-const allClaims = [...kb.nodes, ...kb.glossary].flatMap((entry) => claimsOf(entry).map(([path, claim]) => ({ id: entry.id, path, claim })));
+// Records a person wrote are checked on their own below; every other record is an AI draft.
+const humanIds = new Set(HUMAN_NODES.map((node) => node.id));
+const allClaims = [...kb.nodes.filter((node) => !humanIds.has(node.id)), ...kb.glossary].flatMap((entry) => claimsOf(entry).map(([path, claim]) => ({ id: entry.id, path, claim })));
 const isProvenance = (d) => /capped at low confidence|is an AI pipeline/.test(d.message);
 
 const aiClaim = (overrides = {}) => ({
@@ -25,11 +30,60 @@ const aiClaim = (overrides = {}) => ({
   ...overrides,
 });
 
-test('every claim in the bundled collection is labelled ai-inferred with the model recorded', () => {
-  // 1,422 drafted claims, plus the claims of the two moved nodes repeated in their new and archived revisions.
-  assert.equal(allClaims.length, 1504);
-  const mislabelled = allClaims.filter(({ claim }) => claim.origin !== 'ai-inferred' || claim.modelVersion !== MODEL_VERSION || claim.contributor !== CONTRIBUTOR);
+test('every AI-drafted claim in the bundled collection is labelled ai-inferred with the model recorded', () => {
+  // Includes the claims of the two moved nodes, which are repeated in their new and archived revisions.
+  assert.equal(allClaims.length, 1823);
+  const models = [MODEL_VERSION, REVISED_MODEL_VERSION].flatMap((model) => [model, `${model} -> ${EDITOR_2026_12_22}`]);
+  const mislabelled = allClaims.filter(({ claim }) => claim.origin !== 'ai-inferred' || ![...models, EDITOR_2026_12_22].includes(claim.modelVersion) || claim.contributor !== CONTRIBUTOR);
   assert.deepEqual(mislabelled.map(({ id, path }) => `${id}.${path}`), []);
+});
+
+test('the only human-written record and the only human source check are the ones their author made', () => {
+  assert.deepEqual([...humanIds], ['PE000001']);
+  for (const node of HUMAN_NODES) {
+    assert.deepEqual(kb.nodes.find((other) => other.revisionId === node.revisionId), node, 'Copied into the pack unchanged');
+    assert.equal(node.author, 'Ali Murat Ergan');
+    for (const [path, claim] of claimsOf(node)) {
+      assert.equal(claim.origin, 'human', path);
+      assert.equal(claim.modelVersion, '', path);
+      assert.equal(claim.acceptedBy, '', path);
+    }
+  }
+  // Version 3 changes only what its author chose: the confidence of the summary and the reason for it.
+  const [, second, third] = HUMAN_NODES;
+  const { confidence, confidenceRationale, ...rest } = third.summary;
+  assert.equal(confidence, 'medium');
+  assert.equal(confidenceRationale, 'One peer-reviewed study, which tested flax, nettle and hemp.');
+  assert.deepEqual(
+    { ...third, summary: { ...rest, confidence: 'unknown' }, revisionId: '', version: 0, createdAt: '', changeNote: '' },
+    { ...second, revisionId: '', version: 0, createdAt: '', changeNote: '' },
+  );
+  assert.deepEqual(kb.sources.filter((source) => source.verifiedBy), HUMAN_SOURCES);
+});
+
+test('claims revised for their sources name both AI assistants, and nothing claims a human check', async () => {
+  const corrected = new Set(CORRECTION_SOURCES.map((source) => source.id));
+  const cited = new Set(allClaims.flatMap(({ claim }) => claim.sourceIds));
+  for (const source of [...CORRECTION_SOURCES, ...REPLACEMENT_SOURCES]) {
+    assert.ok(cited.has(source.id), `${source.id} is cited by no claim`);
+    assert.equal(source.verifiedBy, undefined, source.id);
+    assert.match(source.notes, /No person has checked this source yet|no person has checked this source yet/, source.id);
+  }
+  for (const { id, path, claim } of allClaims) {
+    if (claim.text === null) continue;
+    const revised = claim.sourceIds.some((sourceId) => corrected.has(sourceId));
+    if (claim.modelVersion !== EDITOR_2026_12_22)
+      assert.equal(claim.modelVersion.replace(` -> ${EDITOR_2026_12_22}`, ''), revised ? REVISED_MODEL_VERSION : MODEL_VERSION, `${id}.${path}`);
+  }
+  // Compare with the release before 22 December 2026: exactly the claims whose words or sources changed say so.
+  const before = JSON.parse(gunzipSync(await readFile(new URL('./fixtures/packs/pack-6280722-66-nodes.json.gz', import.meta.url))).toString('utf8')).vault;
+  const content = (id, claim) => JSON.stringify([id, claim.text, claim.unknownReason, claim.sourceIds]);
+  const unchanged = new Set([...before.nodes, ...before.glossary].flatMap((entry) => claimsOf(entry).map(([, claim]) => content(entry.id, claim))));
+  for (const { id, path, claim } of allClaims)
+    assert.equal(claim.modelVersion.endsWith(EDITOR_2026_12_22), !unchanged.has(content(id, claim)), `${id}.${path}`);
+  const known = new Set(before.glossary.map((term) => term.id));
+  for (const term of kb.glossary) assert.equal(term.definition.modelVersion === EDITOR_2026_12_22, !known.has(term.id), term.id);
+  assert.doesNotMatch(CONTRIBUTOR, /reputable|primary sources/i);
 });
 
 test('no unaccepted AI claim is stored above low confidence, and no boilerplate rationale remains', () => {
@@ -106,4 +160,19 @@ test('a later revision may drop a model description, but never the model itself'
   assert.deepEqual(lineageErrors('Gemini 4 Neon (another description)'), []);
   assert.equal(lineageErrors('Some Other Model').length, 1, 'replacing the model is still refused');
   assert.deepEqual(lineageErrors('Gemini 4 Neon (Reputable-Source Distillation) -> Some Other Model'), [], 'appending a replacement model is allowed');
+});
+
+test('nodes keep the structure of 22 December 2026: distinct items, short steps and plain unknowns', () => {
+  const nodes = latestNodes(kb);
+  // An item cannot be both what a node needs and what it makes.
+  const repeated = nodes.flatMap((node) => node.outputs.filter((output) => node.inputs.some((input) => input.glossaryId === output.glossaryId)).map((output) => `${node.id} ${output.glossaryId}`));
+  assert.deepEqual(repeated, []);
+  const steps = nodes.filter((node) => !humanIds.has(node.id)).flatMap((node) => node.steps.map((step) => ({ id: node.id, step })));
+  assert.equal(steps.length, 412);
+  assert.equal(new Set(steps.map(({ step }) => step.id)).size, steps.length);
+  const long = steps.filter(({ step }) => step.instructions.text.length > 420).map(({ id, step }) => `${id} ${step.title}`);
+  assert.deepEqual(long, [], 'A step this long probably holds more than one action');
+  // An unknown names a gap. It never tells the reader what "always" or "never" to do.
+  const advice = allClaims.filter(({ claim }) => claim.text === null && /\b(always|never|strictly|discard|indicates|signals)\b/i.test(claim.unknownReason));
+  assert.deepEqual(advice.map(({ id, path }) => `${id}.${path}`), []);
 });

@@ -39,7 +39,8 @@ function diffClaims(field: string, existing: Claim | undefined, incoming: Claim 
     if (!sameRecord(existing.sourceIds, incoming.sourceIds)) subChanges.push('sources');
     if (existing.contributor !== incoming.contributor) subChanges.push('contributor');
     if (existing.modelVersion !== incoming.modelVersion) subChanges.push('model version');
-    if (existing.acceptedBy !== incoming.acceptedBy) subChanges.push('human acceptance');
+    if (existing.acceptedBy !== incoming.acceptedBy || existing.acceptanceId !== incoming.acceptanceId)
+      subChanges.push('human acceptance');
   }
   diffs.push({
     field,

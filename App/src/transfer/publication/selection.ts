@@ -1,7 +1,7 @@
 import type { Dependency, EvidenceTier, GlossaryEntry, Vault, VaultNode } from '../../model.ts';
 import { findStaleAcceptedClaims, getRecordedTiers, latestGlossary, latestNodes } from '../../domain.ts';
 import type { PublicationOptions, PublicationExcludedRoot, PublicationExternalContext } from './types.ts';
-import { hasUnacceptedAiClaim, glossaryHasUnacceptedAiClaim } from './filters.ts';
+import { hasUnacceptedAiClaim } from './filters.ts';
 
 const TIER_RANK: Record<EvidenceTier, number> = {
   Draft: 0,
@@ -41,7 +41,7 @@ export function selectPublicationContent(vault: Vault, options: PublicationOptio
   const glossaryEligible = (term: GlossaryEntry | undefined, glossaryId: string): string | null => {
     if (!term) return `Missing glossary term ${glossaryId}`;
     if (term.archived || term.state === 'rejected') return `Glossary term ${glossaryId} is ${term.archived ? 'archived' : 'rejected'}`;
-    if (excludeUnacceptedAi && glossaryHasUnacceptedAiClaim(term, staleSet)) return `Referenced glossary term ${glossaryId} (${term.name}) contains unaccepted AI-inferred claims`;
+    if (excludeUnacceptedAi && hasUnacceptedAiClaim(term, staleSet)) return `Referenced glossary term ${glossaryId} (${term.name}) contains unaccepted AI-inferred claims`;
     return null;
   };
 

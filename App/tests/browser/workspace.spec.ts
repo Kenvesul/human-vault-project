@@ -78,7 +78,7 @@ test('backup restores all revisions into a separate browser workspace', async ({
   expect(archive.validation.errorCount).toBe(0);
   const context = await browser.newContext();
   const restored = await context.newPage();
-  await restored.goto('http://127.0.0.1:4173/');
+  await restored.goto(new URL('/', page.url()).href);
   await restored.getByRole('button', { name: 'Back up / import' }).click();
   await restored.getByLabel('Choose JSON archive').setInputFiles(archivePath!);
   await expect(restored.getByText('Import preview', { exact: true })).toBeVisible();
@@ -220,10 +220,10 @@ test('form dependency editing rejects cycles and preserves saved versions', asyn
   await expect(page.getByLabel('Read revision').locator('option')).toHaveCount(1);
 });
 
-test('curated reputable-source knowledge database loads cleanly with chain BOM and AI acceptance workflow', async ({ page }) => {
+test('bundled knowledge database loads cleanly with chain BOM and AI acceptance workflow', async ({ page }) => {
   await openWorkspace(page);
   await page.getByRole('button', { name: /Load reference knowledge database/ }).click();
-  await expect(page.locator('.node-card')).toHaveCount(65);
+  await expect(page.locator('.node-card')).toHaveCount(66);
   await page.locator('.node-card').filter({ hasText: 'Solar Water Disinfection (SODIS)' }).click();
   await expect(page.getByRole('region', { name: 'Node reader' })).toBeVisible();
   await page.locator('summary').filter({ hasText: /Build sequence, dependents & full bill of materials/ }).click();
@@ -240,9 +240,9 @@ test('curated reputable-source knowledge database loads cleanly with chain BOM a
   await review.getByRole('button', { name: 'Record acceptance of 1 claim' }).click();
   await expect(page.getByLabel('Read revision').locator('option')).toHaveCount(2);
   await expect(page.getByText('Accepted by Dr. Test Curator').first()).toBeVisible();
-  await expect(page.getByText(/Human acceptance by Dr\. Test Curator \(ORCID 0000-0002-1825-0097\) · Summary: checked Eawag SODIS manual, section 3/)).toBeVisible();
+  await expect(page.getByText(/Human acceptance by Dr\. Test Curator \(ORCID 0000-0002-1825-0097\) · Summary \(low confidence\): checked Eawag SODIS manual, section 3/)).toBeVisible();
   await page.getByRole('button', { name: 'Graph', exact: true }).click();
-  await expect(page.locator('.graph-node')).toHaveCount(65);
+  await expect(page.locator('.graph-node')).toHaveCount(66);
 });
 
 test('import conflicts identify affected nodes, link directly to workspace, compare diffs, and adopt new versions', async ({ page }) => {

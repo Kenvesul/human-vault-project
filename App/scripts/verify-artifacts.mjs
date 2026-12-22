@@ -5,7 +5,7 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import { validateVault, latestGlossary, latestNodes, latestTaxonomyProposals } from '../src/domain.ts';
 import { validateAgainstJsonSchema, validateMetaSchemaShape } from '../src/schemaValidator.ts';
 import { serializePublicationExport, validatePublicationPackage } from '../src/transfer.ts';
-import { isSourceVerified } from '../src/sourceStatus.ts';
+import { hasDoiOrIsbn, isSourceVerified } from '../src/sourceStatus.ts';
 
 function sha256(buf) {
   return createHash('sha256').update(buf).digest('hex').toUpperCase();
@@ -49,12 +49,12 @@ const diagnostics = validateVault(kbEnvelope.vault);
 const errors = diagnostics.filter(d => d.severity === 'error');
 const warnings = diagnostics.filter(d => d.severity === 'warning');
 assert.equal(errors.length, 0, 'KB must validate with 0 runtime errors');
-assert.equal(latestNodes(kbEnvelope.vault).length, 65, 'KB must have 65 active nodes');
-assert.equal(kbEnvelope.vault.nodes.length, 69, 'KB must have 69 node revisions: 65 active, plus two moved nodes kept as archived v1 and v2');
+assert.equal(latestNodes(kbEnvelope.vault).length, 66, 'KB must have 66 active nodes');
+assert.equal(kbEnvelope.vault.nodes.length, 72, 'KB must have 72 node revisions: 66 active, two earlier revisions of PE000001, and two moved nodes kept as archived v1 and v2');
 assert.deepEqual(kbEnvelope.vault.legacyAliases.map(alias => `${alias.legacyId}->${alias.canonicalId}`), ['EA000001->CB000003', 'EA000002->FD000003'], 'Moved nodes must keep aliases');
-assert.equal(latestGlossary(kbEnvelope.vault, true).length, 136, 'KB must have 136 current glossary terms');
-assert.equal(kbEnvelope.vault.glossary.length, 137, 'KB must have 137 glossary revisions');
-assert.equal(kbEnvelope.vault.sources.length, 78, 'KB must have 78 sources: 55 cited, plus 23 international standards listed as counterparts');
+assert.equal(latestGlossary(kbEnvelope.vault, true).length, 158, 'KB must have 158 current glossary terms');
+assert.equal(kbEnvelope.vault.glossary.length, 159, 'KB must have 159 glossary revisions');
+assert.equal(kbEnvelope.vault.sources.length, 135, 'KB must have 135 sources: 112 cited, plus 23 international standards listed as counterparts');
 assert.equal(kbEnvelope.vault.sources.filter(source => source.counterpartOf?.length).length, 23, 'KB must list 23 international counterparts');
 assert.equal(kbEnvelope.vault.reviews.length, 0, 'KB must have 0 reviews');
 assert.equal(latestTaxonomyProposals(kbEnvelope.vault).length, 6, 'KB must have 6 taxonomy proposals');
@@ -66,8 +66,10 @@ const warningGroup = message =>
   message.startsWith('AI-inferred content needs') ? 'ai-claim-awaiting-acceptance'
   : /^Glossary term \S+ is awaiting review/.test(message) ? 'glossary-term-awaiting-review'
   : message.startsWith('Unknown:') ? 'documented-unknown'
+  : message.startsWith('Document sensory observations') ? 'step-without-cue'
+  : message.startsWith('Document failure modes') ? 'step-without-failure-mode'
   : 'other';
-const groups = { 'ai-claim-awaiting-acceptance': 0, 'glossary-term-awaiting-review': 0, 'documented-unknown': 0, other: 0 };
+const groups = { 'ai-claim-awaiting-acceptance': 0, 'glossary-term-awaiting-review': 0, 'documented-unknown': 0, 'step-without-cue': 0, 'step-without-failure-mode': 0, other: 0 };
 for (const warning of warnings) groups[warningGroup(warning.message)] += 1;
 console.log('KB warnings by type:');
 for (const [group, count] of Object.entries(groups)) {
@@ -78,7 +80,7 @@ for (const [group, count] of Object.entries(groups)) {
 }
 
 // A DOI or ISBN looks authoritative even when no person has opened it. Say so in CI.
-const bibliographic = kbEnvelope.vault.sources.filter(source => /\b10\.\d{4,9}\/|ISBN/i.test(`${source.url} ${source.locator}`));
+const bibliographic = kbEnvelope.vault.sources.filter(hasDoiOrIsbn);
 const unchecked = bibliographic.filter(source => !isSourceVerified(source));
 if (unchecked.length) {
   console.log(`::warning title=Unverified citations::${unchecked.length} of ${bibliographic.length} sources with a DOI or ISBN have no named human check (verifiedBy). Run npm run check:sources and see docs/SOURCE_CHECK.md.`);
@@ -90,4 +92,4 @@ bothValidators('Publication export', pubObj, pubSchema, ajvPub);
 assert.deepEqual(validatePublicationPackage(pubObj), [], 'Publication export failed internal package consistency check');
 bothValidators('Publication package read as a workspace backup', pubObj, v2Schema, ajvV2, false);
 
-console.log(`Artifacts verified: KB SHA-256 ${sha256(dataKbBuf)} · 65 active nodes (2 moved) · 136/137 glossary · 78 sources (23 international counterparts) · 0 errors · ${warnings.length} warnings within budget · built-in and Ajv schema validation agree.`);
+console.log(`Artifacts verified: KB SHA-256 ${sha256(dataKbBuf)} · 66 active nodes (2 moved) · 158/159 glossary · 135 sources (23 international counterparts) · 0 errors · ${warnings.length} warnings within budget · built-in and Ajv schema validation agree.`);

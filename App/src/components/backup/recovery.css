@@ -1,0 +1,52 @@
+.backup-heading { flex: 1 1 auto; }
+.backup-dialog .dialog-body[hidden] { display: none; }
+.backup-export {
+  padding: 18px;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--soft);
+}
+.backup-export h3 { margin-bottom: 4px; }
+.backup-receipt { border-top: 1px solid var(--border-strong); padding-top: 12px; color: var(--accent); }
+.backup-receipt p, .backup-receipt .row, .recovery-result p { font-size: 13px; }
+.backup-receipt .row { flex-wrap: nowrap; }
+.backup-receipt .backup-checksum { margin-block: 10px; }
+.backup-checksum { padding: 10px 12px; background: var(--panel-elevated); border: 1px solid var(--border); border-radius: 7px; font-size: 13px; }
+.backup-checksum code { display: block; margin-top: 4px; color: var(--ink); user-select: all; }
+.backup-checksum .link-btn, .recovery-simulator .link-btn { display: inline-flex; gap: 6px; align-items: center; }
+.recovery-simulator { gap: 12px; }
+.recovery-simulator .upload-zone { padding: 18px; gap: 6px; }
+.recovery-simulator .field input[type=text] { font-family: Consolas, ui-monospace, monospace; }
+.recovery-result { gap: 12px; }
+.recovery-result .notice svg { margin-top: 2px; }
+.recovery-result .notice strong { font-size: 15px; }
+.recovery-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 0 18px;
+  padding: 8px 14px;
+  font-size: 13px;
+  background: var(--soft);
+  border-radius: 8px;
+}
+.recovery-counts > div { display: flex; justify-content: space-between; gap: 4px; padding-block: 5px; color: var(--muted); }
+.recovery-counts dd { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+.recovered-nodes li { display: flex; gap: 6px 12px; align-items: center; flex-wrap: wrap; font-size: 13px; padding-block: 9px; border-top: 1px solid var(--border); }
+.recovered-nodes li > :nth-child(2) { flex: 1 1 180px; overflow-wrap: anywhere; }
+
+@media (max-width: 565px) {
+  .backup-header { padding: 14px 12px; }
+  .backup-header .button { order: 1; flex-basis: 100%; }
+  .backup-heading { flex-basis: 0; }
+  .backup-export { padding: 12px; }
+  .backup-export > .row .button { width: 100%; padding-inline: 8px; }
+  .recovery-simulator .upload-zone { padding: 12px; }
+  .recovery-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: 12px; gap: 0 12px; }
+  .recovery-simulator .field input[type=text] { font-size: 16px; }
+}
+
+@media (max-width: 360px) {
+  .recovery-counts { grid-template-columns: 1fr; }
+  .backup-receipt .backup-checksum .row { flex-wrap: wrap; }
+}

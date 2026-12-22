@@ -1,0 +1,85 @@
+import { expect, test } from '@playwright/test';
+
+test('a local check follows its citation between the reader, the catalogue and a reopened workspace', async ({ page }) => {
+  await page.goto('/#/node/PB000001/v1');
+  await page.getByRole('button', { name: 'Load & open' }).click();
+  const reader = page.getByRole('region', { name: 'Node reader' });
+  await reader.locator('summary').filter({ hasText: 'Cited sources' }).click();
+  const article = reader.locator('article').filter({ hasText: 'Nettle as a distinct Bronze Age textile plant' });
+  await article.getByRole('button', { name: 'View in Sources' }).click();
+  await expect(page.getByLabel('Find a source')).toHaveValue('src-bergfjord-nettle-2012');
+  const cards = page.locator('.source-card');
+  await expect(cards).toHaveCount(1);
+  await cards.getByRole('button', { name: 'Record source check' }).click();
+  const form = page.getByRole('form', { name: 'Source check' });
+  const save = form.getByRole('button', { name: 'Save source check' });
+  await expect(save).toBeDisabled();
+  await expect(form.getByRole('radio', { checked: true })).toHaveCount(0);
+  await form.getByLabel('Checked by').fill('Test Reader');
+  await form.getByLabel('Checked on').fill('2024-02-29');
+  const note = form.getByLabel(/What you checked/);
+  await note.fill('Sample comparison of title, authors and section 3.');
+  await expect(save).toBeDisabled();
+  await expect(page.getByLabel('Find a source')).toBeDisabled();
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.getByRole('button', { name: /^Glossary/ }).click();
+  await expect(note).toHaveValue('Sample comparison of title, authors and section 3.');
+  await form.getByLabel('Citation matches').check();
+  await save.click();
+  await expect(cards).toContainText('Checked by Test Reader · 2024-02-29');
+  await expect(page.locator('.save-status')).toHaveText('Saved locally');
+  await cards.locator('summary').filter({ hasText: 'Used in' }).click();
+  await cards.getByRole('button', { name: /PB000001/ }).click();
+  await expect(reader).toContainText('citation checked by Test Reader');
+  await expect(reader.getByRole('region', { name: 'Human review' })).toContainText('awaiting human review');
+  await page.reload();
+  await page.getByRole('button', { name: 'Sources', exact: true }).click();
+  // The bundled source of PE000001 was already checked by its author.
+  await page.getByRole('button', { name: /^Checked 2$/ }).click();
+  await expect(cards).toHaveCount(2);
+  await page.getByLabel('Find a source').fill('src-bergfjord-nettle-2012');
+  await expect(cards).toHaveCount(1);
+  await cards.locator('summary').filter({ hasText: 'Check history' }).click();
+  await expect(cards.getByText('Sample comparison of title, authors and section 3.')).toBeVisible();
+  await cards.getByRole('button', { name: 'Record source check' }).click();
+  await form.getByLabel('Checked by').fill('Second test reader');
+  await form.getByLabel('Found a discrepancy').check();
+  await note.fill('Sample discrepancy in the cited edition.');
+  await save.click();
+  await expect(cards).toHaveCount(0);
+  await page.getByRole('button', { name: /^Needs attention 1$/ }).click();
+  await expect(cards).toContainText('Citation discrepancy reported');
+  await expect(cards).toContainText('Check history · 2');
+  await cards.locator('summary').filter({ hasText: 'Used in' }).click();
+  await cards.getByRole('button', { name: /PB000001/ }).click();
+  await expect(reader).toContainText('citation discrepancy reported');
+  await expect(reader).not.toContainText('citation checked by Test Reader');
+});
+
+test('the source queue combines identifier, status, rights and text filters on small screens', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Load reference knowledge database' }).click();
+  await expect(page.locator('.node-card')).toHaveCount(66);
+  await page.getByRole('button', { name: 'Sources', exact: true }).click();
+  const cards = page.locator('.source-card');
+  await expect(cards).toHaveCount(135);
+  await page.getByLabel('DOI or ISBN (24)').check();
+  await page.getByRole('button', { name: /^To check 23$/ }).click();
+  await expect(cards).toHaveCount(23);
+  await page.getByLabel('Find a source').fill('10.1038/srep00664');
+  await expect(cards).toHaveCount(1);
+  await page.getByLabel('Rights filter').selectOption('unknown');
+  await expect(page.getByText('No matching sources')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(cards).toHaveCount(135);
+  await page.getByLabel('Find a source').fill('src-bergfjord-nettle-2012');
+  await cards.getByRole('button', { name: 'Record source check' }).click();
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 860 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+    expect(await cards.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+  }
+  await page.getByRole('form', { name: 'Source check' }).getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByLabel('Find a source')).toBeEnabled();
+  await expect(page.locator('.save-status')).toHaveText('Saved locally');
+});

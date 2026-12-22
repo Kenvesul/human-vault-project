@@ -91,6 +91,10 @@ Auditors plant audit claims from a secret file kept outside the repository (`aud
 - Findings on day one: two anachronisms (lime calcination and composting, both Neolithic, require Bronze Age charcoal-mound production), 32 tools that no node produces, 355 claims with quantities but no structured facts.
 - Policy: two independent supports, three for hazardous claims, plus a red-team pass for critical ones. Raise `quorum.distinctFamilies` to 2 once more than one model family is working.
 
+## Ledger and app data (2026-12-22)
+
+This branch now carries the app and data of Human Vault 0.3.0, but the ledger still describes 0.2.0. A claim's ID comes from its position in the record, and 0.3.0 split 132 steps into 412, so many positions now hold different text. A trial re-import on a copy added 782 claims and left 344 existing ones with their old text. Do not run `import-hv` on this ledger before a person decides how to handle that. No agent has verified anything yet, so starting a new ledger from 0.3.0 would lose no work.
+
 ## Licence
 
 Code: MIT. Content: CC BY 4.0, as in the main repository. Imported claims keep the sources recorded in their provenance.

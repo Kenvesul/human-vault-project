@@ -7,7 +7,6 @@ import { collectSourceIds, withCounterparts } from '../citations.ts';
 import type { PublicationOptions, PublicationNodeManifest, PublicationPreview } from './types.ts';
 import {
   hasUnacceptedAiClaim,
-  glossaryHasUnacceptedAiClaim,
   sanitizeNodeForPublication,
   sanitizeGlossaryForPublication,
   sanitizeSourceForPublication,
@@ -76,9 +75,18 @@ export function previewPublicationExport(vault: Vault, requested: PublicationOpt
   const rawIncludedSources = withCounterparts(vault.sources, includedSourceIds);
   const rawIncludedReviews = vault.reviews.filter(r => includedNodeRevs.has(r.revisionId));
 
-  const emittedNodes = rawIncludedNodes.map(n => sanitizeNodeForPublication(n, options));
-  const emittedGlossary = rawIncludedGlossary.map(g => sanitizeGlossaryForPublication(g, options));
-  const emittedSources = rawIncludedSources.map(s => sanitizeSourceForPublication(s, options));
+  const emittedNodes = rawIncludedNodes.map(n => sanitizeNodeForPublication(n, options, staleSet));
+  const emittedGlossary = rawIncludedGlossary.map(g => sanitizeGlossaryForPublication(g, options, staleSet));
+  // Keep local check details private. Avoid exporting an old confirmation on a disputed citation.
+  const disputed = new Set(vault.sourceChecks?.filter(check => check.outcome === 'mismatch').map(check => check.sourceId));
+  const emittedSources = rawIncludedSources.map(source => {
+    const copy = sanitizeSourceForPublication(source, options);
+    if (disputed.has(source.id)) {
+      delete copy.verifiedBy;
+      delete copy.verifiedAt;
+    }
+    return copy;
+  });
   const emittedReviews = rawIncludedReviews.map(r => sanitizeReviewForPublication(r, options));
   const manifests = buildManifests(emittedNodes, selection);
 
@@ -92,17 +100,22 @@ export function previewPublicationExport(vault: Vault, requested: PublicationOpt
     if (hasUnacceptedAiClaim(n, staleSet)) pendingAiClaimCount++;
   }
   for (const g of rawIncludedGlossary) {
-    if (glossaryHasUnacceptedAiClaim(g, staleSet)) pendingAiClaimCount++;
+    if (hasUnacceptedAiClaim(g, staleSet)) pendingAiClaimCount++;
   }
 
   const disclosures: string[] = [];
+  const disputedCount = emittedSources.filter(source => disputed.has(source.id)).length;
+  if (disputedCount) disclosures.push(`${disputedCount} included citation(s) have reported discrepancies. Review them in Sources before sharing. Local check histories stay private.`);
   if (draftNodeCount > 0) disclosures.push(`${draftNodeCount} included node revision(s) have Draft evidence tier.`);
   if (pendingAiClaimCount > 0) disclosures.push(`${pendingAiClaimCount} included record(s) contain unaccepted AI-inferred claims.`);
   if (rightsCounts['reference-only'] > 0 || rightsCounts.unknown > 0) {
     disclosures.push(`Source rights: ${rightsCounts['reuse-permitted']} reuse-permitted, ${rightsCounts['reference-only']} reference-only, ${rightsCounts.unknown} unknown. Human rights review is required before redistribution.`);
   }
   if (!options.includePrivateNotes) disclosures.push('Source notes and revision change notes stripped by distribution allowlist.');
-  if (options.redactPersonalIdentifiers) disclosures.push('Identity fields are redacted. Check the remaining text and links for personal details before sharing.');
+  if (options.redactPersonalIdentifiers) disclosures.push('Names, ORCID iDs and the free text in review records (qualifications, notes, conditions, deviations) are redacted. Check the remaining text and links for personal details before sharing.');
+  if (options.redactPersonalIdentifiers && options.includeEvidenceUrls && emittedReviews.some(review => review.evidenceUrl)) {
+    disclosures.push('Evidence URLs are included and may lead to a reviewer. Clear that option to leave them out.');
+  }
   if (!options.includeEvidenceUrls) disclosures.push('External evidence URLs omitted from review records.');
 
   const payload = publicationVersion === 1

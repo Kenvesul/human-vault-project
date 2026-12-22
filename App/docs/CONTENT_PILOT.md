@@ -1,16 +1,16 @@
-# Human Vault — HUMAN-AUTHORED content pilot
+# Human Vault — reviewed content pilot
 
-This is a proposed research and editorial plan for ten nodes, with blank recording templates. It is not the Genesis corpus, evidence that ten nodes exist, a completed source review, or a physical procedure. No experimental outcomes, measurements, authors, reviewers, qualifications, or permissions are supplied here. All are to be entered by the humans responsible for the work.
+This is the research and editorial plan for the first ten reviewed nodes, with blank recording templates. It supplies no experimental outcomes, measurements, authors, reviewers, qualifications or permissions: the people responsible for the work enter those.
 
-The local application starts empty. Its technical checks cannot establish scientific correctness or human authorship. The [completion plan](../../COMPLETION_PLAN.md) requires a human-authored pilot before scaling toward approximately 100 P/F-branch nodes or evaluating an AI assistance pipeline. Read the [architecture](ARCHITECTURE.md) for the narrower limits of the implemented schema and evidence badges.
+The ten topics already exist as AI drafts in the bundled collection. The pilot turns them into the first canonical content, and the [roadmap](../../ROADMAP.md) requires it before the collection grows toward about 100 nodes or an AI drafting pipeline is evaluated. The app's technical checks cannot establish scientific correctness. Read the [architecture](ARCHITECTURE.md) for the limits of the schema and evidence badges.
 
-## Ownership and authorship rule
+## Ownership and acceptance rule
 
 Assign real people to corpus maintainer, node author, domain reviewer, independent replication reporter, and evidence/archive custodian roles. Keep names, relevant competence, scope, conflicts of interest, and acceptance dates in the pilot record. Roles listed here are responsibilities to assign, not appointments already made.
 
-**Every Genesis knowledge claim and physical procedure must be written by a human from inspected sources and their documented expertise.** An outline, empty template, imported demonstration fixture, or AI-generated wording is not a completed human-authored node. Human acceptance does not convert AI-derived material into human origin. Keep any AI-assisted candidates outside the Genesis submission and retain their model/source/acceptance provenance if stored in a separate working collection. Do not relabel AI-derived content to meet the rule.
+**AI may draft; a claim counts only once a named human has checked it against inspected sources and accepted or corrected it** (FOUNDATION §4). An outline, empty template, imported fixture or unaccepted AI draft is not a completed pilot node. Acceptance does not change an AI-derived claim's origin: keep its model, source and acceptance provenance, and never relabel AI-derived content as `human`.
 
-The software can record `human`, `ai-inferred`, or `legacy` origin; it cannot verify the author's process or automatically enforce a Genesis-only collection. Human authorship declarations, editorial scrutiny, and retained supporting records remain necessary. No generated physical steps should be copied from this documentation; none are provided.
+The software records `human`, `ai-inferred` or `legacy` origin and per-claim acceptance; it cannot verify how a reviewer worked. Review notes, editorial scrutiny and retained supporting records remain necessary. Physical steps should never be copied from this document; none are provided.
 
 ## Proposed ten-node research outline
 
@@ -38,7 +38,7 @@ No topic-specific publication has been selected or claimed to support these node
 1. **Scope and assign.** Record the question, intended audience/context, exclusions, human author, reviewer needs, and unresolved dependencies. Keep each unfinished node Draft.
 2. **Build a source registry.** Inspect original sources, record precise locators and retrievable references, and distinguish source applicability from source rights. Record negative findings and conflicting sources as well as supporting ones.
 3. **Map claims.** Identify the exact node field and source passage/data behind each assertion. Explain uncertainty and confidence in the research ledger. Missing facts remain explicit unknowns with a reason and a human owner for follow-up.
-4. **Author independently.** The named human writes the node and glossary content. Save claim origin/contributor/source links, and preserve the outside-app originality/acceptance record. Physical procedures, safety assessment, and experimental planning belong to qualified humans; this document provides only the record structure.
+4. **Check and author.** The named human checks each drafted claim against the inspected sources, then accepts, corrects or rewrites it, and writes any missing node and glossary content. Save claim origin/contributor/source links, and preserve the outside-app originality/acceptance record. Physical procedures, safety assessment, and experimental planning belong to qualified humans; this document provides only the record structure.
 5. **Freeze a review package.** Save the intended content revision, record its canonical ID, version and `revisionId`, pin dependencies, name the glossary revisions used, and download a complete backup. This fixes the review target even while the working collection evolves.
 6. **Review against the rubric.** A qualified independent human assesses the exact package, records evidence and disagreements, and chooses the truthful outcome. Changed content requires a new revision and a new assessment; a form-completeness badge does not satisfy this stage.
 7. **Record independent evidence.** When a real, appropriately overseen attempt has occurred, use the report template to preserve conditions, measurements, uncertainty, deviations, failures and supporting artifacts. Record unsuccessful attempts. Nothing in this plan instructs an experiment or supplies operating parameters.
@@ -81,11 +81,11 @@ Unresolved question, responsible person and next research action:
 
 Use a local citation such as `Human Vault: [node ID], version [number], revisionId [ID], [backup filename]`, with source IDs and locators for claims. These identifiers currently have no public resolution service. Include the full retained backup when sharing a review package, along with permitted evidence artifacts and their file manifest. The JSON alone does not contain the linked documents.
 
-## Human authorship and originality checklist
+## Authorship, acceptance and originality checklist
 
 The author and maintainer should complete this against a particular saved revision; unchecked items are outstanding work, not implicit approval.
 
-- [ ] A named human wrote each Genesis assertion and procedure from inspected evidence; origin labels match the actual history.
+- [ ] A named human wrote, or checked and accepted, each assertion and procedure from inspected evidence; origin labels match the actual history.
 - [ ] Each assertion has a claim location, source ID/locator, responsible contributor, and an evidence-specific confidence rationale in the ledger.
 - [ ] Unknowns have substantive reasons. Placeholder text, guessed values, invented measurements, and unsupported generalizations have not been promoted into facts.
 - [ ] Where an international standard (ISO, IEC, EN) covers the same ground as a national source, the reviewer read it first; claims cite it only where it supports them, and differences in limits between the two are written down (FOUNDATION §3.9).

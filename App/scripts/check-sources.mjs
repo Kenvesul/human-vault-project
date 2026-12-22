@@ -13,7 +13,10 @@
  * person to read it and record verifiedBy / verifiedAt on the source.
  */
 import { readFile, writeFile } from 'node:fs/promises';
+import { basename, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+const APP_DIR = fileURLToPath(new URL('..', import.meta.url));
 
 const STOPWORDS = new Set(['a', 'an', 'and', 'the', 'of', 'in', 'on', 'for', 'to', 'its', 'with', 'by', 'from', 'as', 'at', 'ed', 'nd']);
 
@@ -46,7 +49,7 @@ export function containment(part, whole) {
 export function extractDoi(source) {
   const fromUrl = /doi\.org\/(10\.\d{4,9}\/[^\s?#]+)/i.exec(source.url ?? '');
   if (fromUrl) return decodeURIComponent(fromUrl[1]).replace(/[.,;)]+$/, '');
-  const fromLocator = /\bDOI:?\s*(10\.\d{4,9}\/[^\s,;]+)/i.exec(source.locator ?? '');
+  const fromLocator = /(?:\bDOI:?\s*|doi\.org\/)(10\.\d{4,9}\/[^\s,;]+)/i.exec(source.locator ?? '');
   return fromLocator ? fromLocator[1].replace(/[.,;)]+$/, '') : null;
 }
 
@@ -79,6 +82,9 @@ function hasWord(haystack, needle) {
   const escaped = folded.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`(^|[^a-z])${escaped}([^a-z]|$)`).test(fold(haystack));
 }
+
+/** A family name without a suffix: Crossref files "William Andrefsky, Jr." under the family name "Andrefsky, Jr.". */
+const familyName = (author) => author.family.replace(/,?\s+(jr|sr|i{2,3}|iv)\.?$/i, '');
 
 /** Split an author string into person-like entries, dropping "et al." and institutions in brackets. */
 function recordAuthorEntries(authors) {
@@ -113,11 +119,11 @@ export function compareWithCrossref(source, work) {
 
   const people = (work.author ?? []).filter((author) => author.family);
   if (people.length) {
-    const missing = people.slice(0, 3).filter((author) => !hasWord(source.authors, author.family));
+    const missing = people.slice(0, 3).filter((author) => !hasWord(source.authors, familyName(author)));
     if (missing.length)
       issues.push(`Registry authors missing from the record: ${missing.map((a) => [a.given, a.family].filter(Boolean).join(' ')).join(', ')}.`);
     const extra = recordAuthorEntries(source.authors).filter(
-      (entry) => !people.some((author) => hasWord(entry, author.family)),
+      (entry) => !people.some((author) => hasWord(entry, familyName(author))),
     );
     if (extra.length) issues.push(`Record names authors who are not on the registry record: ${extra.join(', ')}.`);
   }
@@ -131,7 +137,7 @@ export function compareWithOpenLibrary(source, edition, authorNames = []) {
   if (title && containment(edition.title, source.title) < 0.8) issues.push(`Title differs. Catalogue: "${title}".`);
   const names = authorNames.length ? authorNames : [edition.by_statement].filter(Boolean);
   if (names.length) {
-    const surnames = names.map((name) => fold(name).trim().split(/\s+/).pop()).filter(Boolean);
+    const surnames = names.map((name) => fold(name).replace(/[\s.]+$/, '').trim().split(/\s+/).pop()).filter(Boolean);
     if (!surnames.some((surname) => hasWord(source.authors, surname)))
       issues.push(`Author differs. Catalogue: ${names.join(', ')}.`);
   }
@@ -238,12 +244,24 @@ export function renderReport(rows, { checkedAt, file }) {
   return lines.join('\n');
 }
 
-async function main(argv) {
-  const args = argv.slice(2);
-  const strict = args.includes('--strict');
+export function parseArgs(args) {
   const reportIndex = args.indexOf('--report');
-  const reportPath = reportIndex >= 0 ? args[reportIndex + 1] : null;
-  const file = args.find((arg, index) => !arg.startsWith('--') && index !== reportIndex + 1) ?? new URL('../data/human-vault-knowledge-base.json', import.meta.url).pathname;
+  const isReportPath = (index) => reportIndex >= 0 && index === reportIndex + 1;
+  return {
+    strict: args.includes('--strict'),
+    reportPath: reportIndex >= 0 ? args[reportIndex + 1] : null,
+    file: args.find((arg, index) => !arg.startsWith('--') && !isReportPath(index)) ?? resolve(APP_DIR, 'data/human-vault-knowledge-base.json'),
+  };
+}
+
+/** Name the checked file in the report without exposing folders outside the project. */
+export function reportFileName(file) {
+  const path = relative(APP_DIR, resolve(file));
+  return path.startsWith('..') || isAbsolute(path) ? basename(file) : `App/${path.replaceAll('\\', '/')}`;
+}
+
+async function main(argv) {
+  const { strict, reportPath, file } = parseArgs(argv.slice(2));
   const parsed = JSON.parse(await readFile(file, 'utf8'));
   const sources = (parsed.vault ?? parsed).sources ?? [];
   const rows = await checkSources(sources, (line) => console.log(line));
@@ -251,8 +269,7 @@ async function main(argv) {
   const unchecked = rows.filter((row) => row.result === 'unchecked');
   console.log(`\n${rows.length} sources · ${problems.length} with problems · ${unchecked.length} could not be checked`);
   if (reportPath) {
-    const shownFile = file.includes('/App/') ? `App/${file.split('/App/').pop()}` : file;
-    await writeFile(reportPath, renderReport(rows, { checkedAt: new Date().toISOString().slice(0, 10), file: shownFile }), 'utf8');
+    await writeFile(reportPath, renderReport(rows, { checkedAt: new Date().toISOString().slice(0, 10), file: reportFileName(file) }), 'utf8');
     console.log(`Report written to ${reportPath}`);
   }
   if (strict && problems.length) process.exitCode = 1;

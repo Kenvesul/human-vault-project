@@ -307,11 +307,37 @@ test('03B / 03D · browser: oversized file directs to bounded recovery; corrupt 
   await page.reload();
   await expect(page.getByText(/Workspace startup recovery/i)).toBeVisible();
   await expect(page.getByText(/Previous committed snapshot is intact/i)).toBeVisible();
+  await page.getByRole('button', { name: 'Test a restore' }).click();
+  await page.getByRole('button', { name: 'Test previous snapshot' }).click();
+  await expect(page.getByText('Saved checksum matches.')).toBeVisible();
+  await page.getByText('Inspect restored nodes (1)').click();
+  await expect(page.getByText('Snap 1', { exact: true })).toBeVisible();
+  // Simulate a save in another tab rotating the previous snapshot after the test.
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const req = indexedDB.open('human-vault', 1);
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction('snapshots', 'readwrite');
+      const store = tx.objectStore('snapshots');
+      const get = store.get('previous');
+      get.onsuccess = () => {
+        get.result.nodes[0].title = 'Other snapshot';
+        store.put(get.result, 'previous');
+      };
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    };
+  }));
   const recDlPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download recovery snapshot' }).click();
   const recDl = await recDlPromise;
   const recJson = JSON.parse(await readFile((await recDl.path())!, 'utf8'));
   expect(recJson.vault.nodes).toHaveLength(1);
+  expect(recJson.vault.nodes[0].title).toBe('Snap 1');
+  await page.getByLabel('Choose a backup to test').setInputFiles(await recDl.path());
+  await expect(page.getByRole('region', { name: 'Restore test result' })).toContainText('Saved checksum matches');
+  await expect(page.getByRole('alert')).toContainText('Cannot load');
 });
 
 test('04A / 04B · browser: tag taxonomy proposal roundtrips cleanly without conflict and exact duplicate backup is a no-op', async ({ page }) => {
@@ -443,14 +469,14 @@ test('08C / 11A (zero-node) / 11D · browser: zero-node glossary queue, private 
   await page.getByRole('button', { name: 'Close backup dialog' }).click();
 });
 
-test('07A / 11A (reference pack) / 11C · browser: 65-node baseline queue counts, selective AI claim acceptance, and smooth attestation typing', async ({ page }) => {
+test('07A / 11A (reference pack) / 11C · browser: 66-node baseline queue counts, selective AI claim acceptance, and smooth attestation typing', async ({ page }) => {
   await openWorkspace(page);
   await page.getByRole('button', { name: /Load reference knowledge database/ }).click();
-  await expect(page.locator('.node-card')).toHaveCount(65);
+  await expect(page.locator('.node-card')).toHaveCount(66);
 
-  // 11A: Baseline reference pack counts reconcile to 1,245 node AI, 139 glossary AI, 136 proposed terms, 6 taxonomy.
+  // 11A: Baseline reference pack counts reconcile to 1,565 node AI, 161 glossary AI, 158 proposed terms, 6 taxonomy.
   await page.getByRole('button', { name: /^Evidence/ }).click();
-  await expect(page.getByText(/1245 node AI · 139 glossary AI · 136 proposed terms · 6 taxonomy/)).toBeVisible();
+  await expect(page.getByText(/1565 node AI · 161 glossary AI · 158 proposed terms · 6 taxonomy/)).toBeVisible();
 
   // 07A: Follow PA000001 from queue and selectively accept ONLY summary.
   await page.getByRole('button', { name: /^PA000001/ }).first().click();
@@ -470,9 +496,9 @@ test('07A / 11A (reference pack) / 11C · browser: 65-node baseline queue counts
   await expect(reader.getByLabel('Read revision').locator('option')).toHaveCount(2);
   await expect(page.locator('.node-card.selected')).toContainText('Unreviewed AI claims');
 
-  // 11C: Return to Evidence, verify node AI count dropped by 1 (1245 -> 1244), and type 30 chars into attestation form.
+  // 11C: Return to Evidence, verify node AI count dropped by 1 (1565 -> 1564), and type 30 chars into attestation form.
   await page.getByRole('button', { name: /^Evidence/ }).click();
-  await expect(page.getByText(/1244 node AI · 139 glossary AI/)).toBeVisible();
+  await expect(page.getByText(/1564 node AI · 161 glossary AI/)).toBeVisible();
   await page.getByRole('button', { name: 'Record attestation', exact: true }).click();
   const reviewerInput = page.getByLabel('Reviewer / experimenter name');
   await reviewerInput.pressSequentially('Dr. Typing Performance Tester!');

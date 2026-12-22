@@ -80,6 +80,7 @@ export interface AdditionCounts {
   nodes: number;
   glossary: number;
   sources: number;
+  sourceChecks: number;
   reviews: number;
   taxonomyProposals: number;
   legacyAliases: number;
@@ -101,6 +102,7 @@ export interface ImportPreview {
 
 export interface ImportSession {
   readonly sessionId: string;
+  readonly sha256: string;
   readonly incoming: Vault;
   readonly migrated: boolean;
   readonly byteLength: number;

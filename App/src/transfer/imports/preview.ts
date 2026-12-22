@@ -8,7 +8,7 @@ import { compareVaults } from './history.ts';
 import type { MergeContext } from './resolutions.ts';
 import { requireResolutions } from './resolutions.ts';
 import { detectPrimaryConflicts } from './conflicts.ts';
-import { mergeSources } from './sources.ts';
+import { mergeSourceChecks, mergeSources } from './sources.ts';
 import { mergeReviews } from './reviews.ts';
 import { mergeAliases } from './aliases.ts';
 import { decideNodes, assignNodeVersions } from './nodePlan.ts';
@@ -66,6 +66,12 @@ export function previewImportSession(
     positions: { ...incoming.positions, ...current.positions },
   };
 
+  const checks = mergeSourceChecks(context, sources);
+  if (checks.records.length) merged.sourceChecks = checks.records;
+  for (const message of checks.warnings) {
+    contextWarnings.push(message);
+    extraWarnings.push({ severity: 'warning', path: 'sourceChecks', message });
+  }
   if (current.taxonomyProposals !== undefined || incoming.taxonomyProposals?.length) {
     merged.taxonomyProposals = mergeTaxonomy(context);
   }
@@ -80,6 +86,7 @@ export function previewImportSession(
     nodes: merged.nodes.length - current.nodes.length,
     glossary: merged.glossary.length - current.glossary.length,
     sources: merged.sources.length - current.sources.length,
+    sourceChecks: checks.records.length - (current.sourceChecks?.length ?? 0),
     reviews: merged.reviews.length - current.reviews.length,
     taxonomyProposals: (merged.taxonomyProposals?.length ?? 0) - (current.taxonomyProposals?.length ?? 0),
     legacyAliases: (merged.legacyAliases?.length ?? 0) - (current.legacyAliases?.length ?? 0),
@@ -93,6 +100,8 @@ export function previewImportSession(
     `${additionCounts.sources} sources`,
     `${additionCounts.reviews} reviews`,
   ];
+  if (additionCounts.sourceChecks > 0)
+    additions.push(`${additionCounts.sourceChecks} source check${additionCounts.sourceChecks === 1 ? '' : 's'}`);
   if (additionCounts.taxonomyProposals > 0) additions.push(`${additionCounts.taxonomyProposals} taxonomy proposals`);
   if (additionCounts.legacyAliases > 0) additions.push(`${additionCounts.legacyAliases} legacy aliases`);
   if (additionCounts.positions > 0) additions.push(`${additionCounts.positions} graph positions`);
@@ -101,6 +110,9 @@ export function previewImportSession(
     ? ` Resolved ${appliedResolutions.length} conflict${appliedResolutions.length === 1 ? '' : 's'}.`
     : '';
   const noOpPrefix = noChanges ? 'Already up to date. ' : '';
+  const checkNote = checks.warnings.length
+    ? ` Skipped ${checks.warnings.length} incoming source check${checks.warnings.length === 1 ? '' : 's'}. See validation notes.`
+    : '';
   return {
     vault: structuredClone(merged),
     diagnostics,
@@ -111,7 +123,7 @@ export function previewImportSession(
     contextWarnings: contextWarnings.length ? contextWarnings : undefined,
     knownPackDivergence,
     appliedResolutions: appliedResolutions.length ? appliedResolutions : undefined,
-    summary: `${noOpPrefix}${migrated ? 'Legacy export migrated. Download a version 2 backup after importing to retain its new revision identities for future imports. ' : ''}Adds ${additions.join(', ')}.${conflictNote} Existing history and workspace identity are preserved.`,
+    summary: `${noOpPrefix}${migrated ? 'Legacy export migrated. Download a version 2 backup after importing to retain its new revision identities for future imports. ' : ''}Adds ${additions.join(', ')}.${conflictNote}${checkNote} Existing history and workspace identity are preserved.`,
   };
 }
 

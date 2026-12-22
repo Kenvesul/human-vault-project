@@ -1,5 +1,5 @@
 {
-  "purpose": "Nodes left out of the public demo until a qualified person reviews them. A wrong instruction in these areas could hurt someone. Remove an id from this list only after a named, qualified reviewer has accepted its claims.",
+  "purpose": "Nodes left out of the public demo until a qualified person reviews them. A wrong instruction in these areas could hurt someone. Remove an id from this list only after a named, qualified reviewer has accepted its claims. PE000001 is the exception: nothing in it is dangerous, and its author decides whether it appears in the demo.",
   "checklist": [
     "Leave a node out if following a wrong version of it could put someone at risk through any of the following.",
     "First aid, medicine or anything taken into the body.",
@@ -9,7 +9,7 @@
     "Mains or high-voltage electricity, stored electrical energy, batteries, generators, and radio transmission (also a licensing matter).",
     "Pressure vessels and steam.",
     "Boats, deep water and other drowning risks; confined spaces such as wells.",
-    "Structural loads people rely on are a known gap: nodes on shelters, earth walls, roof-mounted tanks and lifting stay visible with their safety notes until the maintainer decides, as FOUNDATION §4 lists structural loads as safety-critical."
+    "Structural loads people rely on: shelters, load-bearing joints and walls, roofs, raised water tanks and lifting gear."
   ],
   "excluded": [
     { "id": "CA000002", "reason": "First aid and medicine" },
@@ -52,6 +52,13 @@
     { "id": "EE000001", "reason": "Battery banks and fault currents (12–48 V DC bus, fusing)" },
     { "id": "CD000001", "reason": "Caustic and acidic chemicals (lye, acids)" },
     { "id": "CB000003", "reason": "Drinking-water treatment (moved from EA000001)" },
-    { "id": "FD000003", "reason": "Pressure and steam: relief valves, scalding water above 100 °C, and a roof-mounted tank over 170 kg (moved from EA000002)" }
+    { "id": "FD000003", "reason": "Pressure and steam: relief valves, scalding water above 100 °C, and a roof-mounted tank over 170 kg (moved from EA000002)" },
+    { "id": "PC000001", "reason": "Structural loads: shelter frames and roofs" },
+    { "id": "PC000002", "reason": "Structural loads: earth walls, dangerous in earthquakes" },
+    { "id": "PC000003", "reason": "Structural loads: load-bearing timber joints" },
+    { "id": "MA000001", "reason": "Structural loads: lifting with levers, pulleys and a windlass" },
+    { "id": "AC000001", "reason": "Structural loads: a water barrel raised 1–2 m above the ground" },
+    { "id": "AC000004", "reason": "Structural loads: a roof under snow and wind, and stacked water drums of over 200 kg" },
+    { "id": "PE000001", "reason": "Held back at its author's choice: a human-written draft, not a safety matter" }
   ]
 }

@@ -4,9 +4,11 @@ export { measureUtf8Bytes, sha256Hex } from './transfer/encoding.ts';
 export { collectSourceIds, withCounterparts } from './transfer/citations.ts';
 
 export { MAX_IMPORT_BYTES, serializeBackup, inspectBackupSize, createImportSession } from './transfer/backup.ts';
+export { verifyBackupExport, simulateRecovery, type RecoveryReport } from './transfer/recovery.ts';
 export {
   MAX_LARGE_ARCHIVE_BYTES,
   DEFAULT_MULTIPART_CHUNK_BYTES,
+  readBackupFiles,
   serializeMultipartBackup,
   convertOversizedBackupToMultipart,
   assembleMultipartBackup,

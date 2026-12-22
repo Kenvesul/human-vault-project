@@ -11,7 +11,10 @@ export {
   formatCitation,
 } from './domain/revisions.ts';
 export type { RevisionDiffEntry } from './domain/revisions.ts';
-export { emptyClaim, appendModelVersion, claimMateriallyChanged } from './domain/claims.ts';
+export { getRevisionChanges, type RevisionChange } from './domain/revisionChanges.ts';
+export { dependencyChanges, getRevisionImpact } from './domain/revisionImpact.ts';
+export { getRevisionReviews } from './domain/revisionReviews.ts';
+export { emptyClaim, appendModelVersion, awaitsAcceptance, claimMateriallyChanged, claimStatement, UNDOCUMENTED } from './domain/claims.ts';
 export {
   reconcileClaimAcceptance,
   reconcileNodeAiAcceptance,
@@ -19,6 +22,7 @@ export {
   acceptAiClaimsInNode,
   acceptAiClaimsInGlossary,
 } from './domain/acceptance.ts';
+export type { AcceptedConfidence } from './domain/acceptance.ts';
 export { findStaleAcceptedClaims, getClaimAcceptanceHistory } from './domain/lineage.ts';
 export type { ClaimDecisionHistoryItem } from './domain/lineage.ts';
 export { validateVault, validateNode } from './domain/validation/validate.ts';
@@ -33,3 +37,4 @@ export type { PendingAiClaim, PendingReviewQueue, AuditSummary } from './domain/
 export { detectNearDuplicates } from './domain/duplicates.ts';
 export type { DuplicateCandidate } from './domain/duplicates.ts';
 export { migrateLegacy } from './domain/legacy.ts';
+export { safeHttpUrl } from './domain/validation/fields.ts';

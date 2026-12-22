@@ -12,7 +12,7 @@ test('The public index and the imported demo contain exactly the permitted refer
   const hidden = new Set(excluded.map(node => node.id));
   const full = referencePack(false);
   const demo = referencePack(true);
-  assert.equal(full.index.length, 65);
+  assert.equal(full.index.length, 66);
   assert.equal(full.demoJson, null);
   assert.deepEqual(demo.index, full.index.filter(node => !hidden.has(node.id)));
   const { vault } = prepareImport(demo.demoJson, makeInitialVault());
@@ -46,6 +46,9 @@ test('Every demo exclusion names a reason, and the safety checklist is written d
   for (const entry of excluded) assert.ok(entry.reason.trim(), entry.id);
   // Drinking water, open flame, boats, radio transmission and toxic metals (December 2026 review).
   for (const id of ['AC000002', 'MD000003', 'FA000002', 'FB000001', 'MC000002', 'SA000002', 'EE000002'])
+    assert.ok(excluded.some(entry => entry.id === id), id);
+  // Structural loads: shelters, walls, load-bearing joints, raised tanks, roofs and lifting gear (FOUNDATION §4).
+  for (const id of ['PC000001', 'PC000002', 'PC000003', 'MA000001', 'AC000001', 'AC000004', 'FD000003'])
     assert.ok(excluded.some(entry => entry.id === id), id);
 });
 

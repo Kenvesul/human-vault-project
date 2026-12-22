@@ -1,11 +1,28 @@
 import { createHash } from 'node:crypto';
+import { CORRECTION_SOURCES } from './correction-sources.mjs';
+import { REPLACEMENT_SOURCES } from './replacement-sources.mjs';
 
 export const GENERATED_AT = '2026-11-28T18:00:00.000Z';
 // The model that drafted the collection, as confirmed by the maintainer on 2026-12-16. Packs released
 // before then recorded it as "Gemini 4 Neon (Reputable-Source Distillation)"; the suffix described the
 // pipeline, which CONTRIBUTOR already names.
 export const MODEL_VERSION = 'Gemini 4 Neon';
-export const CONTRIBUTOR = 'AI Research Distillation (reputable primary sources)';
+// Claims revised on 2026-12-19 keep the first model and record that a second AI assistant changed them.
+export const REVISED_MODEL_VERSION = `${MODEL_VERSION} -> second AI assistant (source corrections, 2026-12-19)`;
+const CORRECTED = new Set(CORRECTION_SOURCES.map(source => source.id));
+// On 2026-12-22 the second assistant split dense steps into single actions, gave outputs their own glossary
+// terms, replaced advice hidden in "unknown" fields and repaired source links. A changed claim keeps its
+// earlier history and adds this. A claim that is new says only this.
+export const EDITOR_2026_12_22 = 'second AI assistant (single-action steps, item names and links, 2026-12-22)';
+const RELINKED = new Set(REPLACEMENT_SOURCES.map(source => source.id));
+
+/** Marks a claim whose wording or citation changed on 2026-12-22. Marking it twice changes nothing. */
+export function edited(claim) {
+  return claim.modelVersion.endsWith(EDITOR_2026_12_22) ? claim : { ...claim, modelVersion: `${claim.modelVersion} -> ${EDITOR_2026_12_22}` };
+}
+// Until 2026-12-19 this read "AI Research Distillation (reputable primary sources)", which promised a check
+// nobody had made: some of the sources did not support the claims that cited them.
+export const CONTRIBUTOR = 'AI draft, sources not checked';
 
 export function detUuid(seed) {
   const hex = createHash('sha256').update(`human-vault-kb-v2:${seed}`).digest('hex');
@@ -20,16 +37,17 @@ export function detUuid(seed) {
  * A reviewer records confidence and a rationale when accepting a claim.
  */
 export function aiClaim(text, sourceIds) {
-  return {
+  const claim = {
     text,
     unknownReason: '',
     sourceIds,
     origin: 'ai-inferred',
     confidence: 'low',
     contributor: CONTRIBUTOR,
-    modelVersion: MODEL_VERSION,
+    modelVersion: sourceIds.some(id => CORRECTED.has(id)) ? REVISED_MODEL_VERSION : MODEL_VERSION,
     acceptedBy: '',
   };
+  return sourceIds.some(id => RELINKED.has(id)) ? edited(claim) : claim;
 }
 
 /** The distillation also wrote these "unknown" statements, so they carry AI provenance too. */
@@ -44,6 +62,16 @@ export function unknownClaim(reason) {
     modelVersion: MODEL_VERSION,
     acceptedBy: '',
   };
+}
+
+/** An "unknown" statement written in the 2026-12-19 source corrections. It cites no source, so it is marked by hand. */
+export function revisedUnknownClaim(reason) {
+  return { ...unknownClaim(reason), modelVersion: REVISED_MODEL_VERSION };
+}
+
+/** An "unknown" statement rewritten on 2026-12-22 because it gave unsourced facts or advice instead of naming a gap. */
+export function plainUnknownClaim(reason) {
+  return edited(unknownClaim(reason));
 }
 
 export function makeTerm(serial, name, category, definition, sourceIds, aliases = [], regionalVariants = [], substitutions = []) {
@@ -62,7 +90,18 @@ export function makeTerm(serial, name, category, definition, sourceIds, aliases 
     reviewedBy: '',
     archived: false,
     createdAt: GENERATED_AT,
-    changeNote: 'Initial reputable-source distilled glossary proposal; awaiting human maintainer acceptance',
+    changeNote: 'AI-drafted glossary proposal; awaiting human maintainer acceptance',
+  };
+}
+
+/** A term written on 2026-12-22, so that the output of a node is a different item from its input. */
+export function makeOutputTerm(serial, name, category, definition, sourceIds) {
+  const term = makeTerm(serial, name, category, definition, sourceIds);
+  return {
+    ...term,
+    definition: { ...term.definition, modelVersion: EDITOR_2026_12_22 },
+    createdAt: '2026-12-22T00:00:00.000Z',
+    changeNote: 'New term, so that a node does not list one item as both its input and its output. AI draft, awaiting human acceptance',
   };
 }
 
@@ -96,6 +135,12 @@ export function makeStep(seed, title, instructions, sourceIds, cues, failures, m
   };
 }
 
+/** One action from a step that held several until 2026-12-22. Cues and failure modes stay as they were. */
+export function atomicStep(seed, title, instructions, sourceIds, cues, failures) {
+  const step = makeStep(seed, title, instructions, sourceIds, cues, failures);
+  return { ...step, instructions: edited(step.instructions) };
+}
+
 export function makeNode(config) {
   const defaultMediaSuffix = config.defaultMediaSuffix ?? 'engineering technical demonstration';
   return {
@@ -110,7 +155,8 @@ export function makeNode(config) {
     outputs: config.outputs,
     tools: config.tools,
     steps: config.steps,
-    safety: config.safety.map(text => aiClaim(text, config.sources)),
+    // A plain string cites every source of the node; a ready-made claim keeps its own sources or its stated gap.
+    safety: config.safety.map(entry => typeof entry === 'string' ? aiClaim(entry, config.sources) : entry),
     successCriteria: config.successCriteria.map(text => aiClaim(text, config.sources)),
     outputSpecification: aiClaim(config.outputSpecification, config.sources),
     dependencies: config.dependencies ?? [],
@@ -118,7 +164,7 @@ export function makeNode(config) {
     author: CONTRIBUTOR,
     archived: false,
     createdAt: GENERATED_AT,
-    changeNote: 'Initial reputable-source distilled draft (AI-inferred); awaiting human review and acceptance',
+    changeNote: 'AI draft; awaiting human review and acceptance',
   };
 }
 

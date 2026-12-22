@@ -9,7 +9,7 @@ export default defineConfig({
   testDir: './tests/demo',
   use: { ...local.use, baseURL },
   webServer: {
-    command: `npm run preview -- --host 127.0.0.1 --port 4174 --strictPort --outDir ${demoOutDir}`,
+    command: `npm run preview -- --host 127.0.0.1 --port 4174 --strictPort --bypass-lock --outDir ${demoOutDir}`,
     env: { HV_BASE: demoBase },
     url: baseURL,
     reuseExistingServer: false,

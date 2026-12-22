@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { WifiOff } from 'lucide-react';
 import type { MediaRef } from '../model';
-import { safeHttpUrl } from './workbenchUrls';
+import { safeHttpUrl } from '../domain';
 
 function youtubeId(ref: string): string | null {
   if (/^[A-Za-z0-9_-]{11}$/.test(ref)) return ref;

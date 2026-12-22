@@ -1,6 +1,6 @@
 import type { Claim, EvidenceTier, GlossaryEntry, TaxonomyProposal, Vault } from '../model.ts';
 import { latestNodes, latestGlossary, latestTaxonomyProposals } from './revisions.ts';
-import { claimsOf } from './claims.ts';
+import { awaitsAcceptance, claimsOf, claimStatement } from './claims.ts';
 import { findStaleAcceptedClaims } from './lineage.ts';
 import { assessRecordedEvidence } from './evidence.ts';
 
@@ -28,7 +28,7 @@ export function getPendingReviewItems(vault: Vault, precomputedStale?: ReadonlyS
     const isNode = 'steps' in entry;
     for (const [path, claim] of claimsOf(entry)) {
       const stale = staleSet.has(`${entry.revisionId}:${path}`);
-      if (claim.origin !== 'ai-inferred' || !claim.text?.trim() || (claim.acceptedBy.trim() && !stale)) continue;
+      if (!awaitsAcceptance(claim, stale)) continue;
       aiClaims.push({
         entityType: isNode ? 'node' : 'glossary',
         entityId: entry.id,
@@ -63,9 +63,9 @@ export interface AuditSummary {
   sourceRightsCounts: Record<Vault['sources'][number]['rights'], number>;
 }
 
-export function getAuditSummary(vault: Vault): AuditSummary {
+export function getAuditSummary(vault: Vault, assessment = assessRecordedEvidence(vault)): AuditSummary {
   const active = latestNodes(vault);
-  const { tiers, staleSet, globalWarningCount } = assessRecordedEvidence(vault);
+  const { tiers, staleSet, globalWarningCount } = assessment;
   const tierCounts: Record<EvidenceTier, number> = {
     Draft: 0,
     'Internally consistent': 0,
@@ -84,6 +84,11 @@ export function getAuditSummary(vault: Vault): AuditSummary {
     tierCounts[tier]++;
     for (const [path, claim] of claimsOf(node)) {
       totalClaims++;
+      // An AI-written reason for an unknown needs a human too, so it also counts among the AI claims.
+      if (claim.origin === 'ai-inferred' && claimStatement(claim)) {
+        if (awaitsAcceptance(claim, staleSet.has(`${node.revisionId}:${path}`))) unacceptedAiClaims++;
+        else acceptedAiClaims++;
+      }
       if (claim.text === null) {
         explicitUnknowns++;
         continue;
@@ -91,10 +96,6 @@ export function getAuditSummary(vault: Vault): AuditSummary {
       if (claim.sourceIds.length > 0) sourcedClaims++;
       if (claim.origin === 'human') humanClaims++;
       else if (claim.origin === 'legacy') legacyClaims++;
-      else if (claim.origin === 'ai-inferred') {
-        if (claim.acceptedBy.trim() && !staleSet.has(`${node.revisionId}:${path}`)) acceptedAiClaims++;
-        else unacceptedAiClaims++;
-      }
     }
   }
   let unacceptedGlossaryAiClaims = 0,
@@ -102,9 +103,9 @@ export function getAuditSummary(vault: Vault): AuditSummary {
   const glossary = latestGlossary(vault);
   for (const term of glossary) {
     for (const [path, claim] of claimsOf(term)) {
-      if (claim.origin === 'ai-inferred' && claim.text?.trim()) {
-        if (claim.acceptedBy.trim() && !staleSet.has(`${term.revisionId}:${path}`)) acceptedGlossaryAiClaims++;
-        else unacceptedGlossaryAiClaims++;
+      if (claim.origin === 'ai-inferred' && claimStatement(claim)) {
+        if (awaitsAcceptance(claim, staleSet.has(`${term.revisionId}:${path}`))) unacceptedGlossaryAiClaims++;
+        else acceptedGlossaryAiClaims++;
       }
     }
   }

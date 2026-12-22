@@ -58,7 +58,7 @@ export const INTERNATIONAL_STANDARDS = [
     authors: 'Joint Committee for Guides in Metrology (JCGM)',
     locator: 'DOI: 10.59161/JCGM100-2008E (published 2008: the 1995 GUM with minor corrections)',
     license: 'Free to download from the BIPM; copyright JCGM; cited for facts only',
-    counterpartOf: ['src-nist-fips180-tn1297-loc'],
+    counterpartOf: ['src-nist-tn-1297'],
     notes: 'The international guide on which NIST TN 1297 is based: Type A and Type B evaluation, combined and expanded uncertainty.',
   }),
   standard({
@@ -67,7 +67,7 @@ export const INTERNATIONAL_STANDARDS = [
     url: 'https://www.iso.org/standard/67116.html',
     authors: 'ISO/IEC JTC 1/SC 27',
     locator: 'ISO/IEC 10118-3:2018, edition 4 (confirmed 2024)',
-    counterpartOf: ['src-nist-fips180-tn1297-loc'],
+    counterpartOf: ['src-nist-fips-180-4'],
     notes: 'Specifies dedicated hash-functions, including the SHA-2 family to which SHA-256 belongs. Parallels FIPS 180-4.',
   }),
   standard({
@@ -76,7 +76,7 @@ export const INTERNATIONAL_STANDARDS = [
     url: 'https://www.iso.org/standard/87471.html',
     authors: 'ISO/TC 20/SC 13 (with CCSDS)',
     locator: 'ISO 14721:2025, edition 3',
-    counterpartOf: ['src-nist-fips180-tn1297-loc'],
+    counterpartOf: ['src-loc-sustainability-factors'],
     notes: 'Reference model for archives that preserve information for a designated community: ingest, storage, data management and access. Parallels the Library of Congress digital-preservation guidance.',
   }),
 
@@ -182,7 +182,7 @@ export const INTERNATIONAL_STANDARDS = [
     url: 'https://webstore.iec.ch/en/publication/5433',
     authors: 'IEC TC 88',
     locator: 'IEC 61400-2:2013, edition 3.0 (includes the 2019 corrigendum; a revision is in progress)',
-    counterpartOf: ['src-doe-wind-hydro'],
+    counterpartOf: ['src-doe-small-wind-guidebook'],
     notes: 'Safety and design requirements for small wind turbines. Parallels the small-wind part of the DOE source.',
   }),
 
@@ -226,7 +226,7 @@ export const INTERNATIONAL_STANDARDS = [
     authors: 'David A. Zideman, Eunice M. Singletary, Vere Borra, Pascal Cassan, et al.',
     locator: 'DOI: 10.1016/j.resuscitation.2021.02.013 (Resuscitation 161: 270-290, 2021)',
     license: 'Journal article; licence not recorded; cited for facts only',
-    counterpartOf: ['src-acs-stopthebleed', 'src-who-redcross-burns-splint'],
+    counterpartOf: ['src-acs-stopthebleed', 'src-usu-stop-the-bleed', 'src-who-redcross-burns-splint'],
     notes: 'European first-aid guidelines based on the ILCOR 2020 consensus, covering bleeding control, burns and suspected fractures among other topics.',
   }),
 

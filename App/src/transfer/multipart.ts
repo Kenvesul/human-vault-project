@@ -7,6 +7,28 @@ import { serializeBackup } from './backup.ts';
 export const MAX_LARGE_ARCHIVE_BYTES = 128 * 1024 * 1024;
 export const DEFAULT_MULTIPART_CHUNK_BYTES = 5 * 1024 * 1024;
 
+/** Bound file reads before trusting a manifest. JSON escaping can double the
+ * payload size. Allow additional room for part envelopes and the manifest. */
+export async function readBackupFiles(files: readonly File[]): Promise<string[]> {
+  const multipart = files.length > 1;
+  const limit = multipart ? 2 * MAX_LARGE_ARCHIVE_BYTES + 32 * 1024 * 1024 : MAX_LARGE_ARCHIVE_BYTES;
+  if (files.reduce((sum, file) => sum + file.size, 0) > limit) {
+    throw new Error(multipart
+      ? 'The selected files are too large. Select one multipart archive with up to 128 MiB of assembled data.'
+      : 'This file exceeds the 128 MiB recovery limit.');
+  }
+  const contents: string[] = [];
+  // Preserve a single file's BOM for byte-exact checksums. Reject damaged UTF-8
+  // instead of silently replacing invalid bytes in a record.
+  const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: !multipart });
+  for (const file of files) {
+    const bytes = await file.arrayBuffer();
+    try { contents.push(decoder.decode(bytes)); }
+    catch { throw new Error(`"${file.name}" contains invalid UTF-8. Choose an unmodified JSON backup.`); }
+  }
+  return contents;
+}
+
 export interface MultipartBackupPartMeta {
   partIndex: number;
   filename: string;
@@ -135,7 +157,7 @@ export function convertOversizedBackupToMultipart(
     throw new Error(`This archive exceeds the ${Math.round(ceiling / (1024 * 1024))} MiB bounded recovery ceiling.`);
   }
   let parsed: unknown;
-  try { parsed = JSON.parse(rawText); }
+  try { parsed = JSON.parse(rawText.startsWith('\uFEFF') ? rawText.slice(1) : rawText); }
   catch { throw new Error('The oversized archive is not valid JSON.'); }
   if (!isObject(parsed)) throw new Error('Expected a Human Vault v2 backup or workspace object.');
   if (parsed.format === 'human-vault-publication') {
@@ -145,7 +167,10 @@ export function convertOversizedBackupToMultipart(
   const candidate = 'format' in parsed ? parsed.vault : parsed;
   const diagnostics = validateVault(candidate);
   if (diagnostics.some(d => d.severity === 'error')) throw new VaultValidationError(diagnostics, 'convert this oversized backup');
-  return buildMultipartFromJson(rawText, exportedAt, options?.maxPartBytes ?? DEFAULT_MULTIPART_CHUNK_BYTES);
+  const bundle = buildMultipartFromJson(rawText, exportedAt, options?.maxPartBytes ?? DEFAULT_MULTIPART_CHUNK_BYTES);
+  const reassembled = assembleMultipartBackup([bundle.manifestJson, ...bundle.parts.map(part => part.json)], { maxArchiveBytes: ceiling });
+  if (reassembled !== rawText) throw new Error('The converted archive differs from the original file.');
+  return bundle;
 }
 
 export function assembleMultipartBackup(files: string[], options?: { maxArchiveBytes?: number }): string {
@@ -157,6 +182,7 @@ export function assembleMultipartBackup(files: string[], options?: { maxArchiveB
     archiveId: string;
     partIndex: number;
     totalParts: number;
+    partBytes: number;
     payloadBytes: number;
     payloadSha256: string;
     payload: string;
@@ -198,6 +224,7 @@ export function assembleMultipartBackup(files: string[], options?: { maxArchiveB
         archiveId: parsed.archiveId,
         partIndex: parsed.partIndex,
         totalParts: parsed.totalParts,
+        partBytes: measureUtf8Bytes(files[i]),
         payloadBytes: parsed.payloadBytes,
         payloadSha256: parsed.payloadSha256,
         payload: parsed.payload,
@@ -217,14 +244,22 @@ export function assembleMultipartBackup(files: string[], options?: { maxArchiveB
     throw new Error(`Incomplete multipart archive: missing part(s) ${missing.join(', ')} of ${manifest.totalParts}.`);
   }
 
+  const metadata = new Map<number, MultipartBackupPartMeta>();
+  for (const meta of manifest.parts) {
+    if (!isObject(meta) || !Number.isInteger(meta.partIndex) || metadata.has(meta.partIndex)) {
+      throw new Error('The manifest has missing or duplicate part metadata.');
+    }
+    metadata.set(meta.partIndex, meta);
+  }
   const orderedPayloads: string[] = [];
   let assembledBytes = 0;
   for (let idx = 1; idx <= manifest.totalParts; idx++) {
     const part = partsByIndex.get(idx);
-    const meta = manifest.parts.find(m => m.partIndex === idx);
+    const meta = metadata.get(idx);
     if (!part || !meta) throw new Error(`Missing part ${idx} or manifest metadata.`);
     if (part.archiveId !== manifest.archiveId) throw new Error(`Part ${idx} belongs to archive ${part.archiveId}, expected ${manifest.archiveId}.`);
     if (part.totalParts !== manifest.totalParts) throw new Error(`Part ${idx} reports totalParts=${part.totalParts}, expected ${manifest.totalParts}.`);
+    if (part.partBytes !== meta.partBytes) throw new Error(`Part ${idx} file byte count does not match the manifest.`);
     const actualBytes = measureUtf8Bytes(part.payload);
     if (actualBytes !== part.payloadBytes || actualBytes !== meta.payloadBytes) {
       throw new Error(`Part ${idx} byte count mismatch (expected ${meta.payloadBytes}, got ${actualBytes}).`);

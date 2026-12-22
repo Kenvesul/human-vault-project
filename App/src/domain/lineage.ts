@@ -1,7 +1,7 @@
 import type { Claim, Diagnostic, GlossaryEntry, Vault, VaultNode } from '../model.ts';
 import { sameRecord } from './equality.ts';
 import { historiesById } from './revisions.ts';
-import { modelIdentity, modelTokens, claimMateriallyChanged, claimContextForEntry, lineageClaims } from './claims.ts';
+import { modelIdentity, modelTokens, claimMateriallyChanged, claimContextForEntry, claimStatement, lineageClaims } from './claims.ts';
 
 /** Later edits preserve AI origin and model history. Human acceptance is recorded separately. */
 export function aiLineageDiagnostics(
@@ -16,7 +16,7 @@ export function aiLineageDiagnostics(
   const byLocationModels = new Map<string, Set<string>>();
   const byText = new Map<string, Claim>();
   const previousClaims = new Map<string, Claim>();
-  const previousAccepted = new Map<string, { claim: Claim; context: string }>();
+  const needsReview = new Set<string>();
   for (const entry of history) {
     const claims = lineageClaims(entry);
     for (const { key, path, claim } of claims) {
@@ -45,36 +45,25 @@ export function aiLineageDiagnostics(
           message,
         });
       }
-      if (claim.origin === 'ai-inferred' && claim.text?.trim() && claim.acceptedBy.trim()) {
+      if (claim.origin === 'ai-inferred' && claimStatement(claim) && claim.acceptedBy.trim()) {
         const currentContext = claimContextForEntry(entry, path);
-        const priorAcc = previousAccepted.get(key);
         const prevLoc = byLocation.get(key);
         const prevLocCtx = byLocationContext.get(key) ?? '';
-        if (
-          prevLoc &&
-          prevLoc.acceptedBy.trim() === claim.acceptedBy.trim() &&
-          claimMateriallyChanged(prevLoc, claim, prevLocCtx, currentContext)
-        ) {
+        // An unrelated revision must never turn a copied, superseded name into a fresh review.
+        const sameReviewer = prevLoc?.acceptedBy.trim() === claim.acceptedBy.trim();
+        const renewed = claim.acceptanceId && claim.acceptanceId !== prevLoc?.acceptanceId;
+        const changed = prevLoc && claimMateriallyChanged(prevLoc, claim, prevLocCtx, currentContext);
+        // A new acceptance may record a new confidence and reason in the same revision.
+        if (sameReviewer && !renewed && (changed || needsReview.has(key))) {
+          needsReview.add(key);
           staleSet?.add(`${entry.revisionId}:${path}`);
           diagnostics.push({
             severity: 'warning',
             path: `${collection}[${indices.get(entry.revisionId)}].${path}`,
             message: 'AI-inferred claim changed since prior acceptance; renewed human acceptance is required.',
           });
-        } else if (
-          !prevLoc &&
-          priorAcc &&
-          priorAcc.claim.acceptedBy.trim() === claim.acceptedBy.trim() &&
-          claimMateriallyChanged(priorAcc.claim, claim, priorAcc.context, currentContext)
-        ) {
-          staleSet?.add(`${entry.revisionId}:${path}`);
-          diagnostics.push({
-            severity: 'warning',
-            path: `${collection}[${indices.get(entry.revisionId)}].${path}`,
-            message: 'AI-derived claim lineage changed since prior acceptance; renewed human acceptance is required.',
-          });
-        }
-      }
+        } else needsReview.delete(key);
+      } else needsReview.delete(key);
     }
     for (const { key, path, claim } of claims) {
       const ctx = claimContextForEntry(entry, path);
@@ -86,7 +75,6 @@ export function aiLineageDiagnostics(
         for (const token of modelTokens(claim.modelVersion)) models.add(token);
         if (models.size) byLocationModels.set(key, models);
         if (claim.text?.trim()) byText.set(claim.text.trim(), claim);
-        if (claim.acceptedBy.trim()) previousAccepted.set(key, { claim, context: ctx });
       }
     }
   }
@@ -121,20 +109,23 @@ export function getClaimAcceptanceHistory(
   vault: Vault,
   entityType: 'node' | 'glossary',
   entityId: string,
+  stale: ReadonlySet<string> = findStaleAcceptedClaims(vault),
 ): Map<string, ClaimDecisionHistoryItem[]> {
   const result = new Map<string, ClaimDecisionHistoryItem[]>();
+  const decisions = new Map<string, string | undefined>();
   const history = (
     entityType === 'node'
       ? vault.nodes.filter((n) => n.id === entityId)
       : vault.glossary.filter((g) => g.id === entityId)
   ).sort((a, b) => a.version - b.version);
   for (const rev of history) {
-    for (const { key, claim } of lineageClaims(rev)) {
-      if (!claim.acceptedBy.trim()) continue;
+    for (const { key, path, claim } of lineageClaims(rev)) {
+      if (!claim.acceptedBy.trim() || stale.has(`${rev.revisionId}:${path}`)) continue;
       const list = result.get(key) ?? [];
       const prev = list[list.length - 1];
       if (
         !prev ||
+        decisions.get(key) !== claim.acceptanceId ||
         prev.acceptedBy !== claim.acceptedBy ||
         prev.text !== claim.text ||
         !sameRecord(prev.sourceIds, claim.sourceIds)
@@ -149,6 +140,7 @@ export function getClaimAcceptanceHistory(
           createdAt: rev.createdAt,
         });
         result.set(key, list);
+        decisions.set(key, claim.acceptanceId);
       }
     }
   }

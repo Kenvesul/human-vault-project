@@ -27,7 +27,8 @@ test('imports the Human Vault knowledge base faithfully and idempotently', { ski
   assert.equal(again.imported.claims, 0);
   assert.equal(again.imported.nodes, 0);
   const pb = w.f.state.claims.get(hvClaimId('PB000002', 'summary'))!;
-  assert.match(pb.text!, /two-ply cordage/i);
+  assert.ok(pb.text);
+  assert.equal(pb.text, latest.get('PB000002').summary.text);
   assert.equal(pb.origin, 'ai-inferred');
   assert.equal(pb.legacy!.confidence, 'low');
   const excluded = JSON.parse(readFileSync(EXCLUDED, 'utf8')).excluded.filter((x: any) => liveNodes.has(x.id));

@@ -1,12 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   compareWithCrossref,
   compareWithOpenLibrary,
   extractDoi,
   extractIsbn,
   isbnChecksumValid,
+  parseArgs,
   renderReport,
+  reportFileName,
 } from '../scripts/check-sources.mjs';
 
 // Trimmed Crossref records, as returned on 2026-12-16.
@@ -31,6 +36,7 @@ const stepanov = {
 test('extracts DOIs and ISBNs from URLs and locators', () => {
   assert.equal(extractDoi({ url: 'https://doi.org/10.3390/min10010033', locator: '' }), '10.3390/min10010033');
   assert.equal(extractDoi({ url: 'https://example.org', locator: 'DOI: 10.1007/s41982-021-00086-5 (2021)' }), '10.1007/s41982-021-00086-5');
+  assert.equal(extractDoi({ url: 'https://onlinelibrary.wiley.com/doi/x', locator: ' https://doi.org/10.1111/arcm.12604' }), '10.1111/arcm.12604');
   assert.equal(extractDoi({ url: 'https://www.fao.org/x.htm', locator: 'FAO Forestry Paper 41' }), null);
   assert.equal(extractIsbn({ locator: 'ISBN 978-0-9602822-2-7 (Taraxacum, 1981)' }), '9780960282227');
   assert.equal(extractIsbn({ locator: 'ISBN 0-9602822-2-X' }), '096028222X');
@@ -73,6 +79,21 @@ test('flags a title that belongs to a different work', () => {
   assert.ok(issues.some((issue) => issue.includes('Hongfan Guo')));
 });
 
+test('accepts a name suffix in the registry and an editor credit that ends in a full stop', () => {
+  const andrefsky = {
+    title: ['Lithics'],
+    author: [{ given: 'William', family: 'Andrefsky, Jr.' }],
+    issued: { 'date-parts': [[2005]] },
+  };
+  const source = { title: 'Lithics', authors: 'William Andrefsky Jr.', locator: '2005' };
+  assert.deepEqual(compareWithCrossref(source, andrefsky), []);
+  assert.equal(compareWithCrossref({ ...source, authors: 'John Whittaker' }, andrefsky).length, 2);
+  const edition = { title: 'Managing cover crops profitably', by_statement: 'project manager and editor, Andy Clark.', publish_date: '2007' };
+  const book = { title: 'Managing Cover Crops Profitably, 3rd edition', authors: 'Andy Clark (editor), SARE', locator: '2007' };
+  assert.deepEqual(compareWithOpenLibrary(book, edition), []);
+  assert.equal(compareWithOpenLibrary({ ...book, authors: 'Someone Else' }, edition).length, 1);
+});
+
 test('compares catalogue records for books and renders a report', () => {
   const rye = { id: 'src-rye', title: 'Pottery Technology: Principles and Reconstruction', authors: 'Owen S. Rye', locator: 'ISBN 978-0-9602822-2-7 (Taraxacum, 1981)', url: '' };
   assert.deepEqual(compareWithOpenLibrary(rye, { title: 'Pottery Technology', publish_date: '1981' }, ['Owen S. Rye']), []);
@@ -88,4 +109,20 @@ test('compares catalogue records for books and renders a report', () => {
   assert.match(report, /Match: 1 · Mismatch: 0/);
   assert.match(report, /Checked by a named person \(`verifiedBy`\): 0 of 2/);
   assert.match(report, /`src-web`: A web page/);
+});
+
+test('chooses the named file, or the bundled knowledge base when none is named', () => {
+  const bundled = parseArgs([]).file;
+  assert.ok(existsSync(bundled), `${bundled} should exist`);
+  assert.deepEqual(parseArgs(['--report', 'out.md']), { strict: false, reportPath: 'out.md', file: bundled });
+  assert.deepEqual(parseArgs(['my-backup.json']), { strict: false, reportPath: null, file: 'my-backup.json' });
+  assert.deepEqual(parseArgs(['my-backup.json', '--report', 'out.md', '--strict']), { strict: true, reportPath: 'out.md', file: 'my-backup.json' });
+  assert.deepEqual(parseArgs(['--report', 'out.md', 'my-backup.json']), { strict: false, reportPath: 'out.md', file: 'my-backup.json' });
+});
+
+test('names the checked file in the report without exposing personal folders', () => {
+  const app = fileURLToPath(new URL('..', import.meta.url));
+  assert.equal(reportFileName(parseArgs([]).file), 'App/data/human-vault-knowledge-base.json');
+  assert.equal(reportFileName(join(app, 'data', 'other.json')), 'App/data/other.json');
+  assert.equal(reportFileName(resolve(app, '..', '..', 'private-folder', 'my-backup.json')), 'my-backup.json');
 });
