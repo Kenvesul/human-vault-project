@@ -26,6 +26,7 @@ test('imports the Human Vault knowledge base faithfully and idempotently', { ski
   const again = importHv(w.f, { kb: KB, excluded: EXCLUDED });
   assert.equal(again.imported.claims, 0);
   assert.equal(again.imported.nodes, 0);
+  assert.equal(again.written, false);
   const pb = w.f.state.claims.get(hvClaimId('PB000002', 'summary'))!;
   assert.ok(pb.text);
   assert.equal(pb.text, latest.get('PB000002').summary.text);
@@ -56,7 +57,7 @@ test('review export carries full dossiers and never includes audit claims', { sk
 test('experimental HV patch writes revised claims as new revisions capped at low confidence', { skip: !haveKb && 'App knowledge base not present' }, () => {
   const w = world();
   importHv(w.f, { kb: KB, excluded: EXCLUDED });
-  const id = hvClaimId('PB000002', 'outputs[0].specification');
+  const id = w.f.state.byKey.get('PB000002#outputs[0].specification')!;
   const author = w.f.startRun({ role: 'agent', model: 'claude-opus-5-5' });
   claims.revise(w.f, { claimId: id, text: 'Balanced 3–5 mm two-ply cordage for bow-drill strings and light lashings.', reason: 'Narrow the use to what the sources test.' });
   w.f.session = null;

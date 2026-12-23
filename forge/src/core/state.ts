@@ -61,6 +61,20 @@ export function claimAuthors(c: ClaimRec): Set<string> {
   return new Set([c.proposedBy, ...c.history.map((h) => h.by)]);
 }
 
+/** The descriptive fields of a source, cleaned the same way on registration and revision. */
+function sourceFields(p: any) {
+  return {
+    title: s(p.title, 500), url: s(p.url, 1000), kind: s(p.kind, 40) || 'other', authors: s(p.authors, 500), locator: s(p.locator, 500),
+    license: s(p.license, 300), rights: s(p.rights, 40) || 'unknown', doi: s(p.doi, 200) || undefined, isbn: s(p.isbn, 40) || undefined,
+    counterpartOf: strs(p.counterpartOf).length ? strs(p.counterpartOf) : undefined, notes: s(p.notes, 2000),
+  };
+}
+
+/** True if a registration or revision payload would change a stored source. */
+export function sourceDiffers(src: SourceRec, p: any): boolean {
+  return Object.entries(sourceFields(p)).some(([k, v]) => JSON.stringify(v) !== JSON.stringify((src as any)[k]));
+}
+
 type Handler = (st: ForgeState, e: ForgeEvent, run: RunInfo, ctx: ReduceContext) => string | void;
 
 const isAgentOrHuman = (r: RunInfo) => r.role === 'agent' || (r.role === 'human' && r.verified);
@@ -80,12 +94,22 @@ const handlers: Record<string, Handler> = {
     if (!SOURCE_ID.test(p.id ?? '')) return 'source id must be lowercase letters, digits, . _ : - (3–100 chars)';
     if (st.sources.has(p.id)) return `source ${p.id} already registered`;
     if (!s(p.title)) return 'source title is required';
-    const rec: SourceRec = {
-      id: p.id, title: s(p.title, 500), url: s(p.url, 1000), kind: s(p.kind, 40) || 'other', authors: s(p.authors, 500), locator: s(p.locator, 500),
-      license: s(p.license, 300), rights: s(p.rights, 40) || 'unknown', doi: s(p.doi, 200) || undefined, isbn: s(p.isbn, 40) || undefined,
-      counterpartOf: strs(p.counterpartOf).length ? strs(p.counterpartOf) : undefined, notes: s(p.notes, 2000), registeredBy: run.id, ts: e.ts, checks: [],
-    };
+    const rec: SourceRec = { id: p.id, ...sourceFields(p), registeredBy: run.id, ts: e.ts, checks: [] };
     st.sources.set(rec.id, rec);
+  },
+
+  /** Import runs only. Earlier checks lapse when the record a checker compared has changed. */
+  'source.revised'(st, e, run) {
+    const p = e.payload;
+    const src = st.sources.get(p.id);
+    if (!src) return `unknown source ${p.id}`;
+    if (run.role !== 'system') return 'only a system import run can revise sources';
+    if (!s(p.title)) return 'source title is required';
+    if (s(p.reason).length < 10) return 'a source revision needs a reason (≥ 10 characters)';
+    if (!sourceDiffers(src, p)) return 'revision changes nothing';
+    const next = sourceFields(p);
+    if ((['title', 'url', 'authors', 'locator', 'doi', 'isbn'] as const).some((k) => next[k] !== src[k])) src.checks = [];
+    Object.assign(src, next);
   },
 
   'source.checked'(st, e, run) {
@@ -106,6 +130,17 @@ const handlers: Record<string, Handler> = {
     if (!s(p.name)) return 'term name is required';
     const rec: TermRec = { id: p.id, name: s(p.name, 300), category: p.category, aliases: strs(p.aliases), registeredBy: run.id, ts: e.ts };
     st.terms.set(rec.id, rec);
+  },
+
+  'term.revised'(st, e, run) {
+    const p = e.payload;
+    const t = st.terms.get(p.id);
+    if (!t) return `unknown term ${p.id}`;
+    if (run.role !== 'system') return 'only a system import run can revise terms';
+    if (!(TERM_CATEGORIES as readonly string[]).includes(p.category)) return `category must be one of ${TERM_CATEGORIES.join(', ')}`;
+    if (!s(p.name)) return 'term name is required';
+    if (s(p.reason).length < 10) return 'a term revision needs a reason (≥ 10 characters)';
+    t.name = s(p.name, 300); t.category = p.category; t.aliases = strs(p.aliases);
   },
 
   'node.registered'(st, e, run, ctx) {
@@ -203,6 +238,69 @@ const handlers: Record<string, Handler> = {
     c.origin = run.role === 'human' ? 'human' : 'ai-inferred';
     c.attributedModel = run.model || run.role;
     c.history.push({ rev: c.rev, text, unknownReason, sourceIds, evidence, by: run.id, ts: e.ts, reason: s(p.reason, 1000) });
+  },
+
+  /**
+   * One node or term follows new app data, as a single step so that claims can swap places.
+   * Verdicts stay valid only where text, sources and setting are unchanged: `set` opens a new revision.
+   */
+  'import.synced'(st, e, run, ctx) {
+    const p = e.payload;
+    if (run.role !== 'system') return 'only a system import run can sync claims';
+    if (s(p.reason).length < 10) return 'a sync needs a reason (≥ 10 characters)';
+    const ids = new Set<string>();
+    const importLed = (c: ClaimRec) => st.runs.get(c.history[c.history.length - 1].by)?.role === 'system';
+    const find = (id: unknown): ClaimRec | string => {
+      const c = liveClaim(st, id); if (typeof c === 'string') return c;
+      if (c.subject !== p.subject) return `claim ${c.id} does not belong to ${String(p.subject)}`;
+      if (ids.has(c.id)) return `claim ${c.id} is listed twice`;
+      ids.add(c.id);
+      return c;
+    };
+    const removed: ClaimRec[] = [];
+    for (const id of arr<unknown>(p.removed)) {
+      const c = find(id); if (typeof c === 'string') return c;
+      if (!importLed(c)) return `a sync may only withdraw imported text: ${c.id} was written by an agent or a person`;
+      removed.push(c);
+    }
+    const changes: { c: ClaimRec; path: string; context: string; set?: { text: string | null; unknownReason: string; sourceIds: string[]; origin: ClaimRec['origin']; attributedModel: string; legacy?: Record<string, string> } }[] = [];
+    for (const x of arr<any>(p.claims)) {
+      const c = find(x?.claimId); if (typeof c === 'string') return c;
+      if (!s(x.path)) return 'path is required';
+      const change: (typeof changes)[number] = { c, path: s(x.path, 200), context: s(x.context, 500) };
+      if (x.set !== undefined) {
+        if (!importLed(c)) return `a sync may only change imported text: ${c.id} was written by an agent or a person`;
+        const text = x.set?.text === null ? null : s(x.set?.text, 4000);
+        if (text === '') return 'text is empty: use null with unknownReason';
+        const unknownReason = s(x.set.unknownReason, 1000);
+        if (text === null && unknownReason.length < 10) return 'an explicit unknown needs unknownReason';
+        const banned = prohibitedMatch(ctx.hazard, text);
+        if (banned) return `prohibited content (${banned}): Forge does not record this`;
+        change.set = {
+          text, unknownReason, sourceIds: [...new Set(strs(x.set.sourceIds))], origin: ['ai-inferred', 'human', 'legacy'].includes(x.set.origin) ? x.set.origin : 'legacy',
+          attributedModel: s(x.set.attributedModel, 120) || 'unknown', legacy: x.set.legacy && typeof x.set.legacy === 'object' ? x.set.legacy : undefined,
+        };
+      }
+      changes.push(change);
+    }
+    const gone = new Set(removed);
+    const target = new Map(changes.map((x) => [x.c.id, x.path]));
+    const live = (st.bySubject.get(p.subject) ?? []).map((id) => st.claims.get(id)!).filter((c) => !c.withdrawn && !gone.has(c));
+    const paths = live.map((c) => target.get(c.id) ?? c.path);
+    if (new Set(paths).size !== paths.length) return 'a sync cannot leave two claims on one field';
+
+    const reason = s(p.reason, 1000);
+    for (const c of removed) { c.withdrawn = { run: run.id, reason, ts: e.ts }; st.byKey.delete(`${c.subject}#${c.path}`); }
+    for (const { c } of changes) st.byKey.delete(`${c.subject}#${c.path}`);
+    for (const { c, path, context, set } of changes) {
+      c.path = path; c.context = context;
+      st.byKey.set(`${c.subject}#${path}`, c.id);
+      if (!set) continue;
+      c.rev += 1;
+      c.text = set.text; c.unknownReason = set.unknownReason; c.sourceIds = set.sourceIds; c.evidence = [];
+      c.origin = set.origin; c.attributedModel = set.attributedModel; c.legacy = set.legacy;
+      c.history.push({ rev: c.rev, text: set.text, unknownReason: set.unknownReason, sourceIds: set.sourceIds, evidence: [], by: run.id, ts: e.ts, reason });
+    }
   },
 
   'claim.facts'(st, e, run, ctx) {

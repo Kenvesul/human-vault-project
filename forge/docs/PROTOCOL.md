@@ -26,12 +26,15 @@ Events are replayed into state by a pure reducer. An event that breaks a rule is
 | --- | --- | --- |
 | `run.started` | anyone | Agents name a model; humans and auditors name themselves. Human/auditor runs are *verified* only if their key is registered. |
 | `source.registered` | any run | Unique lowercase id, title required. |
+| `source.revised` | system | An import updates a source. A change to title, URL, authors, locator, DOI or ISBN clears its earlier checks. |
 | `source.checked` | agent, verified human | Verdict `match`, `partial`, `mismatch`, `not-found`, `unreachable`; note ≥ 10 chars. |
 | `term.registered` | any run | `G-00000` (imported) or `T-<hex>` (proposed); category Material, Tool, Process or Concept. |
+| `term.revised` | system | An import updates a term’s name, category or aliases. |
 | `node.registered` | any run | Human Vault id or `N-<branch><sub>-<hex>`; valid epoch. Hazard = max(declared, title terms). |
 | `node.revised` | any run | Reason ≥ 10 chars. Only a verified human lowers a hazard level. |
 | `claim.proposed` | any run | Subject exists; one live claim per `subject#path`; explicit unknown needs a reason; prohibited content refused. |
 | `claim.revised` | agent, verified human | Must change something; reason ≥ 10 chars; increments `rev`; the reviser becomes an author. |
+| `import.synced` | system | One subject follows new app data in one step: claims move, get a new `rev`, or are withdrawn. Only text last written by an import may change or be withdrawn; no two live claims may share a field. |
 | `claim.facts` | any run | Replaces structured facts (normalised to SI). |
 | `claim.verified` | agent, verified human | Current `rev` only; not an author; once per run per rev; `supports` needs p ≥ 0.5, `refutes` p ≤ 0.5; note ≥ 10 chars. |
 | `claim.challenged` | non-system | Current `rev`; kind from the list below; argument ≥ 20 chars. |
@@ -52,7 +55,7 @@ Status is derived on every load, so a change to `forge.config.json` applies to t
 
 Evaluated in order:
 
-1. `withdrawn` — withdrawn by an author or a verified human.
+1. `withdrawn` — withdrawn by an author or a verified human, or by an import because the app no longer has the imported text.
 2. `audit-false` — a revealed audit claim planted false.
 3. `accepted` / `rejected` — a verified human ruled on the current revision.
 4. `refuted` — a `factual`, `source-mismatch` or `unsupported` challenge on the current revision was upheld.
@@ -128,6 +131,6 @@ An auditor writes audit items (subject, path, text, label `true`/`false`) to a s
 
 ## 10. Human Vault bridge
 
-- `import-hv` reads `../App/data/human-vault-knowledge-base.json` (backup v2) as a `system` run. Claim ids are `c` + hash(`hv|subject|path`), so re-imports add only new records. Legacy model, contributor and confidence are kept in `legacy`.
+- `import-hv` reads `../App/data/human-vault-knowledge-base.json` (backup v2) as a `system` run. A claim id is a hash that is fixed when the claim is first imported and never reused; do not derive it from a position. Re-imports match claims by subject, field and text ([`src/bridge/sync.ts`](../src/bridge/sync.ts)), because positions and the app’s own step ids shift when steps are added. Added claims whose step is gone move to a `detached[n].` path and are listed as conflicts. Legacy model, contributor and confidence are kept in `legacy`.
 - `export-review` writes dossiers for humans.
-- `export-hv` (experimental) writes a backup-v2 file with one new revision per Human Vault node or glossary entry that has agent-revised claims at the chosen statuses. Claims stay `ai-inferred`, confidence `low`, `acceptedBy` empty. The app's import previews and merges atomically.
+- `export-hv` (experimental) writes a backup-v2 file with one new revision per Human Vault node or glossary entry that has agent-revised claims at the chosen statuses. Claims stay `ai-inferred`, confidence `low`, `acceptedBy` empty. The app's import previews and merges atomically. A claim is skipped if the app no longer holds a text it once had at that place.

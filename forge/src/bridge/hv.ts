@@ -4,7 +4,10 @@ import { shortHash } from '../core/canonical.ts';
 import type { ClaimRec } from '../core/types.ts';
 import type { Forge, Session } from '../forge.ts';
 import { ForgeError } from '../forge.ts';
+import { sourceDiffers } from '../core/state.ts';
 import { claimDossier } from '../ops/common.ts';
+import { contentKey, isDetached, planSync } from './sync.ts';
+import type { AppClaim, Conflict } from './sync.ts';
 
 /**
  * Bridge to the Human Vault app (../App). Import reads a human-vault-backup v2 file; exports
@@ -61,7 +64,35 @@ function withSystemSession<T>(f: Forge, fn: () => T): T {
   try { return fn(); } finally { f.session = saved as Session | null; f.sessionFile = savedFile; }
 }
 
-export function importHv(f: Forge, a: { kb?: string; excluded?: string }) {
+/** Thrown inside a batch to roll it back after a dry run, or when there was nothing to write. */
+class Rollback extends Error {}
+
+/** A new claim's id: readable from its field for one-per-record fields, from its text otherwise. Never reused. */
+function newImportId(f: Forge, subject: string, c: AppClaim): string {
+  const list = c.path.includes('[');
+  for (let n = 0; ; n++) {
+    const id = !list && n === 0 ? hvClaimId(subject, c.path) : 'c' + shortHash(`hv2|${subject}|${c.path.replace(/\[\d+\]/g, '[]')}|${contentKey(c)}|${n}`, 10);
+    if (!f.state.claims.has(id)) return id;
+  }
+}
+
+/** App claims in the exact form the ledger stores them, so unchanged ones compare equal. */
+function appClaims(gen: Generator<[string, HvClaim, string, string]>, hvRev: { revisionId: string; version: number }): AppClaim[] {
+  const out: AppClaim[] = [];
+  for (const [path, c, kind, context] of gen) {
+    if (!c || (c.text === null || c.text === '') && !c.unknownReason) continue;
+    out.push({
+      path, kind, context: context.slice(0, 500), text: c.text ? c.text.slice(0, 4000) : null,
+      unknownReason: c.text ? '' : (c.unknownReason.length >= 10 ? c.unknownReason : `Unknown in Human Vault: ${c.unknownReason}`).slice(0, 1000),
+      sourceIds: [...new Set(c.sourceIds ?? [])], origin: c.origin === 'human' ? 'human' : c.origin === 'legacy' ? 'legacy' : 'ai-inferred',
+      attributedModel: (c.modelVersion || c.contributor || 'unknown').slice(0, 120),
+      legacy: { confidence: c.confidence, contributor: c.contributor, modelVersion: c.modelVersion, acceptedBy: c.acceptedBy, hvRevisionId: hvRev.revisionId, hvVersion: String(hvRev.version) },
+    });
+  }
+  return out;
+}
+
+export function importHv(f: Forge, a: { kb?: string; excluded?: string; dryRun?: boolean; allowRemovals?: boolean }) {
   const kbPath = f.resolvePath(a.kb ?? f.config.hv.knowledgeBase);
   const vault = loadKb(kbPath);
   const exclPath = f.resolvePath(a.excluded ?? f.config.hv.excludedNodes);
@@ -71,55 +102,73 @@ export function importHv(f: Forge, a: { kb?: string; excluded?: string }) {
   const terms = latest<any>(vault.glossary ?? []).filter((t: any) => !t.archived);
   const nodes = latest<any>(vault.nodes ?? []).filter((n: any) => !n.archived);
   const termName = (id: string) => terms.find((t: any) => t.id === id)?.name ?? id;
-  const st = f.state;
-  const counts = { sources: 0, terms: 0, nodes: 0, claims: 0, skipped: 0, diverged: 0 };
+  const counts = { sources: 0, sourcesRevised: 0, terms: 0, termsRevised: 0, nodes: 0, nodesRevised: 0, claims: 0, moved: 0, revised: 0, withdrawn: 0, unchanged: 0 };
+  const conflicts: Conflict[] = [];
+  const importedBefore = [...f.state.claims.values()].filter((c) => !c.withdrawn && f.state.runs.get(c.proposedBy)?.role === 'system').length;
+  let run: string | undefined;
 
-  return withSystemSession(f, () => f.batch(() => {
-    f.startRun({ role: 'system', harness: 'forge-import-hv', purpose: `import ${kbPath.split(/[\\/]/).slice(-2).join('/')} (workspace ${vault.workspaceId}, revision ${vault.revision})` });
+  const work = () => {
+    const st = f.state;
+    run = f.startRun({ role: 'system', harness: 'forge-import-hv', purpose: `import ${kbPath.split(/[\\/]/).slice(-2).join('/')} (workspace ${vault.workspaceId}, revision ${vault.revision})` }).run;
+    const before = f.events.length;
+    const reason = `Human Vault data changed (revision ${vault.revision})`;
     for (const s of vault.sources ?? []) {
-      if (st.sources.has(s.id)) { counts.skipped++; continue; }
+      const have = st.sources.get(s.id);
       const hay = `${s.url} ${s.locator} ${s.notes}`;
-      f.write('source.registered', {
+      const fields = {
         id: s.id, title: s.title, url: s.url, kind: s.kind, authors: s.authors, locator: s.locator, license: s.license, rights: s.rights,
         doi: hay.match(DOI_RE)?.[1], isbn: hay.match(ISBN_RE)?.[1]?.replace(/\s/g, ''), counterpartOf: s.counterpartOf, notes: s.notes,
-      });
-      counts.sources++;
+      };
+      if (!have) { f.write('source.registered', fields); counts.sources++; }
+      else if (sourceDiffers(have, fields)) { f.write('source.revised', { ...fields, reason }); counts.sourcesRevised++; }
     }
     for (const t of terms) {
-      if (st.terms.has(t.id)) { counts.skipped++; continue; }
-      f.write('term.registered', { id: t.id, name: t.name, category: t.category, aliases: t.aliases ?? [] });
-      counts.terms++;
+      const have = st.terms.get(t.id);
+      const fields = { id: t.id, name: t.name, category: t.category, aliases: t.aliases ?? [] };
+      if (!have) { f.write('term.registered', fields); counts.terms++; }
+      else if (have.name !== t.name || have.category !== t.category || JSON.stringify(have.aliases) !== JSON.stringify(fields.aliases)) { f.write('term.revised', { ...fields, reason }); counts.termsRevised++; }
     }
     for (const n of nodes) {
-      if (st.nodes.has(n.id)) { counts.skipped++; continue; }
-      f.write('node.registered', {
-        id: n.id, version: n.version, title: n.title, epoch: n.epoch, tags: n.tags, origin: 'human-vault',
-        deps: (n.dependencies ?? []).map((d: any) => ({ nodeId: d.nodeId, type: d.type })),
-        inputs: (n.inputs ?? []).map((r: any) => ({ glossaryId: r.glossaryId, quantity: r.quantity, unit: r.unit })),
-        outputs: (n.outputs ?? []).map((r: any) => ({ glossaryId: r.glossaryId, quantity: r.quantity, unit: r.unit })),
-        tools: n.tools ?? [], hazard: excluded.has(n.id) ? { level: 'critical', reason: `Human Vault demo exclusion: ${excluded.get(n.id)}` } : undefined,
-      });
-      counts.nodes++;
-    }
-    const emit = (subject: string, gen: Generator<[string, HvClaim, string, string]>, hvRev: { revisionId: string; version: number }) => {
-      for (const [path, c, kind, context] of gen) {
-        if (!c || (c.text === null || c.text === '') && !c.unknownReason) continue;
-        const claimId = hvClaimId(subject, path);
-        const existing = st.claims.get(claimId);
-        if (existing) { counts.skipped++; if (existing.history[0].text !== (c.text || null)) counts.diverged++; continue; }
-        f.write('claim.proposed', {
-          claimId, subject, path, kind, context, text: c.text || null, unknownReason: c.text ? '' : (c.unknownReason.length >= 10 ? c.unknownReason : `Unknown in Human Vault: ${c.unknownReason}`),
-          sourceIds: c.sourceIds ?? [], evidence: [], facts: [], origin: c.origin === 'human' ? 'human' : c.origin === 'legacy' ? 'legacy' : 'ai-inferred',
-          attributedModel: c.modelVersion || c.contributor || 'unknown',
-          legacy: { confidence: c.confidence, contributor: c.contributor, modelVersion: c.modelVersion, acceptedBy: c.acceptedBy, hvRevisionId: hvRev.revisionId, hvVersion: String(hvRev.version) },
-        });
-        counts.claims++;
+      const resources = (l: any[]) => (l ?? []).map((r: any) => ({ glossaryId: r.glossaryId, quantity: r.quantity, unit: r.unit }));
+      const fields = { title: n.title, epoch: n.epoch, tags: n.tags ?? [], deps: (n.dependencies ?? []).map((d: any) => ({ nodeId: d.nodeId, type: d.type })), inputs: resources(n.inputs), outputs: resources(n.outputs), tools: n.tools ?? [] };
+      const hazard = excluded.has(n.id) ? { level: 'critical', reason: `Human Vault demo exclusion: ${excluded.get(n.id)}` } : undefined;
+      const have = st.nodes.get(n.id);
+      if (!have) {
+        f.write('node.registered', { id: n.id, version: n.version, ...fields, origin: 'human-vault', hazard });
+        counts.nodes++;
+        continue;
       }
-    };
-    for (const n of nodes) emit(n.id, nodeClaims(n, termName), n);
-    for (const t of terms) emit(t.id, termClaims(t), t);
-    return { imported: counts, run: f.session?.run, from: kbPath };
-  }));
+      const changes: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(fields)) if (JSON.stringify(v) !== JSON.stringify((have as any)[k])) changes[k] = v;
+      if (hazard && have.hazard.level !== 'critical') changes.hazard = hazard;
+      if (!Object.keys(changes).length) continue;
+      if (have.revisions.some((r) => st.runs.get(r.run)?.role !== 'system')) { conflicts.push({ claimId: '', subject: n.id, path: Object.keys(changes).join(', '), reason: 'the app and an agent or person both changed this node' }); continue; }
+      f.write('node.revised', { id: n.id, changes, reason });
+      counts.nodesRevised++;
+    }
+
+    const wanted = new Map<string, AppClaim[]>();
+    for (const n of nodes) wanted.set(n.id, appClaims(nodeClaims(n, termName), n));
+    for (const t of terms) wanted.set(t.id, appClaims(termClaims(t), t));
+    // Imported records that the app archived or dropped lose their imported claims too.
+    for (const c of st.claims.values()) if (!wanted.has(c.subject) && c.history.some((h) => st.runs.get(h.by)?.role === 'system')) wanted.set(c.subject, []);
+    for (const [subject, claims] of wanted) {
+      const plan = planSync(st, subject, claims);
+      if (plan.claims.length || plan.removed.length) f.write('import.synced', { subject, reason, claims: plan.claims, removed: plan.removed });
+      for (const c of plan.add) f.write('claim.proposed', { claimId: newImportId(f, subject, c), subject, ...c, evidence: [], facts: [] });
+      counts.claims += plan.add.length; counts.moved += plan.moved; counts.revised += plan.revised; counts.withdrawn += plan.removed.length;
+      counts.unchanged += claims.length - plan.add.length - plan.revised;
+      conflicts.push(...plan.conflicts);
+    }
+    if (!a.dryRun && !a.allowRemovals && counts.withdrawn > importedBefore * 0.1) {
+      throw new ForgeError(`this import would withdraw ${counts.withdrawn} of ${importedBefore} imported claims. Look at it with --dry-run, then add --allow-removals if that is right`, 'forge.bad-input');
+    }
+    if (a.dryRun || f.events.length === before) throw new Rollback();
+  };
+
+  let written = true;
+  withSystemSession(f, () => { try { f.batch(work); } catch (err) { if (!(err instanceof Rollback)) throw err; written = false; } });
+  return { imported: counts, conflicts, written, run: written ? run : undefined, from: kbPath };
 }
 
 export function exportReview(f: Forge, a: { status?: string[]; out?: string; limit?: number }) {
@@ -137,8 +186,18 @@ export function exportReview(f: Forge, a: { status?: string[]; out?: string; lim
   return a.out ? { written: a.out, count: claims.length } : pkg;
 }
 
+const pathParts = (path: string) => [...path.matchAll(/([^.[\]]+)|\[(\d+)\]/g)].map((m) => (m[2] !== undefined ? Number(m[2]) : m[1]));
+
+/** True if the app still holds a text this claim once had (or nothing) at its path, so a patch cannot hit another claim. */
+function patchable(base: any, c: ClaimRec): boolean {
+  if (isDetached(c.path)) return false;
+  const there = pathParts(c.path).reduce((o: any, k) => o?.[k], base) as HvClaim | undefined;
+  if (!there || (!there.text && !there.unknownReason)) return true;
+  return c.history.some((h) => (there.text ? h.text === there.text.slice(0, 4000) : h.text === null));
+}
+
 function setAtPath(obj: any, path: string, value: unknown): boolean {
-  const parts = [...path.matchAll(/([^.[\]]+)|\[(\d+)\]/g)].map((m) => (m[2] !== undefined ? Number(m[2]) : m[1]));
+  const parts = pathParts(path);
   let cur = obj;
   for (let i = 0; i < parts.length - 1; i++) {
     const k = parts[i];
@@ -184,7 +243,7 @@ export function exportHvPatch(f: Forge, a: { kb?: string; out?: string; status?:
         text: c.text, unknownReason: c.text ? '' : c.unknownReason, sourceIds: c.sourceIds, origin: c.origin === 'human' ? 'human' : 'ai-inferred',
         confidence: c.text === null ? 'unknown' : 'low', contributor: `Human Vault Forge (${author?.harness || 'agent'})`, modelVersion: author?.model || c.attributedModel, acceptedBy: '',
       };
-      if (setAtPath(rev, c.path, hv)) applied++; else skipped.push(`${c.id}@${c.path}`);
+      if (patchable(base, c) && setAtPath(rev, c.path, hv)) applied++; else skipped.push(`${c.id}@${c.path}`);
     }
     if (!applied) continue;
     rev.revisionId = randomUUID(); rev.version = base.version + 1; rev.createdAt = nowIso;

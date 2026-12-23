@@ -178,6 +178,7 @@ function summarizePayload(type: string, p: any): string {
     case 'run.started': return `${p.role} ${p.model || p.name || ''} ${p.purpose ? '— ' + p.purpose : ''}`.trim();
     case 'claim.proposed': return `${p.claimId} on ${p.subject}#${p.path}: ${String(p.text ?? '(unknown) ' + p.unknownReason).slice(0, 90)}`;
     case 'claim.revised': return `${p.claimId}: ${p.reason}`;
+    case 'import.synced': return `${p.subject}: ${p.claims?.length ?? 0} moved or updated, ${p.removed?.length ?? 0} withdrawn`;
     case 'claim.verified': return `${p.claimId} ${p.verdict} p=${p.p}`;
     case 'claim.challenged': return `${p.challengeId} ${p.kind} on ${p.claimId}`;
     case 'challenge.resolved': return `${p.challengeId} ${p.outcome}`;

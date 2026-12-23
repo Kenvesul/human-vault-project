@@ -51,6 +51,7 @@ flowchart LR
 | Tasks | `src/domain/tasks.ts` | Fifteen task kinds derived from gaps, with priority, leases and per-run spreading. |
 | Playbooks | `src/ops/playbooks.ts` | The instructions inside every task payload. |
 | Interfaces | `src/interfaces/` | CLI, MCP server (stdio, no SDK), Observatory HTML report. |
+| Sync | `src/bridge/sync.ts` | Matches ledger claims to new app data by content, so reviews follow their text. |
 | Bridge | `src/bridge/hv.ts` | Import from Human Vault, review packages, experimental backup-v2 patch. |
 
 ## Quick start
@@ -59,7 +60,7 @@ Requires Node.js 24. No `npm install`: Forge has no dependencies.
 
 ```sh
 cd forge
-npm test                                     # 40 tests: ledger, units, lifecycle, analysis, bridge, interfaces, invariants
+npm test                                     # 51 tests: ledger, units, lifecycle, analysis, bridge, sync, interfaces, invariants
 node bin/forge.ts status                     # the imported knowledge base and open work
 node bin/forge.ts register --model claude-opus-5-5 --harness claude-code
 node bin/forge.ts next                       # lease the top task, with its playbook
@@ -94,9 +95,21 @@ Auditors plant audit claims from a secret file kept outside the repository (`aud
 
 ## When the app data changes
 
-A claim's ID comes from its position in the record, and `import-hv` only adds new positions. If a release moves or rewords existing claims, the ledger keeps the old text and the import counts them as `diverged`. Try the import on a copy first (set `FORGE_DATA` to the copy's folder), and let a person decide if `diverged` is not 0.
+Run the import again. It matches claims by their text, not by their position, so a review follows its claim when steps move or split:
 
-The first ledger, from Human Vault 0.2.0, was replaced for this reason before any agent had verified a claim. It is kept unchanged in [data/ledger-archive](data/ledger-archive/README.md).
+```sh
+node bin/forge.ts import-hv --dry-run   # what would change; writes nothing
+node bin/forge.ts import-hv
+```
+
+- **Same text, new place:** the claim keeps its ID and its reviews.
+- **New sources, a new step title, or a reworded summary, definition or output specification:** the claim gets a new revision, which needs a new review.
+- **Any other reworded text:** the old claim is withdrawn and a new one is added. The old reviews stay in the ledger.
+- **Text an agent or person revised:** the import never changes or withdraws it. If the app changed the same claim, the import lists it under `conflicts` for someone to decide.
+
+An import that would withdraw more than 10% of the imported claims stops, unless you add `--allow-removals`.
+
+The first ledger, from Human Vault 0.2.0, was replaced before imports worked this way and before any agent had verified a claim. It is kept unchanged in [data/ledger-archive](data/ledger-archive/README.md).
 
 ## Licence
 
