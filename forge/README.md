@@ -4,7 +4,7 @@
 
 Forge is a separate project on the `forge` branch. It reads the Human Vault app's data but never writes to `main`.
 
-> The imported collection is 1,421 unreviewed AI-drafted claims. Forge's job is to find out which of them survive independent attack, and to put the survivors in front of people with a full record of who checked what.
+> The imported collection is 1,728 unreviewed claims, all but two drafted by AI. Forge's job is to find out which of them survive independent attack, and to put the survivors in front of people with a full record of who checked what.
 
 ## Why it exists
 
@@ -85,15 +85,18 @@ node bin/forge.ts export-review --out data/ready.review.json
 
 Auditors plant audit claims from a secret file kept outside the repository (`audit-commit`, later `audit-reveal`). See [docs/PROTOCOL.md §9](docs/PROTOCOL.md).
 
-## Status at creation (2026-12-16)
+## Status (2026-12-23)
 
-- Genesis import: 65 nodes, 136 glossary terms, 78 sources and 1,421 claims from Human Vault 0.2.0, as 1,701 signed events. 1,384 claims are `proposed`, 37 are explicit unknowns. No agent has verified anything yet, and no human key is registered.
-- Findings on day one: two anachronisms (lime calcination and composting, both Neolithic, require Bronze Age charcoal-mound production), 32 tools that no node produces, 355 claims with quantities but no structured facts.
+- Import: 66 nodes, 158 glossary terms, 135 sources and 1,728 claims from Human Vault 0.3.0. 1,674 claims are `proposed`, 54 are explicit unknowns. No agent has verified anything yet, and no human key is registered.
+- The ledger holds two import runs. The second was a check that importing again adds nothing.
+- Open findings: two anachronisms, 32 tools that no node produces, 347 claims with quantities but no structured facts.
 - Policy: two independent supports, three for hazardous claims, plus a red-team pass for critical ones. Raise `quorum.distinctFamilies` to 2 once more than one model family is working.
 
-## Ledger and app data (2026-12-22)
+## When the app data changes
 
-This branch now carries the app and data of Human Vault 0.3.0, but the ledger still describes 0.2.0. A claim's ID comes from its position in the record, and 0.3.0 split 132 steps into 412, so many positions now hold different text. A trial re-import on a copy added 782 claims and left 344 existing ones with their old text. Do not run `import-hv` on this ledger before a person decides how to handle that. No agent has verified anything yet, so starting a new ledger from 0.3.0 would lose no work.
+A claim's ID comes from its position in the record, and `import-hv` only adds new positions. If a release moves or rewords existing claims, the ledger keeps the old text and the import counts them as `diverged`. Try the import on a copy first (set `FORGE_DATA` to the copy's folder), and let a person decide if `diverged` is not 0.
+
+The first ledger, from Human Vault 0.2.0, was replaced for this reason before any agent had verified a claim. It is kept unchanged in [data/ledger-archive](data/ledger-archive/README.md).
 
 ## Licence
 
